@@ -104,4 +104,98 @@ await Promise.all([
   save('tree.json', { classes, nodes, edges, overrides }), save('gems.json', uniqueGems), save('names.json', names), save('gear.json', gear),
   writeFile(new URL('src/data/game.json', ROOT), JSON.stringify({ version, itemClasses, classes: classes.map((c) => ({ name: c.name, index: c.index, ascendancies: c.ascendancies.map((a) => a.name) })) }, null, 1) + '\n'),
 ]);
+// Reference data for the lookup tools.
+const [augments, areas, monsters, keywords, characters, skills, uniques] = await Promise.all(
+  ['augments', 'world_areas', 'default_monster_stats', 'keywords', 'characters', 'skills', 'uniques'].map((f) => get(`${REPOE}${f}.min.json`)));
+const released = (b) => b?.release_state === 'released' && b.name && !/^\[|DNT|UNUSED/.test(b.name);
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const texts = (o) => Object.values(o ?? {}).flatMap((t) => clean(t).split('\n')).filter(Boolean);
+
+// Runes, soul cores, idols and other things that go in sockets. One entry per slot they fit, with the bonded bonus apart.
+const runes = Object.entries(augments).filter(([id]) => released(bases[id])).map(([id, a]) => ({
+  n: bases[id].name, k: a.type_id, l: a.required_level, ...(a.limit && { m: clean(a.limit) }),
+  o: Object.entries(a.categories).map(([slot, c]) => ({ slot, s: lines(c.stat_text ?? []), ...(c.bonded_stat_text?.length && { b: lines(c.bonded_stat_text) }) })),
+})).sort((a, b) => a.n.localeCompare(b.n));
+
+// Base items by class: drop level, requirements [level, str, dex, int], defences and weapon numbers.
+const baseStats = {};
+for (const b of Object.values(bases)) {
+  const cls = itemClassNames[b.item_class]?.name;
+  if (!WORN.has(cls) || !released(b) || b.domain !== 'item' || /not_for_sale|demigods/.test(b.tags)) continue;
+  const p = b.properties, r = b.requirements ?? {}, one = (v) => v?.max || undefined;
+  const row = {
+    n: b.name, l: b.drop_level, r: [r.level ?? 0, r.strength ?? 0, r.dexterity ?? 0, r.intelligence ?? 0],
+    ...(one(p.armour) && { ar: one(p.armour) }), ...(one(p.evasion) && { ev: one(p.evasion) }), ...(one(p.energy_shield) && { es: one(p.energy_shield) }),
+    ...(one(p.ward) && { wd: one(p.ward) }), ...(p.block && { bl: p.block }),
+    ...(p.physical_damage_max && { d: [p.physical_damage_min, p.physical_damage_max], aps: round(100000 / p.attack_time) / 100, cr: p.critical_strike_chance / 100, rg: p.range }),
+    ...(b.implicits.some((id) => mods[id]?.text) && { i: b.implicits.flatMap((id) => (mods[id]?.text ? clean(mods[id].text).split('\n') : [])) }),
+  };
+  const list = (baseStats[cls] ??= []);
+  if (!list.some((x) => x.n === row.n)) list.push(row);
+}
+for (const list of Object.values(baseStats)) list.sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
+
+// Campaign areas in story order, and endgame maps.
+const campaign = Object.values(areas).filter((a) => /^G\d+_/.test(a.id) && a.name && !/WorldMap/.test(a.id) && a.act <= 6)
+  .map((a) => ({ id: a.id, n: a.name, a: a.act, l: a.area_level, ...(a.is_town && { t: 1 }), ...(a.has_waypoint && { w: 1 }), ...(a.bosses.length && { b: a.bosses.length }), c: [...new Set(a.connections)] }));
+const mapSeen = new Set();
+const maps = Object.values(areas).filter((a) => a.tags.includes('map') && a.name && !/Hideout/.test(a.id + a.name) && !mapSeen.has(a.name) && mapSeen.add(a.name))
+  .map((a) => ({ n: a.name, l: a.area_level, ...(a.bosses.length && { b: a.bosses.length }), ...(a.tags.includes('pinnacle_boss') && { p: 1 }), ...(a.tags.includes('map_tower') && { t: 1 }) }))
+  .sort((a, b) => a.n.localeCompare(b.n));
+
+const monsterLevels = Object.entries(monsters).map(([l, m]) => ({ l: +l, life: m.life, dmg: round(m.physical_damage * 10) / 10, acc: m.accuracy, ar: m.armour, ev: m.evasion, xp: m.experience, ally: m.ally_life }))
+  .sort((a, b) => a.l - b.l);
+const glossary = [...new Map(Object.values(keywords).filter((k) => k.term && k.definition).map((k) => [clean(k.term), { t: clean(k.term), d: clean(k.definition) }])).values()]
+  .sort((a, b) => a.t.localeCompare(b.t));
+const playable = new Set(classes.map((c) => c.name));
+const classStats = Object.values(characters).filter((c) => playable.has(c.name))
+  .map((c) => ({ n: c.name, str: c.base_stats.strength, dex: c.base_stats.dexterity, int: c.base_stats.intelligence, life: c.base_stats.life, mana: c.base_stats.mana, text: c.description }))
+  .sort((a, b) => a.n.localeCompare(b.n));
+const uniqueList = [...new Map(Object.values(uniques).filter((u) => u.name && !u.is_alternate_art).map((u) => [u.name, { n: u.name, c: u.item_class }])).values()]
+  .sort((a, b) => a.n.localeCompare(b.n));
+// What each currency, omen, fragment and other usable item does.
+const USES = { StackableCurrency: 'Currency', Omen: 'Omens', MapFragment: 'Fragments', Breachstone: 'Fragments', IncubatorStackable: 'Incubators', Incubator: 'Incubators', SoulCore: 'Socketables',
+  UncutSkillGemStackable: 'Uncut gems', UncutReservationGemStackable: 'Uncut gems', UncutSupportGemStackable: 'Uncut gems', AtlasCurrency: 'Currency', DelveSocketableCurrency: 'Currency', DelveStackableSocketableCurrency: 'Currency' };
+const uses = [...new Map(Object.values(bases).filter((b) => released(b) && USES[b.item_class] && b.properties.description)
+  .map((b) => [b.name, { n: b.name, c: USES[b.item_class], d: clean(b.properties.description).replace(/\s*\n\s*/g, ' '), ...(b.properties.stack_size && { s: b.properties.stack_size }) }])).values()]
+  .sort((a, b) => a.n.localeCompare(b.n));
+
+// One file per skill gem with its numbers at every level. Lines that never change are in "fixed".
+await rm(new URL('skills/', OUT), { recursive: true, force: true });
+await mkdir(new URL('skills/', OUT), { recursive: true });
+const skillIndex = [], skillFiles = [];
+for (const g of Object.values(gems)) {
+  const name = g.base_item.display_name;
+  if (g.base_item.release_state !== 'released' || !name || /^\[?(DNT|UNUSED)/i.test(name) || g.gem_type === 'support') continue;
+  const parts = (g.grants_skills ?? []).map((id) => skills[id]).filter((s) => s && !s.is_support).map((s) => {
+    const levels = {};
+    for (const [lv, per] of Object.entries(s.per_level)) {
+      const row = {
+        ...(per.costs && Object.keys(per.costs).length && { cost: per.costs }), ...(per.reservations && Object.keys(per.reservations).length && { res: per.reservations }),
+        ...(per.cooldown && { cd: per.cooldown / 1000 }), ...(per.attack_speed_multiplier !== undefined && { spd: 100 + per.attack_speed_multiplier }),
+        sets: s.stat_sets.map((ss) => texts(ss.per_level[lv]?.stat_text)),
+      };
+      levels[lv] = row;
+    }
+    const st = s.static ?? {};
+    return {
+      n: clean(s.active_skill?.display_name ?? '') || name, ...(s.active_skill?.description && { text: clean(s.active_skill.description) }), types: s.active_skill?.types ?? [],
+      ...(s.cast_time && { cast: s.cast_time / 1000 }), ...(st.cooldown && { cd: st.cooldown / 1000 }), ...(st.costs && Object.keys(st.costs).length && { cost: st.costs }),
+      ...(st.reservations && Object.keys(st.reservations).length && { res: st.reservations }), ...(st.attack_speed_multiplier !== undefined && { spd: 100 + st.attack_speed_multiplier }),
+      sets: s.stat_sets.map((ss, i) => ({ label: clean(Array.isArray(ss.label) ? ss.label[0] : ss.label ?? '') || (i ? `Part ${i + 1}` : ''), ...(ss.static.crit_chance && { crit: ss.static.crit_chance / 100 }),
+        fixed: texts(ss.static.stat_text), quality: (ss.static.quality_stats ?? []).map((q) => clean(q.stat).replace(/\{([^}]*)\}/g, (_, id) => String((q.stats?.[id] ?? 0) / (/final_chance_%|%_chance/.test(id) ? 100 : 1)))) })),
+      levels,
+    };
+  }).filter((s) => Object.keys(s.levels).length);
+  if (!parts.length) continue;
+  let file = slug(name);
+  if (skillIndex.some((s) => s.f === file)) file += '-' + g.gem_type;
+  if (skillIndex.some((s) => s.f === file)) continue;
+  skillIndex.push({ n: name, f: file, t: g.gem_type, tags: g.tags ?? [], w: [g.requirement_weights?.strength ?? 0, g.requirement_weights?.dexterity ?? 0, g.requirement_weights?.intelligence ?? 0] });
+  skillFiles.push(save(`skills/${file}.json`, { n: name, t: g.gem_type, parts }));
+}
+skillIndex.sort((a, b) => a.n.localeCompare(b.n));
+await Promise.all([...skillFiles, save('skills.json', skillIndex), save('runes.json', runes), save('base-stats.json', baseStats), save('areas.json', { campaign, maps }),
+  save('monsters.json', monsterLevels), save('glossary.json', glossary), save('classes.json', classStats), save('uniques.json', uniqueList), save('uses.json', uses)]);
+console.log(`Reference: ${runes.length} socketables, ${Object.values(baseStats).flat().length} bases, ${campaign.length} campaign areas, ${maps.length} maps, ${glossary.length} terms, ${skillIndex.length} skills, ${uniqueList.length} uniques, ${uses.length} usable items`);
 console.log(`Game ${version}: ${Object.keys(nodes).length} passives, ${edges.length} links, ${itemClasses.length} item classes, ${uniqueGems.length} gems`);
