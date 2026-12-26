@@ -64,3 +64,6 @@ export function changingFacts(p: SkillPart): { head: string; cells: Map<number, 
   return ['Cost', 'Reserves', 'Attack speed', 'Cooldown'].map((head) => ({ head, cells: new Map(levels.flatMap((lv) => { const v = all.get(lv)!.get(head); return v ? [[lv, v] as const] : []; })) }))
     .filter((c) => new Set(levels.map((lv) => c.cells.get(lv))).size > 1);
 }
+/** Quality lines whose number comes straight from the game data but looks wrong there, with what to tell the player. */
+const DOUBTED: [RegExp, string][] = [[/^Gains 0\.05 Energy when you Block$/, 'This is the number in the game data. It looks too small next to the 25 Energy a block gives, so check the gem in game.']];
+export const qualityNote = (line: string) => DOUBTED.find(([test]) => test.test(line))?.[1];

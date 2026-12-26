@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { amounts, changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, type SkillFile, type SkillRef } from '../src/lib/skillInfo.ts';
+import { amounts, changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, qualityNote, type SkillFile, type SkillRef } from '../src/lib/skillInfo.ts';
 
 const load = (f: string) => JSON.parse(readFileSync(new URL('../public/data/' + f, import.meta.url), 'utf8'));
 const all: SkillRef[] = load('skills.json'), open = (f: string): SkillFile => load(`skills/${f}.json`);
@@ -37,4 +37,9 @@ test('every skill file can be shown', () => {
     most = Math.max(most, changing(p).length + changingFacts(p).length);
   }
   assert.ok(most < 20, `${most} columns`);
+});
+test('doubted quality numbers carry a note', () => {
+  const lines = open('cast-on-block').parts.flatMap((p) => p.sets.flatMap((s) => s.quality));
+  assert.equal(lines.filter(qualityNote).length, 1);
+  assert.equal(qualityNote('30% increased Projectile Speed'), undefined);
 });

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useJson } from '../lib/useJson';
 import { useSaved } from '../lib/store';
 import type { SavedBuild } from '../lib/character';
-import { changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, type SkillFile, type SkillPart, type SkillRef } from '../lib/skillInfo';
+import { changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, qualityNote, type SkillFile, type SkillPart, type SkillRef } from '../lib/skillInfo';
 
 const EXAMPLE = 'spark', USUAL = 20;
 export default function Skills() {
@@ -66,7 +66,7 @@ function Part({ p, level, title }: { p: SkillPart; level: number; title: string 
         {s.label && sets.length > 1 && <h4 style="margin:0;font-weight:600">{s.label}</h4>}
         <ul class="bare">{s.crit && <li>Critical hit chance {s.crit}%</li>}{s.lines.map((l, n) => <li key={n}>{l}</li>)}</ul></div>)}
       {!sets.length && !info.length && !p.text && <p class="muted">The game data has no numbers for this part.</p>}
-      {quality.length > 0 && <div class="stack" style="gap:.3rem"><h4 style="margin:0;font-weight:600">At 20% quality</h4><ul class="bare">{quality.map((l) => <li key={l}>{l}</li>)}</ul></div>}
+      {quality.length > 0 && <div class="stack" style="gap:.3rem"><h4 style="margin:0;font-weight:600">At 20% quality</h4><ul class="bare">{quality.map((l) => <li key={l}>{l}{qualityNote(l) && <span class="small muted"> {qualityNote(l)}</span>}</li>)}</ul></div>}
       {columns.length > 0 ? <details><summary style="font:inherit">What changes with each level</summary>
         <div class="scroll"><table class="tight"><thead><tr><th>Level</th>{columns.map((c, i) => <th key={i} style="min-width:7rem">{c.head}</th>)}</tr></thead>
           <tbody>{rows.map((lv) => <tr key={lv} aria-current={lv === at ? 'true' : undefined} class={lv === at ? 'differs' : undefined}><th scope="row">{lv}</th>{columns.map((c, i) => <td key={i}>{c.cells.get(lv) ?? '–'}</td>)}</tr>)}</tbody></table></div>
