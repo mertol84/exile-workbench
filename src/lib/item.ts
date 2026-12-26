@@ -2,7 +2,7 @@ import type { ItemClass } from './mods.ts';
 import { template } from './regex.ts';
 
 export interface ItemMod { affix: 'prefix' | 'suffix' | 'other'; label: string; name: string; tier?: number; lines: string[]; roll: number | null }
-export interface Item { cls: string; rarity: string; name: string; base: string; level: number | null; locked: boolean; advanced: boolean; mods: ItemMod[]; lines: string[] }
+export interface Item { cls: string; rarity: string; name: string; base: string; level: number | null; locked: boolean; advanced: boolean; mods: ItemMod[]; lines: string[]; /** The same lines with their (implicit), (rune) and similar marks. */ marked: string[] }
 
 const RULE = /^-{4,}$/, ROLLED = /([+-]?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g;
 const tidy = (line: string) => line.replace(/ \((?:rune|added rune|enchant|implicit|desecrated|crafted|fractured)\)$/, '').replace(/ — Unscalable Value$/, '');
@@ -34,7 +34,7 @@ export function parseItem(raw: string): Item {
   for (const m of mods) m.roll = rollOf(m.lines);
   return {
     cls: field('item class'), rarity: field('rarity').toLowerCase(), name: title[0] ?? 'Item', base: title[1] ?? title[0] ?? '',
-    level: Number(field('item level')) || null, locked: lines.some((l) => /^(twice )?corrupted$|^mirrored$/i.test(l)), advanced: mods.length > 0, mods, lines: lines.map(tidy),
+    level: Number(field('item level')) || null, locked: lines.some((l) => /^(twice )?corrupted$|^mirrored$/i.test(l)), advanced: mods.length > 0, mods, lines: lines.map(tidy), marked: lines,
   };
 }
 

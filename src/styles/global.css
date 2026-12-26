@@ -113,6 +113,13 @@ footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; bord
 .hits button[aria-pressed=true] { background: var(--slate); color: var(--bone); }
 .brief-item textarea { height: 24rem; font-size: .875rem; }
 /* Item check: input */
+.item-in textarea { border-color: #6d8a85; }
+/* Once an item is read its text shrinks and the buttons move up beside the label, so the result shows. */
+.item-read .item-in { grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .75rem; align-items: end; }
+.item-read .item-in > label { display: contents; }
+.item-read .item-in textarea { grid-area: 2 / 1 / auto / -1; }
+.item-read .item-in > .row { grid-area: 1 / 2; }
+@media (min-width: 56.01rem) { .split.flip.item-read { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); } }
 /* Item check: input end */
 .acts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem 2rem; }
 .acts ul { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .3rem; }
