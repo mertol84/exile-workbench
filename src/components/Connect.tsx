@@ -45,7 +45,7 @@ export default function Connect() {
     if (!found || !tree || !data) return;
     if (build?.b && !confirm('This replaces the build in your planner and the gear on your resistances page. Continue?')) return;
     const { cls, asc, level, life, skills, gear, jewels } = found;
-    if (!save('build', { b: encodeBuild(found.build, data), skills: skills.slice(0, 12), notes: '' }) || !save('resistances', resistsFor(found))) {
+    if (!save('build', { b: encodeBuild(found.build, data), skills: skills.slice(0, 12), notes: '', ...(found.second.length && { second: found.second.slice(0, 60) }) }) || !save('resistances', resistsFor(found))) {
       setError('The browser blocked saving, so the character was not connected.'); return;
     }
     setSaved({ cls, asc, level, life, skills, gear, jewels, points: tree.points(found.build), when: Date.now() });
@@ -104,7 +104,7 @@ export default function Connect() {
     {(c.gear.length > 0 || c.jewels.length > 0) && <section class="stack"><div class="ch-head"><h2>Gear</h2>{!found && <a href={url('/gear')}>Review gear</a>}</div><Inventory gear={c.gear} jewels={c.jewels} /></section>}
     {c.skills.length > 0 && <section class="stack"><div class="ch-head"><h2>Skills</h2>{!found && <a href={url('/supports')}>Find better supports</a>}</div><SkillLinks skills={c.skills} />{c.skills.length > 12 && <p class="small muted">The planner holds the first 12 skills.</p>}</section>}
     <section class="stack ch-notes"><h2>Good to know</h2>
-      <p class="muted">This is a snapshot, so paste a new code after you change your character. Passives used only by weapon set 2 are left out. On the resistances page, “Other” includes special effects worked out from Path of Building's totals.</p>
+      <p class="muted">This is a snapshot, so paste a new code after you change your character. Passives of the second weapon set are kept beside the build, and the planner shows them in blue. On the resistances page, “Other” includes special effects worked out from Path of Building's totals.</p>
       {!found && <p><a href={url('/passives')}>Find passives</a> <span class="muted">near the ones you have taken.</span></p>}</section>
   </div>;
 }

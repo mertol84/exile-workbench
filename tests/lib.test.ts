@@ -172,6 +172,7 @@ Ruby
   const c = readCharacter(await decodeCode(` ${code}\n`), tree);
   assert.deepEqual([c.cls, c.asc, c.level, c.life, c.skipped], ['Monk', asc.name, 92, 2346, 1]);
   assert.deepEqual([c.build.nodes, c.build.attrs.get(attr)], [b.nodes, 'Dexterity']);
+  assert.deepEqual(c.second, [extra], 'the second weapon set is kept beside the build');
   assert.deepEqual(c.skills, [{ n: 'Ice Nova', s: ["Tasalio's Rhythm"] }]);
   // Skills in the same group as Cast on Critical are socketed in it, wherever it sits in the group.
   const group = '<Skill enabled="true"><Gem nameSpec="Comet" level="19" gemId="Metadata/Items/Gems/SkillGemComet"/><Gem nameSpec="Cast on Critical" gemId="Metadata/Items/Gems/SkillGemCastOnCritical"/><Gem nameSpec="Spark" gemId="Metadata/Items/Gems/SkillGemSpark"/><Gem nameSpec="Energy Retention" gemId="Metadata/Items/Gems/SupportGemY"/></Skill>';

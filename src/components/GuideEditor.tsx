@@ -16,7 +16,7 @@ import { cleanGuide, describe, emptyGuide, fileName, guideFile, MAX, missing, pa
 const FORMAT = 'Leave an empty line between paragraphs. Start a line with - for a list, or with # for a small heading.';
 /** Longer than this and a link no longer fits a video description or some chat apps. */
 const LONG = 2000;
-type Built = Pick<Stage, 'level' | 'b' | 'skills' | 'gear' | 'jewels'>;
+type Built = Pick<Stage, 'level' | 'b' | 'skills' | 'gear' | 'jewels' | 'second'>;
 
 /** A box whose text is kept as typed, while the guide gets what it means. */
 function Typed<T>({ value, set, parse, show, label, hint, rows, link, placeholder }: { value: T; set: (v: T) => void; parse: (text: string) => T; show: (v: T) => string; label: string; hint?: string; rows?: number; placeholder?: string; /** A web address: anything else is refused, and the box says so. */ link?: boolean }) {
@@ -49,7 +49,7 @@ export default function GuideEditor({ patch }: { patch: string }) {
   const title = (s: Pick<Stage, 'b'>) => { const b = build(s), c = b && tree!.cls(b.cls); return c ? c.ascendancies.find((a) => a.id === b!.asc)?.name ?? c.name : ''; };
   const read = async (text: string): Promise<Built> => {
     const c = readCharacter(await decodeCode(text), tree!, await holders());
-    return { level: c.level, b: encodeBuild(c.build, data!), skills: c.skills.slice(0, MAX.skills), gear: c.gear.slice(0, MAX.items), jewels: c.jewels.slice(0, MAX.items) };
+    return { level: c.level, b: encodeBuild(c.build, data!), skills: c.skills.slice(0, MAX.skills), gear: c.gear.slice(0, MAX.items), jewels: c.jewels.slice(0, MAX.items), ...(c.second.length && { second: c.second.slice(0, MAX.second) }) };
   };
   /** New stages go in by level, so the guide reads from the first hours to the finished build. */
   const addStage = (built: Built) => {
@@ -135,7 +135,7 @@ export default function GuideEditor({ patch }: { patch: string }) {
               <label class="field">Level<NumberInput min={1} max={100} style="width:5.5rem" value={s.level} set={(level) => editStage(i, { level })} /></label>
               <div class="group" role="group" aria-label={`Order of ${what}`}>{mover(i, g.stages.length, what, (by) => { setFresh(null); setStages(move(g.stages, i, by)); })}</div>
             </div>
-            <p class="small muted">{[title(s), pts && `${pts.passive} passive points`, pts && pts.ascendancy > 0 && `${pts.ascendancy} ascendancy points`, `${s.gear.length} ${s.gear.length === 1 ? 'item' : 'items'}`, s.jewels.length > 0 && `${s.jewels.length} ${s.jewels.length === 1 ? 'jewel' : 'jewels'}`].filter(Boolean).join(', ')}.</p>
+            <p class="small muted">{[title(s), pts && `${pts.passive} passive points`, pts && pts.ascendancy > 0 && `${pts.ascendancy} ascendancy points`, `${s.gear.length} ${s.gear.length === 1 ? 'item' : 'items'}`, s.jewels.length > 0 && `${s.jewels.length} ${s.jewels.length === 1 ? 'jewel' : 'jewels'}`, !!s.second?.length && `${s.second.length} more ${s.second.length === 1 ? 'passive' : 'passives'} in the second weapon set`].filter(Boolean).join(', ')}.</p>
             <Typed rows={Math.max(3, s.skills.length + 1)} label="Skills, one per line, with supports after a colon. Start a line with > for a skill socketed in the one above, such as a spell in Cast on Critical" placeholder="Lightning Spear: Volt, Primal Armament" value={s.skills} set={(skills) => editStage(i, { skills })} parse={parseSkills} show={skillsText} />
             <label class="field">What changes at this stage, and why<textarea rows={4} maxLength={MAX.notes} value={s.notes} onInput={(e) => editStage(i, { notes: e.currentTarget.value })} /><span>{FORMAT}</span></label>
             {fresh?.i === i ? <form class="stack" style="gap:.6rem" onSubmit={update}>
@@ -153,7 +153,7 @@ export default function GuideEditor({ patch }: { patch: string }) {
           <label class="field">Path of Building code<textarea rows={4} spellcheck={false} autocomplete="off" value={code} onInput={(e) => { setCode(e.currentTarget.value); setError(''); }} /></label>
           {error && <p class="ch-error" role="alert">{error}</p>}
           <div class="row"><button class="main" disabled={!code.trim() || busy}>{busy ? 'Reading…' : 'Add stage from code'}</button>
-            {planner?.b && <button type="button" onClick={() => addStage({ level: me?.level ?? 1, b: planner.b, skills: cleanGuide({ stages: [{ skills: planner.skills }] })!.stages[0].skills, gear: me?.gear ?? [], jewels: me?.jewels ?? [] })}>Add stage from my planner build</button>}</div>
+            {planner?.b && <button type="button" onClick={() => addStage({ level: me?.level ?? 1, b: planner.b, skills: cleanGuide({ stages: [{ skills: planner.skills }] })!.stages[0].skills, gear: me?.gear ?? [], jewels: me?.jewels ?? [], ...(planner.second?.length && { second: planner.second.slice(0, MAX.second) }) })}>Add stage from my planner build</button>}</div>
           <p class="small muted">In Path of Building, open Import/Export Build, choose Generate, then Copy. The code is read in this browser and is not sent anywhere.{planner?.b ? ' Your planner build brings its passives and skills, with the gear of your connected character.' : ''}</p>
         </form> : <p class="muted">A guide holds up to {MAX.stages} stages.</p>}
       </section>

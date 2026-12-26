@@ -12,6 +12,8 @@ export interface Gear { slot: string; name: string; base: string; rarity: string
   quality?: number; sockets?: number; runes?: string[]; req?: number; stated?: { ar?: number; ev?: number; es?: number } }
 export interface Character {
   cls: string; asc: string; level: number; life: number | null; build: Build; skipped: number;
+  /** Passives of the second weapon set that join onto the build. Those of the first set are part of the build. */
+  second: number[];
   /** l: the gem's level, missing on characters connected before it was kept. in: the gem this skill is socketed in, such as Cast on Critical. */
   skills: { n: string; s: string[]; l?: number; in?: string }[]; gear: Gear[]; jewels: Gear[]; passives: Record<Resist, number>; campaign: Record<Resist, number>;
   /** Resistances before the cap, and the caps, as Path of Building works them out. Null when the code has none. */
@@ -112,6 +114,7 @@ export function readCharacter(xml: string, tree: Tree, meta?: ReadonlySet<string
   const swaps = new Map(all(over, 'VariantOverride').map((v) => [Number(v.at.nodeId), Number(v.at.effectId)]));
   const rewards = spent.filter(reward).flatMap((id) => { const to = swaps.get(id); return (to === undefined ? undefined : tree.node(to)?.s ?? tree.data.overrides[to]?.s) ?? tree.node(id).s ?? []; });
   const build = tree.prune({ cls: cls.index, asc: asc?.id ?? null, nodes: new Set(spent.filter((id) => !reward(id))), attrs });
+  const withSecond = second.size ? tree.prune({ ...build, nodes: new Set([...build.nodes, ...second]) }).nodes : build.nodes;
 
   const sk = one(root, 'Skills'), sets = all(sk, 'SkillSet');
   const groups = all(sets.find((s) => s.at.id === sk?.at.activeSkillSet) ?? sets[0] ?? sk, 'Skill');
@@ -134,7 +137,7 @@ export function readCharacter(xml: string, tree: Tree, meta?: ReadonlySet<string
   const sum = each((n) => stat(n) + (stat(n + 'OverCap') || 0)), max = each((n) => (stat(n + 'OverCap') > 0 ? stat(n) : Math.max(75, stat(n))));
   return {
     cls: cls.name, asc: asc?.name ?? '', level: Number(info!.at.level) || 1, life: life > 0 ? Math.round(life) : null,
-    build, skipped: spent.filter((id) => !reward(id)).length - build.nodes.size,
+    build, skipped: spent.filter((id) => !reward(id)).length - build.nodes.size, second: [...second].filter((id) => withSecond.has(id) && !build.nodes.has(id)),
     campaign: resistsOf({ lines: rewards }), totals: RESISTS.every((r) => Number.isFinite(sum[r])) ? { sum, max } : null, skills, gear, jewels,
     passives: resistsOf({ lines: [...build.nodes].flatMap((id) => tree.info(id, build).s) }),
   };
