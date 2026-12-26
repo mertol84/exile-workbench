@@ -1,0 +1,128 @@
+/* Trade calculators: watchlist, exchange, currency table, stash value and craft budget. */
+.trade { gap: 1.75rem; }
+.trade section > h2:not(.t-label) { font-size: 1.7rem; }
+.t-bar { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1.25rem; }
+.t-bar select { min-width: 13rem; }
+.t-bar > p { padding-bottom: .6rem; }
+.t-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+
+/* The answer sits on the darkest ground, in the largest type on the page. */
+.t-answer { display: grid; gap: .9rem; align-content: center; justify-items: start; padding: 1.5rem 1.6rem; background: var(--deep); border-radius: 2px 18px 2px 18px; }
+.t-answer > [role=status] { display: grid; gap: .5rem; min-width: 0; }
+.t-label { font: 400 1rem/1.4 var(--body); color: var(--lichen); }
+.t-figure { font: 500 clamp(2.9rem, 6vw, 4.25rem)/.95 var(--display); color: var(--rare); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
+.t-figure small { font-size: .5em; }
+.t-figure.t-none { font-size: 2.4rem; line-height: 1.1; color: var(--bone); }
+.t-verdict { font: 500 1.9rem/1.1 var(--display); font-variant-numeric: lining-nums; }
+.t-profit > span { display: block; margin-bottom: .2rem; }
+.t-answer > .t-label { margin-bottom: -.5rem; }
+/* Red is too dim for small text on the panel colour. */
+.trade .panel .error { padding: .5rem .7rem; background: var(--basalt); }
+
+.t-add { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; } .t-add label { flex: 1 1 10rem; }
+.t-short { justify-self: start; } .t-short input { width: 9rem; }
+
+/* Exchange: both sides of the trade, with the answer as the second one. */
+.t-swap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); background: var(--deep); border-radius: 2px 18px 2px 18px; }
+.t-swap > button { align-self: center; z-index: 1; margin-inline: -1.6rem; }
+.t-side { display: grid; gap: 1.1rem; align-content: space-between; padding: 1.5rem 2.6rem 1.5rem 1.6rem; background: var(--slate); border-radius: 2px 0 0; }
+.t-side.t-get { padding: 1.5rem 1.6rem 1.5rem 2.6rem; background: none; }
+.t-side .field input { width: 100%; }
+.t-side .t-label { display: grid; gap: .3rem; }
+.t-side .t-label input { width: 100%; padding: .1rem .6rem; font: 500 2.9rem/1.2 var(--display); }
+.t-get [role=status] { display: flex; align-items: center; min-height: 4.4rem; }
+.t-rates { grid-column: 1 / -1; max-width: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 2rem; padding: .9rem 1.6rem; border-top: 1px solid var(--ledge); }
+.t-next { margin-top: .75rem; }
+.t-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-items: end; }
+.t-bars { margin: 0; display: grid; gap: .5rem; }
+.t-bars > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.t-bars dt { color: var(--lichen); } .t-bars dd { margin: 0; } .t-bars .bar { flex: 0 0 100%; margin: .3rem 0; }
+.trade .bar.bad > span { background: var(--blood); } .trade .bar.plain > span { background: var(--lichen); }
+
+/* Currency table */
+.t-says { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; font: 500 1.9rem/1.1 var(--display); }
+.t-pick { appearance: none; field-sizing: content; max-width: 100%; padding: .15rem 1.5rem .15rem 0; border: 0; border-bottom: 1px solid var(--lichen); border-radius: 0; cursor: pointer; font: inherit; text-overflow: ellipsis;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a9b9ae' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") right .15rem center / .8rem no-repeat; }
+.trade select.t-pick { background-color: transparent; border-width: 0 0 1px; border-radius: 0; padding: .15rem 1.5rem .15rem 0; }
+.t-pick option { font: 400 1rem var(--body); background: var(--slate); }
+.t-grid th, .t-grid td { padding: 0; }
+.t-grid thead th { padding: .5rem .8rem; vertical-align: bottom; white-space: normal; min-width: 5.5rem; line-height: 1.25; }
+.t-grid tbody th { position: sticky; left: 0; z-index: 1; padding: .5rem 1rem .5rem 0; background: var(--basalt); color: var(--bone); font-size: 1rem; line-height: 1.25; }
+.t-grid thead th:first-child { padding-left: 0; }
+.t-grid .t-on { color: var(--rare); }
+.t-grid td > span { padding: 0 .8rem; }
+.t-grid td button { width: 100%; min-height: 2.75rem; padding: 0 .8rem; background: none; border-radius: 2px; text-align: right; font-variant-numeric: tabular-nums; }
+.t-grid td button[aria-pressed=true] { background: var(--rare); color: #10201e; font-weight: 600; }
+.t-edit { max-width: 46rem; }
+.t-x { margin-left: .3rem; color: var(--lichen); }
+
+/* Stash value and craft budget: a list of items with amounts */
+.t-stash { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 23rem); gap: 1.75rem; align-items: stretch; }
+.t-items { grid-column: 1 / -1; }
+.t-list td { vertical-align: middle; }
+.t-list :is(th, td):first-child { padding-left: 0; } .t-list :is(th, td):last-child { padding-right: 0; }
+.t-item > span { display: block; line-height: 1.35; }
+.t-amount input { width: 6.5rem; }
+.t-share { display: grid; grid-template-columns: minmax(3rem, 9rem) 4.2rem; justify-content: end; align-items: center; }
+.t-sum { max-width: none; display: flex; justify-content: space-between; gap: 1rem; font-size: 1.125rem; }
+
+.t-budget { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); grid-template-rows: auto 1fr; grid-template-areas: 'recipe answer' 'recipe odds'; gap: 1.25rem 2.5rem; align-items: start; }
+.t-budget > .t-answer { grid-area: answer; } .t-recipe { grid-area: recipe; } .t-odds { grid-area: odds; }
+.t-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; align-items: end; }
+.t-recipe h3 { margin-top: .75rem; }
+.t-curve > div { position: relative; height: 6rem; margin: .4rem 0; border-bottom: 1px solid var(--lichen); }
+.t-curve svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.t-curve .t-line { fill: none; stroke: var(--verdigris); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.t-curve .t-under { fill: var(--ledge); opacity: .55; }
+.t-curve i { position: absolute; width: .85rem; height: .85rem; translate: -50% -50%; rotate: 45deg; background: var(--rare); box-shadow: 0 0 0 3px var(--slate); }
+.t-curve p { max-width: none; display: flex; justify-content: space-between; }
+
+/* Watchlist */
+.t-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: 1.75rem; }
+.t-watch > li { display: grid; grid-template-columns: minmax(0, 1.5fr) 8rem minmax(0, 1fr) auto auto; gap: .75rem 1.5rem; align-items: center; padding: 1.1rem 0; border-bottom: 1px solid var(--ledge); }
+.t-name h2 { font-size: 1.5rem; }
+.t-now { display: grid; } .t-now strong { font: 500 1.7rem/1.1 var(--display); font-variant-numeric: lining-nums; }
+.t-chart { display: grid; gap: .2rem; }
+.t-week { display: block; width: 100%; height: 3rem; }
+.t-week path { fill: none; stroke-width: 1.75; vector-effect: non-scaling-stroke; }
+.t-target { display: grid; gap: .5rem; }
+.t-target .group button { flex: 1; }
+.t-unit { display: flex; gap: .5rem; align-items: center; } .t-unit input { width: 7.5rem; }
+
+@media (max-width: 56rem) {
+  .trade :is(button, select, input) { min-height: 2.75rem; }
+  .trade button.plain { min-width: 2.75rem; }
+  .t-answer { padding: 1.25rem; gap: .75rem; }
+  .t-stash, .t-top, .t-budget { grid-template-columns: minmax(0, 1fr); }
+  .t-budget { grid-template-rows: none; grid-template-areas: 'answer' 'recipe' 'odds'; gap: 1.5rem; }
+  .t-watch > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem 1rem; padding: 1.25rem 0; }
+  /* The add box goes below the list, so the targets come first. */
+  .t-top { display: contents; } .t-top > .panel { order: 1; }
+  .t-name { grid-column: 1 / -1; }
+  .t-target { grid-column: 1 / -1; display: flex; flex-wrap: wrap; }
+  .t-target .group { flex: 1 1 9.5rem; } .t-target .group button { padding-inline: .5rem; } .t-unit input { width: 6rem; }
+  .t-watch .t-remove { justify-self: start; padding-left: 0; }
+}
+@media (max-width: 40rem) {
+  .t-bar label, .t-bar select { width: 100%; }
+  .t-bar > p { padding: 0; }
+  /* One above the other, with the swap button on the seam. */
+  .t-swap { grid-template-columns: minmax(0, 1fr); }
+  .t-swap > button { justify-self: end; margin: -1.4rem 1.25rem; }
+  .t-side { padding: 1.1rem 1.25rem 1.9rem; border-radius: 2px 18px 0 0; }
+  .t-side.t-get { padding: 1.5rem 1.25rem 1.25rem; }
+  .t-rates { padding: .9rem 1.25rem; }
+  .t-says { font-size: 1.6rem; }
+  .t-says .t-figure { flex-basis: 100%; }
+  .t-grid tbody th { width: 6.5rem; min-width: 6.5rem; padding-right: .6rem; font-size: .9375rem; }
+  .t-grid thead th { min-width: 5rem; padding-inline: .5rem; } .t-grid td > span, .t-grid td button { padding-inline: .5rem; }
+  /* Each item takes two lines: its name and worth, then its amount. */
+  .t-list, .t-list tbody { display: block; } .t-list thead { display: none; }
+  .t-list tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; align-items: center; padding: .9rem 0; border-bottom: 1px solid var(--ledge); }
+  .t-list td { padding: 0; border: 0; }
+  .t-list .t-worth { grid-area: 1 / 2; } .t-list .t-amount { grid-area: 2 / 1; } .t-list .t-remove { grid-area: 2 / 2; }
+  .t-share { grid-template-columns: 3.5rem auto; gap: .5rem; }
+  .t-odds :is(th, td) { padding-inline: .15rem; }
+  .t-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .t-fields label:first-child { grid-column: 1 / -1; }
+}
