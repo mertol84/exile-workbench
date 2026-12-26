@@ -87,7 +87,8 @@ footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-bottom: 
 .kept { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .1rem 1.5rem; }
 .kept li { padding: .45rem 0; border-bottom: 1px solid var(--ledge); }
 
-.hero { --edge: max(1.25rem, calc(50% - 37.75rem)); position: relative; min-height: clamp(34rem, 80vh, 50rem); overflow: hidden; background: var(--deep); display: grid; align-items: center; }
+/* Near black behind the tree, as in the game. Set as --deep so the fade and the gaps round the class buttons match it. */
+.hero { --deep: #0c0d0f; --edge: max(1.25rem, calc(50% - 37.75rem)); position: relative; min-height: clamp(34rem, 80vh, 50rem); overflow: hidden; background: var(--deep); display: grid; align-items: center; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* The connected character's tree fades out behind the text. */
 .hero:not(.hollow)::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--deep) calc(var(--edge) + 34rem), transparent calc(var(--edge) + 42rem)); pointer-events: none; }
