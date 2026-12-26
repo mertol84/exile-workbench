@@ -173,6 +173,11 @@ Ruby
   assert.deepEqual([c.cls, c.asc, c.level, c.life, c.skipped], ['Monk', asc.name, 92, 2346, 1]);
   assert.deepEqual([c.build.nodes, c.build.attrs.get(attr)], [b.nodes, 'Dexterity']);
   assert.deepEqual(c.skills, [{ n: 'Ice Nova', s: ["Tasalio's Rhythm"] }]);
+  // Skills in the same group as Cast on Critical are socketed in it, wherever it sits in the group.
+  const group = '<Skill enabled="true"><Gem nameSpec="Comet" level="19" gemId="Metadata/Items/Gems/SkillGemComet"/><Gem nameSpec="Cast on Critical" gemId="Metadata/Items/Gems/SkillGemCastOnCritical"/><Gem nameSpec="Spark" gemId="Metadata/Items/Gems/SkillGemSpark"/><Gem nameSpec="Energy Retention" gemId="Metadata/Items/Gems/SupportGemY"/></Skill>';
+  const held = xml.replace('<Skill enabled="false">', group + '<Skill enabled="false">'), plain = [{ n: 'Comet', s: ['Energy Retention'], l: 19 }, { n: 'Cast on Critical', s: [] }, { n: 'Spark', s: [] }];
+  assert.deepEqual(readCharacter(held, tree, new Set(['Cast on Critical'])).skills.slice(1), [{ n: 'Cast on Critical', s: ['Energy Retention'] }, { n: 'Comet', s: [], l: 19, in: 'Cast on Critical' }, { n: 'Spark', s: [], in: 'Cast on Critical' }]);
+  assert.deepEqual([readCharacter(held, tree).skills.slice(1), readCharacter(held, tree, new Set(['Ice Nova'])).skills.slice(1)], [plain, plain]);
   assert.deepEqual([c.gear.map((g) => g.slot), c.gear[0].name, c.gear[0].lines], [['Ring 1', 'Charm 1'], 'Doom & Loop', ['+25% to Fire Resistance', '+10% to all Elemental Resistances', 'Corrupted']]);
   assert.deepEqual([c.gear[0].level, c.gear[0].quality, c.gear[0].sockets, c.gear[0].runes, c.gear[0].req, c.gear[0].stated?.es, c.gear[1].quality, c.gear[1].runes], [80, 20, 2, ['Desert Rune'], 65, 120, undefined, undefined]);
   const rows = resistRows(c) as Record<string, object>;

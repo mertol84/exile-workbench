@@ -10,8 +10,8 @@ export interface Gear { slot: string; name: string; base: string; rarity: string
   quality?: number; sockets?: number; runes?: string[]; req?: number; stated?: { ar?: number; ev?: number; es?: number } }
 export interface Character {
   cls: string; asc: string; level: number; life: number | null; build: Build; skipped: number;
-  /** l: the gem's level, missing on characters connected before it was kept. */
-  skills: { n: string; s: string[]; l?: number }[]; gear: Gear[]; jewels: Gear[]; passives: Record<Resist, number>; campaign: Record<Resist, number>;
+  /** l: the gem's level, missing on characters connected before it was kept. in: the gem this skill is socketed in, such as Cast on Critical. */
+  skills: { n: string; s: string[]; l?: number; in?: string }[]; gear: Gear[]; jewels: Gear[]; passives: Record<Resist, number>; campaign: Record<Resist, number>;
   /** Resistances before the cap, and the caps, as Path of Building works them out. Null when the code has none. */
   totals: { sum: Record<Resist, number>; max: Record<Resist, number> } | null;
 }
@@ -89,7 +89,8 @@ function gearOf(slot: string, item: Xml): Gear {
     ...(runes.length && { runes }), ...((stated.ar || stated.ev || stated.es) && { stated }) };
 }
 
-export function readCharacter(xml: string, tree: Tree): Character {
+/** `meta` names the gems that hold other skills. Without it, every skill stands alone. */
+export function readCharacter(xml: string, tree: Tree, meta?: ReadonlySet<string>): Character {
   const root = one(parseXml(xml), 'PathOfBuilding2');
   if (!root) throw new Error(/<PathOfBuilding\b/.test(xml) ? 'This build is for Path of Exile 1. Export it from the Path of Exile 2 version of Path of Building.' : NOT_CODE);
   const info = one(root, 'Build'), trees = one(root, 'Tree'), specs = all(trees, 'Spec'), spec = specs[Number(trees?.at.activeSpec ?? 1) - 1] ?? specs[0];
@@ -116,7 +117,10 @@ export function readCharacter(xml: string, tree: Tree): Character {
     const gems = all(g, 'Gem').filter((x) => x.at.enabled !== 'false' && x.at.nameSpec);
     const isSupport = (x: Xml) => /Support/.test(x.at.gemId ?? x.at.skillId ?? '');
     const supports = gems.filter(isSupport).map((x) => x.at.nameSpec).slice(0, 5);
-    return gems.filter((x) => !isSupport(x)).map((x, i) => ({ n: x.at.nameSpec, s: i ? [] : supports, ...(Number(x.at.level) > 0 && { l: Number(x.at.level) }) }));
+    // A gem such as Cast on Critical comes first, and the other skills in its group are the ones socketed in it.
+    const active = gems.filter((x) => !isSupport(x)), holder = active.length > 1 ? active.find((x) => meta?.has(x.at.nameSpec)) : undefined;
+    return (holder ? [holder, ...active.filter((x) => x !== holder)] : active).map((x, i) => ({ n: x.at.nameSpec, s: i ? [] : supports,
+      ...(Number(x.at.level) > 0 && { l: Number(x.at.level) }), ...(holder && i && { in: holder.at.nameSpec }) }));
   });
 
   const bag = one(root, 'Items'), items = new Map(all(bag, 'Item').map((i) => [i.at.id, i])), itemSets = all(bag, 'ItemSet');

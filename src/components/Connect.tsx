@@ -9,6 +9,7 @@ import { decodeCode, readCharacter, resistRows, type Character } from '../lib/po
 import { freshResists, type ResistState } from '../lib/resist';
 import { MAX_POINTS } from '../lib/order';
 import type { SavedBuild, SavedCharacter } from '../lib/character';
+import type { SkillRef } from '../lib/skillInfo';
 import { Inventory, SkillLinks } from './Inventory';
 import { ResistBars } from './Shared';
 
@@ -28,11 +29,14 @@ export default function Connect() {
   // Where the keyboard goes after a step replaces the button that was used.
   const name = useRef<HTMLHeadingElement>(null), box = useRef<HTMLTextAreaElement>(null), next = useRef<'name' | 'box' | null>(null);
   useEffect(() => { const to = next.current; next.current = null; if (to === 'name') name.current?.focus(); if (to === 'box') box.current?.focus(); });
+  // Gems that hold other skills, such as Cast on Critical. If the list does not load, skills are read one by one as before.
+  const holders = useRef<Promise<string[]>>(Promise.resolve([]));
+  useEffect(() => { holders.current = fetch(url('/data/skills.json')).then((r) => r.json()).then((all: SkillRef[]) => all.filter((x) => x.tags.includes('meta')).map((x) => x.n)).catch(() => []); }, []);
   const open = async (e: Event) => {
     e.preventDefault();
     if (!tree) return;
     setBusy(true); setError(''); setFound(null); setNote('');
-    try { const read = readCharacter(await decodeCode(code), tree); next.current = 'name'; setFound(read); } catch (x) { setError((x as Error).message); }
+    try { const read = readCharacter(await decodeCode(code), tree, new Set(await holders.current)); next.current = 'name'; setFound(read); } catch (x) { setError((x as Error).message); }
     setBusy(false);
   };
   /** The resistances page as it will be once this character is connected. */

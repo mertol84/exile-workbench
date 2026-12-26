@@ -97,25 +97,28 @@ function Gem({ name, icons, children }: { name: string; icons?: Icons; children?
   const src = icons && gemIcon(icons, name), [broken, setBroken] = useState(false);
   return <span class="gem">{src && !broken && <img src={src} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />}{children ?? name}</span>;
 }
-type Skill = { n: string; s: string[] };
+/** in: the gem this skill is socketed in, such as Cast on Critical. */
+type Skill = { n: string; s: string[]; in?: string };
 /** A support as the gem data knows it. Codes may leave the rank out, so "Pierce" finds "Pierce I". */
 const supportOf = (gems: GemInfo[] | undefined, name: string) => gems?.find((g) => g.t === 'support' && g.n === name) ?? gems?.find((g) => g.t === 'support' && rankOf(g.n).family === name);
 /** One skill as a card: its gem, what it does, and each support with what that adds. */
-function SkillCard({ skill, gems, icons, children }: { skill: Skill; gems?: GemInfo[]; icons?: Icons; children?: ComponentChildren }) {
+function SkillCard({ skill, held = [], holder, gems, icons, children }: { skill: Skill; held?: Skill[]; holder?: Skill; gems?: GemInfo[]; icons?: Icons; children?: ComponentChildren }) {
   const gem = gems?.find((g) => g.t !== 'support' && g.n === skill.n), { data: file } = useJson<SkillFile>(gem?.f ? `/data/skills/${gem.f}.json` : null);
-  const src = icons && gemIcon(icons, skill.n), [broken, setBroken] = useState(false), text = file?.parts[0]?.text;
+  const src = icons && gemIcon(icons, skill.n), [broken, setBroken] = useState(false), text = file?.parts[0]?.text, sups = holder ? holder.s : skill.s;
   return <>
     <div class="card-head"><h3>{skill.n}</h3>{children}</div>
     {src && !broken && <div class="card-art"><img src={src} alt="" draggable={false} onError={() => setBroken(true)} /></div>}
     <div class="card-body">
       {text && <div class="card-part"><p>{text}</p></div>}
-      <div class="card-part">{skill.s.length ? <ul class="bare card-supports">{skill.s.map((x) => { const sup = supportOf(gems, x); return <li key={x}><strong><Gem name={x} icons={icons} /></strong>
+      {held.length > 0 && <div class="card-part"><p class="muted">Socketed skills</p><ul class="bare card-held">{held.map((x, i) => <li key={i}><Gem name={x.n} icons={icons} /></li>)}</ul></div>}
+      {holder && <div class="card-part"><p class="muted">Socketed in <Gem name={holder.n} icons={icons} />.{holder.s.length > 0 && ' Its supports work on this skill where they fit.'}</p></div>}
+      <div class="card-part">{sups.length ? <ul class="bare card-supports">{sups.map((x) => { const sup = supportOf(gems, x); return <li key={x}><strong><Gem name={x} icons={icons} /></strong>
         {sup?.s?.length ? sup.s.map((l, i) => <p key={i} class="card-mod">{l}</p>) : sup?.d && <p class="muted">{sup.d}</p>}</li>; })}</ul> : <p class="muted">No supports.</p>}</div>
     </div>
   </>;
 }
 /**
- * Each skill with its supports beside it. Skills without supports share one line. Pointing at a skill, or moving to it
+ * Each skill with its supports beside it, and the skills socketed in it under its name. Skills without either share one line. Pointing at a skill, or moving to it
  * with the keyboard, shows its card. Choosing it pins the card under the list.
  */
 export function SkillLinks({ skills }: { skills: Skill[] }) {
@@ -129,12 +132,17 @@ export function SkillLinks({ skills }: { skills: Skill[] }) {
   });
   const tone = (s: Skill) => { const c = gems?.find((g) => g.t !== 'support' && g.n === s.n)?.c; return c ? ` gem-${c}` : ''; };
   const name = (s: Skill) => <button type="button" class="skill-name" aria-pressed={pins.includes(s)} aria-describedby={hover === s ? tipId : undefined} {...on(s)} onClick={() => toggle(s)}><Gem name={s.n} icons={icons} /></button>;
-  const alone = skills.filter((s) => !s.s.length);
+  // A skill socketed in another is listed under it, unless the one that holds it is missing from the list.
+  const holderOf = (s: Skill) => (s.in ? skills.find((x) => x !== s && !x.in && x.n === s.in) : undefined), heldBy = (s: Skill) => skills.filter((x) => holderOf(x) === s);
+  const tops = skills.filter((s) => !holderOf(s)), full = (s: Skill) => s.s.length > 0 || heldBy(s).length > 0, alone = tops.filter((s) => !full(s));
+  const card = (s: Skill, more?: ComponentChildren) => <SkillCard skill={s} held={heldBy(s)} holder={holderOf(s)} gems={gems} icons={icons}>{more}</SkillCard>;
   return <div class="stack skill-view" ref={root}>
-    <ul class="bare skill-rows">{skills.filter((s) => s.s.length).map((s, i) => <li key={i}><strong>{name(s)}</strong><ul class="bare" aria-label={`Supports for ${s.n}`}>{s.s.map((x) => <li key={x}><Gem name={x} icons={icons} /></li>)}</ul></li>)}</ul>
+    <ul class="bare skill-rows">{tops.filter(full).map((s, i) => { const held = heldBy(s); return <li key={i}>
+      <div class="skill-main"><strong>{name(s)}</strong>{held.length > 0 && <ul class="bare skill-held" aria-label={`Skills socketed in ${s.n}`}>{held.map((x, n) => <li key={n}>{name(x)}</li>)}</ul>}</div>
+      {s.s.length > 0 && <ul class="bare" aria-label={`Supports for ${s.n}`}>{s.s.map((x) => <li key={x}><Gem name={x} icons={icons} /></li>)}</ul>}</li>; })}</ul>
     {alone.length > 0 && <div class="skill-alone"><span class="muted">Without supports:</span><ul class="bare">{alone.map((s, i) => <li key={i}>{name(s)}</li>)}</ul></div>}
     {pins.length > 0 && <ul class="bare pinned-list">{pins.map((s) => <li key={skills.indexOf(s)} data-card={skills.indexOf(s)} class={`card skill-card${tone(s)}`}>
-      <SkillCard skill={s} gems={gems} icons={icons}><button type="button" class="unpin" aria-label={`Unpin ${s.n}`} onClick={() => toggle(s)}>Unpin</button></SkillCard></li>)}</ul>}
-    {hover && <div key={skills.indexOf(hover)} class={`card tip-card skill-card${tone(hover)}`} id={tipId} role="tooltip" ref={tip}><SkillCard skill={hover} gems={gems} icons={icons} /><p class="card-foot">Click to pin</p></div>}
+      {card(s, <button type="button" class="unpin" aria-label={`Unpin ${s.n}`} onClick={() => toggle(s)}>Unpin</button>)}</li>)}</ul>}
+    {hover && <div key={skills.indexOf(hover)} class={`card tip-card skill-card${tone(hover)}`} id={tipId} role="tooltip" ref={tip}>{card(hover)}<p class="card-foot">Click to pin</p></div>}
   </div>;
 }

@@ -96,6 +96,12 @@ button.doll-slot[aria-pressed=true]::after { content: ''; position: absolute; to
 .skill-rows ul, .skill-alone ul { display: flex; flex-wrap: wrap; gap: .4rem; }
 .skill-rows ul li, .skill-alone li { padding: .2rem .7rem; background: var(--slate); border-radius: 1rem; }
 .skill-rows > li { align-items: center; }
+/* Skills socketed in another skill, such as the spells in Cast on Critical, hang under its name on a line that ties them to it. */
+.skill-main { display: grid; gap: .45rem; min-width: 0; }
+.skill-rows .skill-held { display: grid; gap: .3rem; margin-left: 1.2rem; padding-left: .9rem; border-left: 2px solid var(--ledge); }
+.skill-rows .skill-held li { padding: 0; background: none; border-radius: 0; }
+.skill-held .skill-name { margin: 0; }
+.card-held { display: grid; gap: .3rem; margin-top: .3rem; }
 .skill-alone { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
 /* A gem's picture sits before its name: large beside a skill, small inside a support's pill. Skill icons are square, so they are rounded like gems. */
 .gem { display: inline-flex; align-items: center; gap: .45rem; vertical-align: middle; }
