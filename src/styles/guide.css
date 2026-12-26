@@ -29,7 +29,8 @@
 .gd-pips .on { background: var(--rare); border-color: var(--rare); }
 
 /* The contents stay within reach while the guide scrolls. */
-.gd-toc { position: sticky; top: 0; z-index: 12; margin: -3.5rem calc(50% - 50vw) -1.5rem; background: var(--basalt); border-bottom: 1px solid var(--ledge); overflow-x: auto; scrollbar-width: none; }
+/* It sits flush under the hero. Without align-self the grid stretches it to fill the space its negative margin frees. */
+.gd-toc { position: sticky; top: 0; z-index: 12; align-self: start; margin: -3.5rem calc(50% - 50vw) 0; background: var(--basalt); border-bottom: 1px solid var(--ledge); overflow-x: auto; scrollbar-width: none; }
 .gd-toc div { display: flex; gap: .5rem; width: max-content; min-width: min(100%, 78rem); margin: 0 auto; padding: .35rem .85rem; }
 .gd-toc button { padding: .45rem .4rem; white-space: nowrap; color: var(--lichen); }
 .gd-toc button:hover:enabled { color: var(--bone); border-color: transparent; }
