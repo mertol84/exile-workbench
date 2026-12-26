@@ -1,25 +1,59 @@
 ---
+import { readFileSync } from 'node:fs';
 import Layout from '../layouts/Layout.astro';
-import HomeTree from '../components/HomeTree';
+import HomeTree, { type Start } from '../components/HomeTree';
+import TreeSearch from '../components/TreeSearch';
+import ItemCheck from '../components/ItemCheck';
 import Prices from '../components/Prices';
+import type { TreeData } from '../lib/tree';
 import { url } from '../lib/url';
-import { FEATURED, GROUPS } from '../data/site';
+import { GROUPS } from '../data/site';
+import campaign from '../data/campaign.json';
+
+const { nodes }: TreeData = JSON.parse(readFileSync('public/data/tree.json', 'utf8'));
+/** Clockwise from the top, so the keyboard goes round the ring. */
+const turn = (s: Start) => (Math.atan2(s.x, -s.y) + 2 * Math.PI + 0.01) % (2 * Math.PI);
+const starts: Start[] = Object.values(nodes).filter((n) => n.k === 'start').map((n) => ({ x: n.x, y: n.y, classes: n.c ?? [] })).sort((a, b) => turn(a) - turn(b));
+/** Each act's rewards, with repeats counted once. */
+const acts = [1, 2, 3, 4, 5, 6].map((act) => {
+  const rewards = new Map<string, number>();
+  for (const s of campaign.filter((s) => s.act === act)) {
+    const name = (s.reward === 'One choice' ? `A choice of ${s.choices!.length} bonuses` : s.reward) + (s.unsure ? ' (unconfirmed)' : '');
+    rewards.set(name, (rewards.get(name) ?? 0) + 1);
+  }
+  return { act, rewards: [...rewards] };
+});
 ---
 <Layout wide description="Path of Exile 2 tools in one place: build planner, item check, crafting, currency prices, resistances, farming tracker and more.">
   {/* The page is built for a first visit. This keeps that text hidden until a connected character replaces it. */}
   <script is:inline>try { if (JSON.parse(localStorage.getItem('character'))) document.documentElement.classList.add('known'); } catch {}</script>
-  <HomeTree client:load />
-  <div class="home">
-    <section class="stack"><h2>Start with these</h2><ul class="featured">
-      {FEATURED.map((t) => <li class="panel"><h3><a href={url(t.href)}>{t.name}</a></h3><p class="muted">{t.blurb}</p></li>)}
-    </ul></section>
-    <section class="stack"><h2>All tools</h2><div class="paths">
-      {GROUPS.map((g) => (
-        <section><h3>{g.name}</h3><ul>
-          {g.tools.map((t) => <li><a href={url(t.href)}>{t.name}</a></li>)}
-        </ul></section>
-      ))}
-    </div></section>
-    <section class="stack"><h2>Most traded right now</h2><Prices brief client:visible /><p><a href={url('/prices')}>See all prices</a></p></section>
-  </div>
+  <HomeTree client:load starts={starts} />
+  <section class="home"><h2 class="big">All tools</h2><div class="paths">
+    {GROUPS.map((g) => (
+      <section><h3>{g.name}</h3><ul>
+        {g.tools.map((t) => <li><a href={url(t.href)}>{t.name}</a></li>)}
+      </ul></section>
+    ))}
+  </div></section>
+  <section class="deep"><TreeSearch client:visible /></section>
+  <section class="home">
+    <h2 class="big">Check an item before you sell it</h2>
+    <p>This example ring shows its tiers, its rolls and what its open slots could still hold. Replace the text with your own item: hover it in game and press Ctrl+Alt+C.</p>
+    <ItemCheck brief client:visible />
+  </section>
+  <section class="deep"><div class="home">
+    <h2 class="big">Most traded right now</h2>
+    <Prices brief client:visible />
+    <p><a href={url('/prices')}>See all prices</a> or <a href={url('/movers')}>what moved the most</a>.</p>
+  </div></section>
+  <section class="home">
+    <h2 class="big">{campaign.length} permanent bonuses in the campaign</h2>
+    <p>They are easy to run past while levelling. The <a href={url('/campaign')}>campaign checklist</a> says where each one is and remembers what every character has.</p>
+    <ol class="acts">{acts.map(({ act, rewards }) => <li><h3>Act {act}</h3><ul>{rewards.map(([name, n]) => <li>{name}{n > 1 && <span class="muted">, {n} times</span>}</li>)}</ul></li>)}</ol>
+  </section>
+  <section class="deep"><div class="home closing">
+    <h2 class="big">Start from your own character</h2>
+    <p>Paste a Path of Building code to bring in your passives, skills and gear. They are kept in this browser, and you can <a href={url('/backup')}>save a backup</a> or move them to another device.</p>
+    <a class="button main" href={url('/character')}>Connect character</a>
+  </div></section>
 </Layout>
