@@ -48,6 +48,17 @@ export async function judge({ files, author, association, ownerOf, read, tree })
   return { about: true, only: !others, problems };
 }
 
+/** What the pull request does to guides, so the comment can say it in the right words: 'remove' when it only takes guides down, 'mixed' when it also adds or changes some. */
+export function kindOf(files) {
+  const guides = files.filter((f) => f.filename.startsWith(DIR)), removed = guides.filter((f) => f.status === 'removed').length;
+  return !removed ? 'publish' : removed === guides.length ? 'remove' : 'mixed';
+}
+const WORDS = {
+  publish: { passed: 'The guide files are in order, and you are the creator of every guide this changes.', draft: 'This is a draft, so it is saved but not published. Choose **Ready for review** to publish it.', done: 'Published. The guide will be on the site in a few minutes.', wait: 'It will be on the site once the maintainer accepts it.' },
+  remove: { passed: 'You are the creator of every guide this removes.', draft: 'This is a draft, so nothing changes on the site yet. Choose **Ready for review** to take the guide down.', done: 'Taken down. The guide will be off the site in a few minutes.', wait: 'The guide comes off the site once the maintainer accepts this.' },
+  mixed: { passed: 'The guide files are in order, and you are the creator of every guide this changes or removes.', draft: 'This is a draft, so nothing changes on the site yet. Choose **Ready for review** to apply it.', done: 'Done. The site will show the changes in a few minutes.', wait: 'The site will show the changes once the maintainer accepts this.' },
+};
+
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY, number = process.env.PR_NUMBER, token = process.env.GH_TOKEN;
   const api = async (path, init = {}) => {
@@ -77,17 +88,17 @@ async function main() {
   if (!result.about) return;
   if (files.length >= 100) result.problems.push('It changes too many files to check.');
 
-  const ok = !result.problems.length;
-  let note = ok ? 'The guide files are in order, and you are the creator of every guide this changes.' : `This cannot be accepted yet:\n\n${result.problems.map((p) => `- ${p}`).join('\n')}\n\nFix the file in the guide editor, download it again and upload it to this pull request's branch.`;
+  const ok = !result.problems.length, words = WORDS[kindOf(files)];
+  let note = ok ? words.passed : `This cannot be accepted yet:\n\n${result.problems.map((p) => `- ${p}`).join('\n')}\n\nFix the file in the guide editor, download it again and upload it to this pull request's branch.`;
   if (ok && result.only && process.env.AUTO_MERGE === 'true') {
-    if (pr.draft) note += '\n\nThis is a draft, so it is saved but not published. Choose **Ready for review** to publish it.';
+    if (pr.draft) note += `\n\n${words.draft}`;
     else try {
       await send('PUT', `/repos/${repo}/pulls/${number}/merge`, { merge_method: 'squash', sha: pr.head.sha });
       // A merge made by this workflow does not start the deploy by itself.
       await send('POST', `/repos/${repo}/actions/workflows/deploy.yml/dispatches`, { ref: pr.base.ref });
-      note += '\n\nPublished. The guide will be on the site in a few minutes.';
-    } catch (x) { note += `\n\nIt could not be published automatically (${x.status ?? 'error'}), so the site's maintainer will need to accept it.`; }
-  } else if (ok) note += '\n\nIt will be on the site once the maintainer accepts it.';
+      note += `\n\n${words.done}`;
+    } catch (x) { note += `\n\nThis could not be applied automatically (${x.status ?? 'error'}), so the site's maintainer will need to accept it.`; }
+  } else if (ok) note += `\n\n${words.wait}`;
 
   const body = `${MARK}\n**Guide check${ok ? ' passed' : ''}.** ${note}`;
   const old = (await json(`/repos/${repo}/issues/${number}/comments?per_page=100`)).find((c) => c.body?.startsWith(MARK) && c.user?.type === 'Bot');

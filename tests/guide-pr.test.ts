@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 // @ts-ignore: a plain script, run by the workflow
-import { DIR, judge } from '../scripts/guide-pr.mjs';
+import { DIR, judge, kindOf } from '../scripts/guide-pr.mjs';
 import { emptyGuide, guideFile } from '../src/lib/guide.ts';
 import { encodeBuild } from '../src/lib/share.ts';
 
@@ -42,4 +42,9 @@ test('only guide files, and only real guides, are accepted from strangers', asyn
 test('people who look after the site may change any guide', async () => {
   assert.deepEqual(await ask([file('taken.guide.json', 'modified'), file('README.md', 'modified'), file('src/pages/index.astro', 'modified')], 'bob', 'OWNER'), { about: true, only: false, problems: [] });
   assert.match((await ask([file('taken.guide.json', 'modified')], 'bob', 'COLLABORATOR', { 'taken.guide.json': '{}' })).problems[0], /not a guide file/);
+});
+test('the comment knows a removal from a publication', () => {
+  assert.equal(kindOf([file('a.guide.json'), file('b.guide.json', 'modified')]), 'publish');
+  assert.equal(kindOf([file('a.guide.json', 'removed'), file('src/pages/index.astro', 'modified')]), 'remove');
+  assert.equal(kindOf([file('a.guide.json', 'removed'), file('b.guide.json')]), 'mixed');
 });
