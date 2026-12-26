@@ -2,10 +2,10 @@
 
 Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
-- Character: connect character, build planner, passive finder, compare builds, gem finder, resistances
-- Items: gear review, item check, crafting, weapon DPS, stash search
-- Trade: currency prices, market movers, exchange calculator, stash value, craft budget
-- Progress: campaign checklist, waystone check, farming tracker, temple planner
+- Character: connect character, build planner, passive finder, compare builds, gem finder, support upgrades, resistances
+- Items: gear review, upgrade check, item check, crafting, modifier finder, weapon DPS, stash search
+- Trade: currency prices, market movers, watchlist, exchange calculator, stash value, craft budget
+- Progress: campaign checklist, levelling order, waystone check, farming tracker, temple planner
 
 ## Run it
 

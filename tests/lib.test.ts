@@ -208,3 +208,47 @@ test('market movers', () => {
   const H = 3600, items = [{ n: 'up', p: 20, v: 10, h: [5, 10, 20] }, { n: 'down', p: 1, v: 10, h: [9, 4, 1] }, { n: 'thin', p: 9, v: 1, h: [1, 1, 9] }, { n: 'new', p: 9, v: 99, h: [null, null, 9] }];
   assert.deepEqual(movers(items, [0, 24 * H, 48 * H], 24, 5).map((m) => [m.item.n, Math.round(m.change)]), [['down', -75], ['up', 100]]);
 });
+import { diffLines, modLines, slotFor } from '../src/lib/swap.ts';
+import { suggest } from '../src/lib/supports.ts';
+import { modIndex } from '../src/lib/modIndex.ts';
+import { earnedPoints, extend, MAX_POINTS, nextPassives, takeOrder } from '../src/lib/order.ts';
+test('swapping items', () => {
+  assert.deepEqual(['Rings', 'Foci', 'Wands', 'Crest Shields', 'Body Armours'].map(slotFor), ['Ring 1', 'Off hand', 'Main hand', 'Off hand', 'Body Armour']);
+  const plain = parseItem('Item Class: Rings\nRarity: Rare\nA\nRuby Ring\n--------\nRequires: Level 45\n--------\nItem Level: 79\n--------\n+20% to Fire Resistance (implicit)\n--------\n+30 to maximum Life\nAdds 1 to 5 Fire damage to Attacks\n--------\nCorrupted\n--------\nNote: ~price 5 divine');
+  assert.deepEqual(modLines(plain), ['+20% to Fire Resistance', '+30 to maximum Life', 'Adds 1 to 5 Fire damage to Attacks']);
+  assert.deepEqual(modLines(parseItem(RING))[0], '+8% to all Elemental Resistances');
+  const d = diffLines(['+10 to maximum Life', '+20 to maximum Life', '5% increased Cast Speed', '+9 to Spirit'], ['+45 to maximum Life', '+9 to Spirit', '+3 to Strength']);
+  assert.deepEqual(d, [{ text: 'X to Strength', a: null, b: [3] }, { text: 'X to maximum Life', a: [30], b: [45] }, { text: 'X% increased Cast Speed', a: [5], b: null }]);
+});
+test('support suggestions', () => {
+  const s = suggest({ n: 'Fire', s: ['Rapid I', 'Wide II'] }, [{ n: 'Fire', t: 'active', r: ['Rapid II', 'Hot I', 'Hot II', 'Gone'] }, ...['Rapid I', 'Rapid II', 'Wide II', 'Hot I', 'Hot II'].map((n) => ({ n, t: 'support' as const, r: [] }))]);
+  assert.deepEqual(s, { known: true, upgrades: [{ from: 'Rapid I', to: 'Rapid II' }], others: ['Hot II'] });
+});
+test('modifier index', () => {
+  const list = modIndex([{ name: 'Rings', data: load('mods/rings.json') }, { name: 'Boots', data: load('mods/boots.json') }]);
+  const fire = list.find((m) => m.t === 'X% to Fire Resistance')!, speed = list.find((m) => m.t === 'X% increased Movement Speed')!;
+  assert.deepEqual([fire.a, fire.c.map((c) => c[0]), fire.c[0].slice(1)], ['suffix', ['Rings', 'Boots'], ['+(41-45)% to Fire Resistance', 82, 8]]);
+  assert.deepEqual(speed.c.map((c) => c[0]), ['Boots']);
+});
+test('levelling order takes every passive once, always connected', () => {
+  const data: TreeData = load('tree.json'), tree = new Tree(data), c = data.classes[0];
+  let b: Build = { cls: c.index, asc: c.ascendancies[0].id, nodes: new Set(), attrs: new Map() };
+  const far = [...tree.reach(b).keys()].filter((id) => data.nodes[id].k === 'notable');
+  for (const id of [far[5], far[60], far[200]]) b = tree.add(id, b);
+  const { steps, rest, ascendancy } = takeOrder(tree, b), seen = new Set(tree.roots(b));
+  for (const s of steps) for (const id of s.path) { assert.ok(!seen.has(id) && tree.links.get(id)!.some((x) => seen.has(x))); seen.add(id); }
+  assert.equal(steps.reduce((n, s) => n + s.path.length, 0) + rest.length + ascendancy.length, b.nodes.size);
+});
+
+test('passive points by level, and planning what is left', () => {
+  const rewards = (JSON.parse(readFileSync(new URL('../src/data/campaign.json', import.meta.url), 'utf8')) as { reward: string }[]).reduce((n, r) => n + Number(r.reward.match(/\+(\d+) Weapon Set Passive/)?.[1] ?? 0), 0);
+  assert.equal(earnedPoints(100, rewards), MAX_POINTS);
+  assert.deepEqual([earnedPoints(80, 24), earnedPoints(91, 24), MAX_POINTS], [103, 114, 123]);
+  const data: TreeData = load('tree.json'), tree = new Tree(data), c = data.classes[0];
+  const b: Build = { cls: c.index, asc: null, nodes: new Set(), attrs: new Map() };
+  const options = nextPassives(tree, b, 12);
+  assert.ok(options.length && options.every((o) => o.cost <= 12 && tree.path(o.id, b)!.length === o.cost));
+  const { steps, build } = extend(tree, b, [options[0].id, options[0].id, -1, options.at(-1)!.id]);
+  assert.equal(steps.at(-1)!.total, tree.points(build).passive);
+  assert.equal(steps.reduce((n, s) => n + s.path.length, 0), build.nodes.size);
+});

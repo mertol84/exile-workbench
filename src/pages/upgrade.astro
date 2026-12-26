@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Upgrade';
+---
+<Layout title="Upgrade check" description="Compare a Path of Exile 2 item with what you have equipped, including resistances after the swap.">
+  <div class="intro"><h1>Upgrade check</h1><p class="muted">See what you gain and lose before you buy or equip an item.</p></div>
+  <Tool client:load />
+</Layout>

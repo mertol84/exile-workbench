@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Modifiers';
+---
+<Layout title="Modifier finder" description="Search every Path of Exile 2 modifier and see which item types can roll it.">
+  <div class="intro"><h1>Modifier finder</h1><p class="muted">Find out which items can roll the modifier you want.</p></div>
+  <Tool client:load />
+</Layout>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useJson } from '../lib/useJson';
 
-interface Gem { n: string; t: 'active' | 'support' | 'spirit'; r: string[] }
+import type { Gem } from '../lib/supports';
 const TYPE = { active: 'Skill', support: 'Support', spirit: 'Spirit' };
 export default function Gems() {
   const { data, error } = useJson<Gem[]>('/data/gems.json');
