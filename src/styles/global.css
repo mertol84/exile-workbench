@@ -215,6 +215,9 @@ select.title option { font: 400 1rem var(--body); color: var(--bone); background
 .budget strong { font: 500 2.2rem/1 var(--display); }
 .tip { position: absolute; pointer-events: none; max-width: 20rem; background: var(--slate); border: 1px solid var(--ledge); padding: .6rem .8rem; border-radius: 4px; font-size: .875rem; z-index: 2; }
 .tip strong { font: 500 1.2rem/1.1 var(--display); display: block; margin-bottom: .2rem; }
+/* A socket that holds a jewel shows the jewel's card where the tip would be. */
+.tip.tip-jewel { padding: 0; max-width: none; font-size: 1rem; box-shadow: 0 .6rem 2rem #000a; }
+.tip-jewel .card-head h3 { display: block; margin: 0; }
 /* The jewel in a socket, under what the socket itself says. */
 .socketed { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--ledge); }
 .socketed strong { color: var(--rarity, var(--bone)); } .picked .socketed strong { display: block; font: 500 1.2rem/1.1 var(--display); margin-bottom: .2rem; }

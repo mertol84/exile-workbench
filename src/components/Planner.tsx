@@ -6,6 +6,8 @@ import { decodeBuild, encodeBuild, readSkillsParam, skillsParam } from '../lib/s
 import { TreeView } from '../lib/treeView';
 import { MAX_POINTS } from '../lib/order';
 import { useJewels } from '../lib/jewels';
+import { cardOf } from '../lib/card';
+import { ItemCard } from './Inventory';
 
 interface Gem { n: string; t: 'active' | 'support' | 'spirit'; r: string[] }
 interface Skill { n: string; s: string[]; in?: string }
@@ -119,7 +121,7 @@ export default function Planner() {
   // The connected character's jewels sit in their sockets, but not in a build opened from someone's link.
   const jewels = useJewels(), socketed = (id: number | null) => (id !== null && !linked && shown?.nodes.has(id) ? jewels.get(id)?.jewel : undefined);
   useEffect(() => { view.current?.setJewels(new Map(linked ? [] : [...jewels].flatMap(([id, j]) => (j.art ? [[id, j.art] as [number, string]] : [])))); }, [jewels, !!linked, tree, !!shown]);
-  const cls = shown?.cls;
+  const cls = shown?.cls, held = socketed(hover);
   useEffect(() => { if (view.current) home(); }, [cls]);
   useEffect(() => setChosen(null), [build?.cls]);
 
@@ -237,8 +239,8 @@ export default function Planner() {
         {shown && <div class="foot">
           {!linked && !shown.nodes.size && picked === null && query.length < 3 && <p class="hint"><span class="mouse">Click a passive to take it and the route to it. Drag to move, scroll to zoom.</span><span class="touch">Tap a passive to see what it costs. Drag to move, pinch to zoom.</span></p>}</div>}
         {chosenCard()}
-        {tip && tip.n && <div class="tip" style={{ left: `${Math.max(8, Math.min(mouse[0] + 16, width - 330))}px`, ...(mouse[1] > height / 2 ? { bottom: `${height - mouse[1] + 14}px` } : { top: `${mouse[1] + 16}px` }) }}>
-          <strong>{tip.n}</strong>{tip.s.map((s) => <div key={s}>{s}</div>)}{socketed(hover) && <div class={`socketed rarity-${socketed(hover)!.rarity}`}><strong>{socketed(hover)!.name}</strong>{socketed(hover)!.lines.map((l, n) => <div key={n}>{l}</div>)}</div>}{path && path.length > 0 && <div class="muted">Costs {price(hover!)}</div>}</div>}
+        {held ? <div class={`tip tip-jewel card rarity-${held.rarity}`} style={{ left: `${Math.max(8, Math.min(mouse[0] + 16, width - 330))}px`, ...(mouse[1] > height / 2 ? { bottom: `${height - mouse[1] + 14}px` } : { top: `${mouse[1] + 16}px` }) }}><ItemCard g={held} card={cardOf(held)} art={jewels.get(hover!)?.art}><p class="card-slot">In this jewel socket</p></ItemCard></div> : tip && tip.n && <div class="tip" style={{ left: `${Math.max(8, Math.min(mouse[0] + 16, width - 330))}px`, ...(mouse[1] > height / 2 ? { bottom: `${height - mouse[1] + 14}px` } : { top: `${mouse[1] + 16}px` }) }}>
+          <strong>{tip.n}</strong>{tip.s.map((s) => <div key={s}>{s}</div>)}{path && path.length > 0 && <div class="muted">Costs {price(hover!)}</div>}</div>}
         {(error || !shown) && <p class={error ? 'error' : 'muted'} style="position:absolute;inset:50% 0 auto;text-align:center;max-width:none">{error ?? 'Loading the passive tree…'}</p>}
       </div>
       {!linked && <aside class="side" aria-label="Build details">{build && tree && data && <>
