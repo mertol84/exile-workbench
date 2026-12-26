@@ -7,7 +7,7 @@ export const KEPT: Record<string, { name: string; shape: Shape }> = {
   campaign: { name: 'Campaign checklists', shape: 'list' }, 'waystone-avoid': { name: 'Waystone modifiers to avoid', shape: 'list' },
   farming: { name: 'Current farming session', shape: 'object' }, 'farming-past': { name: 'Past farming sessions', shape: 'list' },
   goal: { name: 'Savings goal', shape: 'object' }, stash: { name: 'Stash list', shape: 'object' }, budget: { name: 'Craft budget', shape: 'object' },
-  filter: { name: 'Loot filter settings', shape: 'object' }, pickup: { name: 'Pickup guide', shape: 'object' }, 'currency-grid': { name: 'Currency table', shape: 'list' },
+  filter: { name: 'Loot filter settings', shape: 'object' }, 'filter-saved': { name: 'Saved loot filters', shape: 'list' }, 'filter-last': { name: 'Loot filter you last downloaded', shape: 'object' }, pickup: { name: 'Pickup guide', shape: 'object' }, 'currency-grid': { name: 'Currency table', shape: 'list' },
   watchlist: { name: 'Watchlist', shape: 'list' }, temple: { name: 'Temple layout', shape: 'text' }, league: { name: 'League', shape: 'text' },
 };
 const shapeOf = (v: unknown): Shape | null => (Array.isArray(v) ? 'list' : v && typeof v === 'object' ? 'object' : typeof v === 'string' ? 'text' : null);

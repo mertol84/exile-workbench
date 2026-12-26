@@ -224,6 +224,18 @@ progress { width: 100%; height: .5rem; accent-color: var(--verdigris); }
 .pile { display: flex; flex-wrap: wrap; gap: .45rem; padding: 1rem; background: var(--deep); border-radius: 4px; }
 .loot { padding: .15rem .6rem; border: 1px solid; line-height: 1.3; overflow-wrap: anywhere; }
 .loot.gone { border-color: transparent; color: var(--lichen); text-decoration: line-through; font-size: .8rem; }
+button.loot { border-radius: 0; font-weight: 400; }
+button.loot.gone, button.loot.gone[aria-pressed=true] { background: none; color: var(--lichen); }
+button.loot[aria-pressed=true] { outline: 2px solid var(--bone); outline-offset: 2px; }
+input[type=color] { width: 3.5rem; height: 2.4rem; padding: .2rem; }
+input[type=range] { width: min(100%, 16rem); padding: 0; accent-color: var(--verdigris); }
+@media (max-width: 40rem) {
+  .steps-table thead { display: none; }
+  .steps-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: 1px solid var(--ledge); }
+  .steps-table td { border-bottom: 0; }
+  .steps-table td:last-child { grid-column: 1 / -1; padding-top: 0; }
+  .steps-table select { width: 100%; }
+}
 .grid tbody th { color: var(--bone); font-size: 1rem; white-space: nowrap; }
 
 .chart { position: relative; margin: 0; }

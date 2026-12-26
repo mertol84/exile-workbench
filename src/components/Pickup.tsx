@@ -3,7 +3,7 @@ import { usePrices } from '../lib/prices';
 import { save, useSaved, useStored } from '../lib/store';
 import { hourly } from '../lib/market';
 import { stackFor, worthStopping } from '../lib/pickup';
-import { freshFilter, type FilterOptions } from '../lib/filter';
+import { tidyFilter, type FilterOptions } from '../lib/filter';
 import { url } from '../lib/url';
 import { LABEL } from './Prices';
 import { LeaguePicker, NumberInput, PriceStatus, show } from './Shared';
@@ -31,7 +31,7 @@ export default function Pickup() {
       </div>
       <aside class="panel stack sticky" aria-live="polite">
         {least > 0 ? <><h2>Skip anything below {show(least)} Exalted</h2><p>{p.data ? `${below} of ${items.length} traded items are not worth the stop on their own.` : 'Loading prices…'}</p>
-          <button class="main" onClick={() => { const f = { ...freshFilter(), ...filter }; setNote(save('filter', { ...f, prices: { ...freshFilter().prices, ...f.prices, floor } }) ? 'saved' : 'blocked'); }}>Use this in my loot filter</button>
+          <button class="main" onClick={() => { const f = tidyFilter(filter); setNote(save('filter', { ...f, prices: { ...f.prices, floor } }) ? 'saved' : 'blocked'); }}>Use this in my loot filter</button>
           {note === 'saved' && <p role="status">Your filter now hides items below {show(floor)} Exalted. <a href={url('/filter')}>Open the loot filter</a></p>}{note === 'blocked' && <p class="error" role="alert">This browser would not save it.</p>}</>
           : <><h2>What to skip</h2><p class="muted">Enter what you earn in an hour to see what is worth stopping for.</p></>}
         <p class="small muted">Things you need yourself are worth more to you than their price. Only items on the currency exchange are listed.</p>

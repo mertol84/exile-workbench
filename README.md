@@ -45,7 +45,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Temple rules for 1.0 are not confirmed, so tiers are set by hand.
 - Rank prices only compares prices. Reforging recipes for 1.0 are not confirmed, so players enter how many items a combine takes.
 - Respec plan covers the main tree only and does not show gold costs.
-- Loot filters cannot be loaded into the game from here. Filter check compares names with `public/data/names.json`, so run `npm run data:game` after each patch.
+- Loot filters cannot be loaded into the game from here. Filter check compares names with `public/data/names.json`, and the loot filter matches a character's gear with `public/data/gear.json`, so run `npm run data:game` after each patch. Alert sounds cannot be played on the page.
 - Uncut support gems share one filter rule, because it is not confirmed that filters can tell their levels apart.
 - Connect character reads Path of Building export codes. Direct sign-in needs a GGG API application, which GGG was not accepting in December 2026, and a server to hold its secret.
 

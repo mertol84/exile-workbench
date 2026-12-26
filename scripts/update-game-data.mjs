@@ -16,9 +16,9 @@ const clean = (s) => (s ?? '').replace(/<[a-z]+>\{([^}]*)\}/g, '$1').replace(/\[
 const lines = (stats) => stats.flatMap((s) => clean(s).split('\n'));
 const round = Math.round;
 
-const [tree, bases, mods, byBase, gems, index] = await Promise.all([
+const [tree, bases, mods, byBase, gems, index, itemClassNames] = await Promise.all([
   get(TREE), get(REPOE + 'base_items.min.json'), get(REPOE + 'mods.min.json'),
-  get(REPOE + 'mods_by_base.min.json'), get(REPOE + 'skill_gems.min.json'), get(REPOE, 'text'),
+  get(REPOE + 'mods_by_base.min.json'), get(REPOE + 'skill_gems.min.json'), get(REPOE, 'text'), get(REPOE + 'item_classes.min.json'),
 ]);
 const version = index.match(/version ([\d.]+)/)?.[1] ?? 'unknown';
 
@@ -89,9 +89,19 @@ const gemList = Object.values(gems).filter((g) => g.base_item.release_state === 
   .map((g) => ({ n: g.base_item.display_name, t: g.gem_type, r: (g.recommended_supports ?? []).map((id) => gems[id]?.base_item.display_name).filter(Boolean) }));
 // Every item name, so loot filters can be checked for ones the game no longer knows.
 const names = [...new Set(Object.values(bases).filter((b) => b.name && b.release_state !== 'unreleased').map((b) => b.name))].sort();
+// Gear bases by item class and defence (a armour, e evasion, s energy shield), so a loot filter can be fitted to a character.
+const WORN = new Set(CLASSES.slice(0, CLASSES.indexOf('Jewels'))), gear = {};
+for (const b of Object.values(bases)) {
+  const cls = itemClassNames[b.item_class]?.name;
+  if (!WORN.has(cls) || b.release_state !== 'released' || !b.name || /^\[|not_for_sale|demigods/.test(b.name + b.tags)) continue;
+  const kind = (b.properties.armour ? 'a' : '') + (b.properties.evasion ? 'e' : '') + (b.properties.energy_shield ? 's' : '');
+  const list = ((gear[cls] ??= {})[kind] ??= []);
+  if (!list.includes(b.name)) list.push(b.name);
+}
+for (const kinds of Object.values(gear)) for (const list of Object.values(kinds)) list.sort();
 const uniqueGems = [...new Map(gemList.map((g) => [g.t + g.n, g])).values()].sort((a, b) => a.n.localeCompare(b.n));
 await Promise.all([
-  save('tree.json', { classes, nodes, edges, overrides }), save('gems.json', uniqueGems), save('names.json', names),
+  save('tree.json', { classes, nodes, edges, overrides }), save('gems.json', uniqueGems), save('names.json', names), save('gear.json', gear),
   writeFile(new URL('src/data/game.json', ROOT), JSON.stringify({ version, itemClasses, classes: classes.map((c) => ({ name: c.name, index: c.index, ascendancies: c.ascendancies.map((a) => a.name) })) }, null, 1) + '\n'),
 ]);
 console.log(`Game ${version}: ${Object.keys(nodes).length} passives, ${edges.length} links, ${itemClasses.length} item classes, ${uniqueGems.length} gems`);

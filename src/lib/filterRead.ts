@@ -71,6 +71,8 @@ export function readFilter(text: string, names: Set<string> | null = null): { bl
 export interface Facts {
   cls: string; base: string; rarity: string; area: number; level: number | null; quality: number; sockets: number; stack: number; waystone: number; gem: number | null;
   corrupted: boolean; twice: boolean; mirrored: boolean; identified: boolean;
+  /** Defences of the item. Only "none" and "some" are safe to compare, since a filter asks about the base. */ armour: number | null; evasion: number | null; shield: number | null;
+  /** The tier the game shows on an unidentified item. */ tier: number | null;
 }
 const RARITY = ['normal', 'magic', 'rare', 'unique'];
 /** Reads a copied item. Names are needed to find the base inside a magic item's name. */
@@ -81,7 +83,8 @@ export function factsOf(raw: string, area: number, names: Iterable<string> = [])
   const waystone = /waystone/i.test(item.cls) ? get(/^Waystone Tier: (\d+)/i) ?? (Number(`${item.name} ${item.base}`.match(/\(Tier (\d+)\)/)?.[1] ?? 0)) : 0;
   return { cls: item.cls, base, rarity: item.rarity, area, level: item.level, quality: get(/^Quality[^:]*: \+?(\d+)%/i) ?? 0, sockets: item.lines.find((l) => /^Sockets:/i.test(l))?.slice(8).match(/\S/g)?.length ?? 0,
     stack: get(/^Stack Size: ([\d.,\s]+)/i) ?? 1, waystone, gem: Number(base.match(/\(Level (\d+)\)/)?.[1] ?? 0) || (/gem/i.test(item.cls) ? get(/^Level: (\d+)/i) : 0),
-    corrupted: has(/^(twice )?corrupted$/i), twice: has(/^twice corrupted$/i), mirrored: has(/^mirrored$/i), identified: !has(/^unidentified$/i) };
+    corrupted: has(/^(twice )?corrupted$/i), twice: has(/^twice corrupted$/i), mirrored: has(/^mirrored$/i), identified: !has(/^unidentified$/i),
+    armour: get(/^Armour: (\d+)/i) ?? 0, evasion: get(/^Evasion Rating: (\d+)/i) ?? 0, shield: get(/^Energy Shield: (\d+)/i) ?? 0, tier: get(/^Unidentified Tier: (\d+)/i) ?? (has(/^unidentified$/i) ? null : 0) };
 }
 
 /** True, false, or null when the item text cannot settle it. */
@@ -92,6 +95,8 @@ export function meets({ key, value }: Line, f: Facts): boolean | null {
     const test = (n: number) => (op === '>=' ? have >= n : op === '<=' ? have <= n : op === '>' ? have > n : op === '<' ? have < n : have === n);
     return op === '!' || op === '!=' ? !list.some((n) => test(Number(n))) : list.some((n) => test(Number(n)));
   };
+  /** An item shows its defence after quality and modifiers, so only a comparison with nothing is certain. */
+  const some = (have: number | null) => { const zero = list.length === 1 && list[0] === '0'; return have === null ? null : zero || have === 0 ? number(have) : null; };
   const flag = (have: boolean) => have === !/^false$/i.test(list[0] ?? '');
   const name = (have: string) => { const h = have.toLowerCase(), hit = list.some((n) => (op === '==' ? h === n.toLowerCase() : h.includes(n.toLowerCase()))); return op === '!' || op === '!=' ? !hit : hit; };
   switch (key) {
@@ -113,6 +118,10 @@ export function meets({ key, value }: Line, f: Facts): boolean | null {
     case 'TwiceCorrupted': return flag(f.twice);
     case 'Mirrored': return flag(f.mirrored);
     case 'Identified': return flag(f.identified);
+    case 'BaseArmour': return some(f.armour);
+    case 'BaseEvasion': return some(f.evasion);
+    case 'BaseEnergyShield': return some(f.shield);
+    case 'UnidentifiedItemTier': return number(f.tier);
     default: return null;
   }
 }
