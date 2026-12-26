@@ -4,7 +4,8 @@ Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
 - Character: connect character, build planner, passive finder, compare builds, respec plan, ascendancies, gem finder, support upgrades, resistances
 - Items: gear review, upgrade check, item check, crafting, modifier finder, item level guide, weapon DPS, stash search
-- Trade: currency prices, market movers, price history, watchlist, exchange calculator, rank prices, stash value, craft budget
+- Loot: loot filter, filter check, pickup guide
+- Trade: currency prices, market movers, price history, league prices, watchlist, exchange calculator, currency table, rank prices, stash value, craft budget
 - Progress: campaign checklist, levelling order, waystone check, farming tracker, savings goal, temple planner, backup
 
 ## Run it
@@ -44,6 +45,8 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Temple rules for 1.0 are not confirmed, so tiers are set by hand.
 - Rank prices only compares prices. Reforging recipes for 1.0 are not confirmed, so players enter how many items a combine takes.
 - Respec plan covers the main tree only and does not show gold costs.
+- Loot filters cannot be loaded into the game from here. Filter check compares names with `public/data/names.json`, so run `npm run data:game` after each patch.
+- Uncut support gems share one filter rule, because it is not confirmed that filters can tell their levels apart.
 - Connect character reads Path of Building export codes. Direct sign-in needs a GGG API application, which GGG was not accepting in December 2026, and a server to hold its secret.
 
 Not affiliated with or endorsed by Grinding Gear Games.

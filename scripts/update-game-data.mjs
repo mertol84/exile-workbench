@@ -87,9 +87,11 @@ for (const cls of CLASSES) {
 }
 const gemList = Object.values(gems).filter((g) => g.base_item.release_state === 'released' && g.base_item.display_name && !/^\[?(DNT|UNUSED)/i.test(g.base_item.display_name))
   .map((g) => ({ n: g.base_item.display_name, t: g.gem_type, r: (g.recommended_supports ?? []).map((id) => gems[id]?.base_item.display_name).filter(Boolean) }));
+// Every item name, so loot filters can be checked for ones the game no longer knows.
+const names = [...new Set(Object.values(bases).filter((b) => b.name && b.release_state !== 'unreleased').map((b) => b.name))].sort();
 const uniqueGems = [...new Map(gemList.map((g) => [g.t + g.n, g])).values()].sort((a, b) => a.n.localeCompare(b.n));
 await Promise.all([
-  save('tree.json', { classes, nodes, edges, overrides }), save('gems.json', uniqueGems),
+  save('tree.json', { classes, nodes, edges, overrides }), save('gems.json', uniqueGems), save('names.json', names),
   writeFile(new URL('src/data/game.json', ROOT), JSON.stringify({ version, itemClasses, classes: classes.map((c) => ({ name: c.name, index: c.index, ascendancies: c.ascendancies.map((a) => a.name) })) }, null, 1) + '\n'),
 ]);
 console.log(`Game ${version}: ${Object.keys(nodes).length} passives, ${edges.length} links, ${itemClasses.length} item classes, ${uniqueGems.length} gems`);
