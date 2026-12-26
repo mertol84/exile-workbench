@@ -86,8 +86,14 @@ button.doll-slot[aria-pressed=true]::after { content: ''; position: absolute; to
 @media (prefers-reduced-motion: reduce) { .tip-card { animation: none; } }
 .skill-rows > li { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .5rem 1.5rem; align-items: baseline; padding: .75rem 0; border-bottom: 1px solid var(--ledge); }
 .skill-rows strong { font: 500 1.4rem/1.1 var(--display); }
-.skill-rows ul { display: flex; flex-wrap: wrap; gap: .4rem; }
-.skill-rows ul li { padding: .2rem .7rem; background: var(--slate); border-radius: 1rem; }
+.skill-rows ul, .skill-alone ul { display: flex; flex-wrap: wrap; gap: .4rem; }
+.skill-rows ul li, .skill-alone li { padding: .2rem .7rem; background: var(--slate); border-radius: 1rem; }
+.skill-rows > li { align-items: center; }
+.skill-alone { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+/* A gem's picture sits before its name: large beside a skill, small inside a support's pill. Skill icons are square, so they are rounded like gems. */
+.gem { display: inline-flex; align-items: center; gap: .45rem; vertical-align: middle; }
+.gem img { flex: none; width: 1.4rem; height: 1.4rem; margin-left: -.3rem; border-radius: 50%; object-fit: cover; }
+.skill-rows strong .gem { gap: .65rem; } .skill-rows strong .gem img { width: 2.4rem; height: 2.4rem; margin: 0; }
 
 @media (max-width: 56rem) {
   .ch-page { gap: 2.5rem; }

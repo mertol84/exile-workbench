@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { baseFinder, cardOf, glyphOf, iconFinder, type BaseStats } from '../src/lib/card.ts';
+import { baseFinder, cardOf, gemIcon, glyphOf, iconFinder, type BaseStats } from '../src/lib/card.ts';
 import type { Gear } from '../src/lib/pob.ts';
 
 const stats: BaseStats = JSON.parse(readFileSync(new URL('../public/data/base-stats.json', import.meta.url), 'utf8')), find = baseFinder(stats);
@@ -43,4 +43,9 @@ test('item pictures are found by unique name, then by base', () => {
   const of = (rarity: string, name: string, base = '') => icon({ rarity, name, base });
   assert.deepEqual([of('unique', 'Abyssus', 'Imperial Greathelm'), of('unique', 'Unknown', 'Imperial Greathelm'), of('rare', 'Abyssus', 'Imperial Greathelm'), of('magic', 'Sturdy Tawhoan Tower Shield of the Fox'), of('magic', 'Old Tower Shield'), of('rare', 'Doom', 'Nothing')],
     ['https://art.example/Helmets/Uniques/Abyssus.webp', 'https://art.example/Helmets/Str8.webp', 'https://art.example/Helmets/Str8.webp', 'https://art.example/Shields/Tower9.webp', 'https://art.example/Shields/Tower%201.webp', undefined]);
+});
+
+test('gem pictures are found by name, whatever the rank', () => {
+  const icons = { at: '', bases: {}, uniques: {}, art: 'https://art.example/', gems: { Spark: '2DItems/Gems/Spark', Pierce: '2DItems/Gems/Pierce Support' } };
+  assert.deepEqual([gemIcon(icons, 'Spark'), gemIcon(icons, 'Pierce II'), gemIcon(icons, 'Nothing'), gemIcon({ at: '', bases: {}, uniques: {} }, 'Spark')], ['https://art.example/2DItems/Gems/Spark.webp', 'https://art.example/2DItems/Gems/Pierce%20Support.webp', undefined, undefined]);
 });

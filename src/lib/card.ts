@@ -24,7 +24,12 @@ export function baseFinder(stats: BaseStats): FindBase {
   };
 }
 
-export interface Icons { /** Folder the pictures are loaded from. */ at: string; bases: Record<string, string>; uniques: Record<string, string> }
+export interface Icons { /** Folder the pictures are loaded from. */ at: string; bases: Record<string, string>; uniques: Record<string, string>; /** Gems by name, under `art`. Missing in files written before gems were added. */ art?: string; gems?: Record<string, string> }
+/** The address of a skill or support gem's picture. Every rank of a support shares one, so "Pierce II" finds "Pierce". */
+export function gemIcon(icons: Icons, name: string) {
+  const path = icons.gems?.[name] ?? icons.gems?.[name.replace(/ (?:I|II|III|IV|V)$/, '')];
+  return path && icons.art ? `${icons.art}${path.split('/').map(encodeURIComponent).join('/')}.webp` : undefined;
+}
 /** The address of an item's picture: by name for uniques, otherwise by base. Undefined when the data has none. */
 export function iconFinder(icons: Icons): (g: Pick<Gear, 'name' | 'base' | 'rarity'>) => string | undefined {
   const names = Object.keys(icons.bases).sort((a, b) => b.length - a.length);

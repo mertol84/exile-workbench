@@ -161,6 +161,15 @@ for (const b of Object.values(bases)) {
   icons.bases[b.name] ??= art(b.visual_identity);
 }
 for (const u of Object.values(uniques)) if (u.name && !u.is_alternate_art && art(u.visual_identity)) icons.uniques[u.name] ??= art(u.visual_identity);
+// Skill and support gems by name, as a path under `art`. The ranks of a support share one picture, so "Pierce II" is kept as "Pierce".
+// A gem with no picture of its own uses its skill's icon.
+icons.art = REPOE + 'Art/'; icons.gems = {};
+for (const g of Object.values(gems)) {
+  const name = g.base_item?.display_name, pic = [bases[g.base_item?.id]?.visual_identity?.dds_file, g.icon_dds_file].find((p) => p && !/BlankGem/.test(p));
+  if (g.base_item?.release_state !== 'released' || !name || /^\[?(DNT|UNUSED)/i.test(name) || !pic) continue;
+  const key = name.replace(/ (?:I|II|III|IV|V)$/, ''), path = pic.replace(/^Art\//, '').replace(/\.dds$/, '');
+  if (!icons.gems[key] || (/^2DItems/.test(path) && !/^2DItems/.test(icons.gems[key]))) icons.gems[key] = path;
+}
 // What each currency, omen, fragment and other usable item does.
 const USES = { StackableCurrency: 'Currency', Omen: 'Omens', MapFragment: 'Fragments', Breachstone: 'Fragments', IncubatorStackable: 'Incubators', Incubator: 'Incubators', SoulCore: 'Socketables',
   UncutSkillGemStackable: 'Uncut gems', UncutReservationGemStackable: 'Uncut gems', UncutSupportGemStackable: 'Uncut gems', AtlasCurrency: 'Currency', DelveSocketableCurrency: 'Currency', DelveStackableSocketableCurrency: 'Currency' };

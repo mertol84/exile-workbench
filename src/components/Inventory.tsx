@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'pr
 import '../styles/character.css';
 import type { Gear } from '../lib/pob';
 import type { ComponentChildren } from 'preact';
-import { baseFinder, cardOf, glyphOf, iconFinder, type BaseStats, type Card, type Glyph, type Icons } from '../lib/card';
+import { baseFinder, cardOf, gemIcon, glyphOf, iconFinder, type BaseStats, type Card, type Glyph, type Icons } from '../lib/card';
 import { useJson } from '../lib/useJson';
 import { ItemGlyph } from './ItemGlyph';
 
@@ -98,11 +98,16 @@ export function Inventory({ gear, jewels }: { gear: Gear[]; jewels: Gear[] }) {
     {hover && <div key={all.indexOf(hover.g)} class={`card tip-card rarity-${hover.g.rarity}`} id={tipId} role="tooltip" ref={tip}><ItemCard g={hover.g} card={cards.get(hover.g)!} art={artOf(hover.g)} onBroken={() => spoil(artOf(hover.g))}><p class="card-slot">{labelOf(hover.g.slot)}</p></ItemCard><p class="card-foot">Click to pin</p></div>}
   </div>;
 }
+/** A gem's name with its picture in front. The picture is left out when the data has none or it does not load. */
+function Gem({ name, icons }: { name: string; icons?: Icons }) {
+  const src = icons && gemIcon(icons, name), [broken, setBroken] = useState(false);
+  return <span class="gem">{src && !broken && <img src={src} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />}{name}</span>;
+}
 /** Each skill with its supports beside it. Skills without supports share one line. */
 export function SkillLinks({ skills }: { skills: { n: string; s: string[] }[] }) {
-  const alone = skills.filter((s) => !s.s.length);
+  const { data: icons } = useJson<Icons>('/data/icons.json'), alone = skills.filter((s) => !s.s.length);
   return <div class="stack">
-    <ul class="bare skill-rows">{skills.filter((s) => s.s.length).map((s, i) => <li key={i}><strong>{s.n}</strong><ul class="bare" aria-label={`Supports for ${s.n}`}>{s.s.map((x) => <li key={x}>{x}</li>)}</ul></li>)}</ul>
-    {alone.length > 0 && <p><span class="muted">Without supports:</span> {alone.map((s) => s.n).join(', ')}</p>}
+    <ul class="bare skill-rows">{skills.filter((s) => s.s.length).map((s, i) => <li key={i}><strong><Gem name={s.n} icons={icons} /></strong><ul class="bare" aria-label={`Supports for ${s.n}`}>{s.s.map((x) => <li key={x}><Gem name={x} icons={icons} /></li>)}</ul></li>)}</ul>
+    {alone.length > 0 && <div class="skill-alone"><span class="muted">Without supports:</span><ul class="bare">{alone.map((s, i) => <li key={i}><Gem name={s.n} icons={icons} /></li>)}</ul></div>}
   </div>;
 }
