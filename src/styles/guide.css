@@ -58,6 +58,8 @@
 .gd-stage-head h3 { font-size: 2.3rem; color: var(--rare); overflow-wrap: anywhere; }
 .gd-tree { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
 .gd-passives { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; max-height: min(38rem, calc(100vh - 4rem)); overflow: auto; padding: 3px .5rem 3px 3px; }
+/* The list scrolls. A fade stays at its foot until the last passive is reached, so a row is never cut in half. */
+.gd-passives::after { content: ''; position: sticky; bottom: -3px; height: 3rem; margin-top: -.9rem; pointer-events: none; background: linear-gradient(transparent, var(--basalt) 85%); }
 .gd-passives h5 { margin: 0 0 .25rem; font-size: .875rem; font-weight: 500; color: var(--lichen); }
 .gd-passives li button { width: 100%; display: grid; gap: .05rem; padding: .45rem .6rem; text-align: left; background: none; overflow-wrap: anywhere; }
 .gd-passives li button:hover:enabled { background: var(--slate); }
