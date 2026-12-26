@@ -104,7 +104,8 @@ export default function Upgrade() {
     <section class="stack example" aria-label="Example comparison"><p class="muted">An example with two made-up rings:</p><Compare item={parseItem(SAMPLE)} worn={EXAMPLE.worn} slot="Ring 1" state={EXAMPLE.state} example /></section></div>;
   const wornIn = (s: string) => me.gear.find((g) => g.slot === (GEAR[s] ?? s));
   const slot = chosen || (item ? pickSlot(item.cls, picked) : 'Main hand'), worn = wornIn(slot);
-  const picker = <label class="field slot-pick">{item ? 'In place of' : 'Slot'}<select value={slot} onChange={(e) => { setChosen(e.currentTarget.value); setPicked(e.currentTarget.value); }}>{SLOTS.map((s) => <option key={s} value={s}>{s}: {wornIn(s)?.name ?? 'empty'}</option>)}</select></label>;
+  // The chosen slot's item is named right under the list, so only the other slots carry a name.
+  const picker = <label class="field slot-pick">{item ? 'In place of' : 'Slot'}<select value={slot} onChange={(e) => { setChosen(e.currentTarget.value); setPicked(e.currentTarget.value); }}>{SLOTS.map((s) => <option key={s} value={s}>{s === slot ? s : `${s}: ${wornIn(s)?.name ?? 'empty'}`}</option>)}</select></label>;
   return (
     <div class={`split flip items-tool compare${item ? ' read' : ''}`}>
       <div class="stack">
