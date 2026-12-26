@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useJson } from '../lib/useJson';
 import { copy, save, useSaved, useStored } from '../lib/store';
 import { ATTRIBUTES, Tree, type Attribute, type Build, type TreeData } from '../lib/tree';
-import { decodeBuild, encodeBuild, readSkillsParam, skillsParam } from '../lib/share';
+import { decodeBuild, encodeBuild, idsParam, readIdsParam, readSkillsParam, skillsParam } from '../lib/share';
 import { TreeView } from '../lib/treeView';
 import { MAX_POINTS } from '../lib/order';
 import { useJewels } from '../lib/jewels';
@@ -11,12 +11,14 @@ import { ItemCard } from './Inventory';
 
 interface Gem { n: string; t: 'active' | 'support' | 'spirit'; r: string[] }
 interface Skill { n: string; s: string[]; in?: string }
-interface Saved { b: string; skills: Skill[]; notes: string }
+/** second: passives of the second weapon set that came with the build. They are shown beside it and travel with its link, but are not planned here. */
+interface Saved { b: string; skills: Skill[]; notes: string; second?: number[] }
 const parseHash = (hash: string): Partial<Saved> | null => {
   const p = new URLSearchParams(hash.slice(1));
   if (!p.has('b')) return null;
   const skills = readSkillsParam(p.get('s'), 12, 5);
-  return { b: p.get('b')!, skills, notes: (p.get('n') ?? '').slice(0, 2000) };
+  const second = readIdsParam(p.get('w'), 60);
+  return { b: p.get('b')!, skills, notes: (p.get('n') ?? '').slice(0, 2000), ...(second.length && { second }) };
 };
 
 /** A step back: the build as it was, or a removed skill and where it stood. */
@@ -64,8 +66,8 @@ export default function Planner() {
       setLinked(null); setPicked(null);
       if (!shared) return;
       if (!theirs) { setNote('This build link is incomplete, so your last build is shown.'); clearHash(); return; }
-      const next: Saved = { b: encodeBuild(theirs, data), skills: shared.skills!, notes: shared.notes! };
-      const same = own && JSON.stringify([encodeBuild(own, data), mine.skills, mine.notes]) === JSON.stringify([next.b, next.skills, next.notes]);
+      const next: Saved = { b: encodeBuild(theirs, data), skills: shared.skills!, notes: shared.notes!, ...(shared.second && { second: shared.second }) };
+      const same = own && JSON.stringify([encodeBuild(own, data), mine.skills, mine.notes, mine.second ?? []]) === JSON.stringify([next.b, next.skills, next.notes, next.second ?? []]);
       if (same) clearHash();
       else if (worthKeeping(mine)) setLinked({ saved: next, build: theirs });
       else swap(next, theirs);
@@ -86,6 +88,13 @@ export default function Planner() {
     for (const n of next.nodes) if (!build.nodes.has(n) && tree.node(n).k === 'attr') attrs.set(n, attr);
     change({ ...next, attrs });
   };
+  /** The second weapon set's passives that join onto the build shown. The rest wait, in case the build grows back to them. */
+  const kept = linked ? linked.saved.second : saved.second;
+  const second = useMemo(() => {
+    if (!tree || !shown || !kept?.length) return [];
+    const all = tree.prune({ ...shown, nodes: new Set([...shown.nodes, ...kept]) }).nodes;
+    return [...new Set(kept)].filter((id) => all.has(id) && !shown.nodes.has(id));
+  }, [tree, shown, kept]);
   const query = q.trim().toLowerCase();
   const costs = useMemo(() => (tree && shown ? tree.costs(shown) : new Map<number, number>()), [tree, shown]);
   const found = useMemo(() => {
@@ -117,7 +126,7 @@ export default function Planner() {
     new ResizeObserver(() => v.draw()).observe(c);
     c.addEventListener('wheel', (e) => { e.preventDefault(); v.zoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   }, [tree, shown]);
-  useEffect(() => { if (shown) view.current?.set(shown, { path: path ? new Set(path) : undefined, found: new Set(picked === null ? found : [...found, picked]), hover }); }, [shown, path, found, hover, picked]);
+  useEffect(() => { if (shown) view.current?.set(shown, { path: path ? new Set(path) : undefined, found: new Set(picked === null ? found : [...found, picked]), hover, second: new Set(second) }); }, [shown, path, found, hover, picked, second]);
   // The connected character's jewels sit in their sockets, but not in a build opened from someone's link.
   const jewels = useJewels(), socketed = (id: number | null) => (id !== null && !linked && shown?.nodes.has(id) ? jewels.get(id)?.jewel : undefined);
   useEffect(() => { view.current?.setJewels(new Map(linked ? [] : [...jewels].flatMap(([id, j]) => (j.art ? [[id, j.art] as [number, string]] : [])))); }, [jewels, !!linked, tree, !!shown]);
@@ -177,6 +186,7 @@ export default function Planner() {
     const skills = skillsParam(saved.skills);
     if (skills) p.set('s', skills);
     if (saved.notes) p.set('n', saved.notes);
+    if (second.length) p.set('w', idsParam(second));
     const url = `${location.origin}${location.pathname}#${p}`;
     setNote((await copy(url)) ? 'Link copied.' : url);
   };
@@ -207,6 +217,7 @@ export default function Planner() {
         {linked && tree && (() => { const b = linked.build, l = linked.saved, name = tree.cls(b.cls).name, fresh = !worthKeeping(l), skills = l.skills.filter((x) => x.n); return <section class="stack" aria-labelledby="linked">
           <h2 id="linked">{fresh ? `Start a new ${name} build?` : 'Use the build from this link?'}</h2>
           <p>{fresh ? '' : `It is a ${describe(l)}. `}You already have a {describe(saved)}, which will be kept so you can bring it back.</p>
+          {second.length > 0 && <p class="small">The {points(second.length).replace('point', 'passive')} in blue {second.length === 1 ? 'belongs' : 'belong'} to its second weapon set.</p>}
           {older && worthKeeping(older) && <p class="small muted">It will take the place of the {describe(older)} kept earlier.</p>}
           <div class="row"><button class="main" onClick={() => swap(l, b)}>{fresh ? 'Start new build' : 'Use this build'}</button><button onClick={() => { setLinked(null); setPicked(null); clearHash(); }}>Keep mine</button></div>
           {skills.length > 0 && <div><h3>Skills</h3>{skills.map((x, i) => <p key={i} class="small">{[x.n, ...x.s].join(', ')}</p>)}</div>}
@@ -248,6 +259,10 @@ export default function Planner() {
           return <button key={t} aria-pressed={part === t} onClick={() => setPart(t)}>{t === 'passives' ? 'Passives' : t === 'skills' ? `Skills${n ? ` (${n})` : ''}` : 'Notes'}</button>; })}</div>
         {part === 'passives' && <>
           <div class="stack" style="gap:.35rem"><span class="small muted" id="gives">New attribute passives give</span><div class="chips" role="group" aria-labelledby="gives">{ATTRIBUTES.map((a) => <button key={a} aria-pressed={attr === a} onClick={() => setChosen(a)}>{a}</button>)}</div></div>
+          {second.length > 0 && <section class="stack" style="gap:.5rem"><h2>Second weapon set</h2>
+            <p class="small">The {second.length} {second.length === 1 ? 'passive' : 'passives'} in blue came with this build for its second weapon set. They travel with its link, and are not counted in the points or stats here.</p>
+            <ul class="bare totals">{second.filter((id) => ['notable', 'keystone'].includes(tree.node(id).k)).map((id) => <li key={id}>{tree.info(id, build).n}</li>)}</ul>
+            <div class="row"><button onClick={() => { const { second: _, ...rest } = saved; setSaved(rest); }}>Remove them</button></div></section>}
           <section class="stack" style="gap:.5rem"><h2>Stats from passives</h2>
             {totals.length ? <ul class="bare totals">{totals.map((t) => <li key={t} class={was && !was.has(t) ? 'differs' : undefined}>{t}</li>)}</ul> : <p class="muted">Take a passive on the tree to see its stats added up here.</p>}
             {changed > 0 && <p class="small muted">The highlighted {changed === 1 ? 'line' : 'lines'} changed with your last step.</p>}</section>

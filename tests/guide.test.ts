@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blocks, cleanGuide, describe, emptyGuide, fileName, guideFile, missing, packGuide, parseLines, parseSkills, readGuideFile, safeLink, skillsText, unpackGuide, videoId, type Guide } from '../src/lib/guide.ts';
-import { readSkillsParam, skillsParam } from '../src/lib/share.ts';
+import { idsParam, readIdsParam, readSkillsParam, skillsParam } from '../src/lib/share.ts';
 
 const ring = { slot: 'Ring 1', name: 'Doom Loop', base: 'Ruby Ring', rarity: 'rare', lines: ['+30% to Fire Resistance', '+12% to Cold Resistance'], kinds: ['implicit', ''] as ('' | 'implicit' | 'rune')[], res: { fire: 30, cold: 12, lightning: 0, chaos: 0 }, level: 70 };
 const guide: Guide = { ...emptyGuide('1.0'), title: 'Lightning Spear: Zero to Endgame!', author: 'Ana', link: 'https://example.com/ana', video: 'https://youtu.be/abcdefghijk', summary: 'Fast.', tags: ['Budget'], ratings: { clear: 5, boss: 3 },
@@ -33,6 +33,12 @@ test('whatever a stranger sends becomes a harmless guide', () => {
   assert.deepEqual([s.gear.length, s.gear[0].rarity, s.gear[0].lines, s.gear[0].kinds, s.gear[0].res.chaos], [1, '', ['+10% to Chaos Resistance'], [''], 10]);
   assert.deepEqual(g.sections, [{ title: '', body: 'ok' }]);
   assert.ok(!('extra' in g));
+});
+test('passives beside a build travel in a link', () => {
+  const ids = [0, 7, 255, 256, 65535, 31707];
+  assert.deepEqual(readIdsParam(idsParam(ids)), ids);
+  assert.match(idsParam(ids), /^[\w-]+$/);
+  assert.deepEqual([readIdsParam(null), readIdsParam(''), readIdsParam('***'), readIdsParam(idsParam([5, 5, 6])), readIdsParam(idsParam(ids), 2)], [[], [], [], [5, 6], [0, 7]]);
 });
 test('a stage keeps its second weapon set passives, and only real ones', () => {
   const stage = (second: unknown) => cleanGuide({ stages: [{ name: 'S', second }] })!.stages[0];

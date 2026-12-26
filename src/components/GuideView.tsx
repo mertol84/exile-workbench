@@ -4,7 +4,7 @@ import { useJson } from '../lib/useJson';
 import { copy, save, useSaved } from '../lib/store';
 import { url } from '../lib/url';
 import { Tree, type Build, type TreeData } from '../lib/tree';
-import { decodeBuild, skillsParam } from '../lib/share';
+import { decodeBuild, idsParam, skillsParam } from '../lib/share';
 import { blocks, cleanGuide, RATINGS, readGuideFile, safeLink, unpackGuide, videoId, type Guide, type Stage } from '../lib/guide';
 import { SITE } from '../data/site';
 import { INK, TreeMap, type Layer } from './Passives';
@@ -42,6 +42,7 @@ function Video({ link }: { link: string }) {
 const plannerLink = (s: Stage) => {
   const p = new URLSearchParams({ b: s.b }), skills = skillsParam(s.skills);
   if (skills) p.set('s', skills);
+  if (s.second?.length) p.set('w', idsParam(s.second));
   return `${url('/planner')}#${p}`;
 };
 

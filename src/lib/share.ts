@@ -29,6 +29,13 @@ export function decodeBuild(text: string, data: TreeData): Build | null {
   } catch { return null; }
 }
 
+/** Passives as a link carries them when they are not part of the build itself, such as those of the second weapon set: two bytes each. */
+export const idsParam = (ids: Iterable<number>) => toText(Uint8Array.from([...ids].flatMap((id) => [id >> 8, id & 255])));
+export function readIdsParam(text: string | null, max = Infinity): number[] {
+  try { const d = toBytes(text ?? ''), out = new Set<number>(); for (let at = 0; at + 1 < d.length && out.size < max; at += 2) out.add((d[at] << 8) | d[at + 1]); return [...out]; }
+  catch { return []; }
+}
+
 /** in: the gem this skill is socketed in, such as Cast on Critical. */
 export interface LinkSkill { n: string; s: string[]; in?: string }
 /** Each skill followed by the ones socketed in it. A skill whose holder is not in the list stands on its own. */
