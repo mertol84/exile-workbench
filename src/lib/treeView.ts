@@ -69,13 +69,14 @@ export class TreeView {
       g.strokeStyle = COLOR.find; g.lineWidth = Math.max(16, 2 * px); g.stroke(p);
     }
   }
-  at(clientX: number, clientY: number): number | null {
+  /** The passive under a point. `reach` is how many pixels off it may be, which should be larger for fingers. */
+  at(clientX: number, clientY: number, reach = 9): number | null {
     const r = this.canvas.getBoundingClientRect();
     const x = this.x + (clientX - r.left - r.width / 2) / this.scale, y = this.y + (clientY - r.top - r.height / 2) / this.scale;
     let best: number | null = null, dist = Infinity;
     for (const id of this.shown) {
       const n = this.tree.node(id), d = Math.hypot(n.x - x, n.y - y);
-      if (d < Math.max(SIZE[n.k] + 15, 9 / this.scale) && d < dist) { best = id; dist = d; }
+      if (d < Math.max(SIZE[n.k] + 15, reach / this.scale) && d < dist) { best = id; dist = d; }
     }
     return best;
   }
