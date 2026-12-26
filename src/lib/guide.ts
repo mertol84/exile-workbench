@@ -6,8 +6,11 @@ import { nested } from './share.ts';
 
 /** in: the gem this skill is socketed in, such as Cast on Critical. */
 export interface Skill { n: string; s: string[]; in?: string }
-/** The build at one point in the game. `b` is the passives, written the way the planner's links write them. */
-export interface Stage { name: string; level: number; b: string; skills: Skill[]; gear: Gear[]; jewels: Gear[]; notes: string }
+/**
+ * The build at one point in the game. `b` is the passives, written the way the planner's links write them.
+ * `second` is the passives of the second weapon set, which the character has only while that set is in hand. Those of the first set are part of `b`.
+ */
+export interface Stage { name: string; level: number; b: string; skills: Skill[]; gear: Gear[]; jewels: Gear[]; notes: string; second?: number[] }
 export interface Section { title: string; body: string }
 export const RATINGS = [['clear', 'Clearing maps'], ['boss', 'Bosses'], ['tough', 'Staying alive'], ['ease', 'Ease of play']] as const;
 export type Rating = (typeof RATINGS)[number][0];
@@ -18,7 +21,7 @@ export interface Guide {
 export const TAGS = ['League starter', 'Beginner friendly', 'Budget', 'Endgame', 'Bossing', 'Mapping', 'Hardcore', 'Solo self-found'];
 export const SECTION_IDEAS = ['How it plays', 'Levelling', 'Gear priorities', 'Skill rotation', 'Defences', 'Bossing', 'Mapping', 'Common mistakes', 'Questions and answers'];
 export const STAGE_IDEAS = ['Campaign', 'Early maps', 'Endgame'];
-export const MAX = { title: 90, author: 40, link: 300, patch: 20, summary: 600, budget: 80, tags: 6, tag: 24, points: 8, point: 160, stages: 8, stage: 40, notes: 3000, skills: 12, supports: 5, name: 80, items: 24, lines: 24, line: 300, sections: 16, heading: 60, body: 8000 };
+export const MAX = { title: 90, author: 40, link: 300, patch: 20, summary: 600, budget: 80, tags: 6, tag: 24, points: 8, point: 160, stages: 8, stage: 40, notes: 3000, skills: 12, supports: 5, name: 80, items: 24, lines: 24, line: 300, second: 60, sections: 16, heading: 60, body: 8000 };
 
 export const emptyGuide = (patch = ''): Guide => ({ title: '', author: '', link: '', video: '', patch, summary: '', budget: '', tags: [], ratings: {}, pros: [], cons: [], stages: [], sections: [] });
 
@@ -60,8 +63,9 @@ const cleanSkill = (raw: any): Skill | null => (raw && typeof raw === 'object' &
 function cleanStage(raw: any): Stage | null {
   if (!raw || typeof raw !== 'object') return null;
   const b = text(raw.b, 6000);
+  const second = [...new Set(list(raw.second, 1000, (x) => (Number.isInteger(x) && (x as number) >= 0 && (x as number) < 65536 ? (x as number) : null)))].slice(0, MAX.second);
   return { name: text(raw.name, MAX.stage), level: whole(raw.level, 1, 100) ?? 1, b: /^[\w-]*$/.test(b) ? b : '', skills: list(raw.skills, MAX.skills, cleanSkill),
-    gear: list(raw.gear, MAX.items, cleanGear), jewels: list(raw.jewels, MAX.items, cleanGear), notes: text(raw.notes, MAX.notes) };
+    gear: list(raw.gear, MAX.items, cleanGear), jewels: list(raw.jewels, MAX.items, cleanGear), notes: text(raw.notes, MAX.notes), ...(second.length && { second }) };
 }
 /** Makes a guide out of anything, keeping only what a guide holds. Null when it is not an object at all. */
 export function cleanGuide(raw: any): Guide | null {

@@ -12,6 +12,7 @@ import { Inventory, SkillLinks } from './Inventory';
 
 type From = { kind: 'none' | 'draft' | 'loading' } | { kind: 'guide'; guide: Guide } | { kind: 'error'; message: string };
 const OUT = { target: '_blank', rel: 'noopener noreferrer nofollow ugc' };
+const NONE: number[] = [];
 const NOT_LOADED = 'The guide file did not load from its address. It may have moved, or the place that keeps it may not let other sites read it.';
 
 async function fetchGuide(src: string): Promise<Guide> {
@@ -45,28 +46,30 @@ const plannerLink = (s: Stage) => {
 };
 
 /** One stage: what is new on the tree, the passives that matter, then skills and gear. */
-function StageView({ tree, stage, build, before, beforeName }: { tree: Tree; stage: Stage; build: Build | null; before: Build | null; beforeName: string }) {
+function StageView({ tree, stage, build, second, before, beforeSecond, beforeName }: { tree: Tree; stage: Stage; build: Build | null; /** The second weapon set's passives that join onto the build. */ second: number[]; before: Build | null; beforeSecond: number[]; beforeName: string }) {
   const [picked, setPicked] = useState<number | null>(null);
   useEffect(() => setPicked(null), [stage]);
   const shown = useMemo(() => {
     if (!build) return null;
-    const added = before ? [...build.nodes].filter((id) => !before.nodes.has(id)) : [], dropped = before ? [...before.nodes].filter((id) => !build.nodes.has(id) && tree.visible(id, build)) : [];
-    const fresh = new Set(added), rank = (id: number) => (tree.node(id).a ? 0 : tree.node(id).k === 'keystone' ? 1 : 2);
-    const big = [...build.nodes].filter((id) => ['notable', 'keystone'].includes(tree.node(id).k)).map((id) => ({ id, ...tree.info(id, build), rank: rank(id), fresh: fresh.has(id) }))
+    const swap = new Set(second), had = new Set([...(before?.nodes ?? []), ...beforeSecond]);
+    const added = before ? [...build.nodes].filter((id) => !before.nodes.has(id)) : [], dropped = before ? [...before.nodes].filter((id) => !build.nodes.has(id) && !swap.has(id) && tree.visible(id, build)) : [];
+    const fresh = new Set(added), rank = (id: number) => (swap.has(id) ? 3 : tree.node(id).a ? 0 : tree.node(id).k === 'keystone' ? 1 : 2);
+    const big = [...build.nodes, ...second].filter((id) => ['notable', 'keystone'].includes(tree.node(id).k)).map((id) => ({ id, ...tree.info(id, build), rank: rank(id), fresh: swap.has(id) ? !!before && !had.has(id) : fresh.has(id) }))
       .sort((a, b) => a.rank - b.rank || Number(b.fresh) - Number(a.fresh) || a.n.localeCompare(b.n));
     const layers: Layer[] = before ? [{ name: `Taken by ${beforeName}`, color: INK.have, ids: [...build.nodes].filter((id) => !fresh.has(id)) }, { name: 'New at this stage', color: INK.add, ids: added },
       ...(dropped.length ? [{ name: 'Given up', color: INK.drop, ids: dropped, hollow: true }] : [])] : [{ name: 'Passives taken', color: INK.have, ids: build.nodes }];
-    return { added, dropped, big, layers, fit: [...build.nodes, ...tree.roots(build)].filter((id) => !tree.node(id).a), pts: tree.points(build), totals: tree.totals(build) };
-  }, [tree, build, before, beforeName]);
+    if (second.length) layers.push({ name: 'Second weapon set', color: INK.them, ids: second });
+    return { added, dropped, big, layers, fit: [...build.nodes, ...second, ...tree.roots(build)].filter((id) => !tree.node(id).a), pts: tree.points(build), totals: tree.totals(build) };
+  }, [tree, build, second, before, beforeSecond, beforeName]);
   const facts = [`Level ${stage.level}`, shown && `${shown.pts.passive} passive points`, shown && shown.pts.ascendancy > 0 && `${shown.pts.ascendancy} ascendancy points`,
-    shown && before && `${shown.added.length} new since ${beforeName}`, shown && shown.dropped.length > 0 && `${shown.dropped.length} given up`].filter(Boolean).join(', ');
-  const GROUPS = ['Ascendancy', 'Keystones', 'Notables'];
+    shown && before && `${shown.added.length} new since ${beforeName}`, shown && shown.dropped.length > 0 && `${shown.dropped.length} given up`, shown && second.length > 0 && `${second.length} more in the second weapon set`].filter(Boolean).join(', ');
+  const GROUPS = ['Ascendancy', 'Keystones', 'Notables', 'Second weapon set'];
   return <div class="gd-stage">
     <div class="gd-stage-head"><div><h3>{stage.name || `Level ${stage.level}`}</h3><p class="muted">{facts}.</p></div>
       {stage.b && <a class="button" href={plannerLink(stage)}>Open this stage in the planner</a>}</div>
     {stage.notes.trim() && <Written body={stage.notes} />}
     {build && shown ? <div class="gd-tree">
-      <TreeMap tree={tree} build={build} layers={shown.layers} fit={shown.fit} focus={picked === null ? [] : [picked]} ring={picked === null ? [] : [picked]} label={`The passive tree at ${stage.name || 'this stage'}.`} onPick={(id) => setPicked(build.nodes.has(id) ? id : null)} />
+      <TreeMap tree={tree} build={build} layers={shown.layers} fit={shown.fit} focus={picked === null ? [] : [picked]} ring={picked === null ? [] : [picked]} label={`The passive tree at ${stage.name || 'this stage'}.`} onPick={(id) => setPicked(build.nodes.has(id) || second.includes(id) ? id : null)} />
       <div class="gd-passives"><h4>Passives that make the build</h4>
         {shown.big.length ? GROUPS.map((name, rank) => { const rows = shown.big.filter((p) => p.rank === rank); return rows.length > 0 && <div key={name}><h5>{name}</h5><ul class="bare">{rows.map((p) =>
           <li key={p.id}><button type="button" aria-pressed={picked === p.id} onClick={() => setPicked(picked === p.id ? null : p.id)}><span><strong>{p.n}</strong>{p.fresh && <span class="gd-new">New</span>}</span>{p.s.map((l, i) => <span key={i} class="small muted">{l}</span>)}</button></li>)}</ul></div>; })
@@ -81,6 +84,8 @@ function StageView({ tree, stage, build, before, beforeName }: { tree: Tree; sta
 
 function Shown({ g, tree, data, draft, slug }: { g: Guide; tree: Tree; data: TreeData; draft: boolean; /** The guide's file name when it is listed on the site. */ slug?: string }) {
   const builds = useMemo(() => g.stages.map((s) => { const b = s.b ? decodeBuild(s.b, data) : null; return b && tree.prune(b); }), [g, tree]);
+  // Second weapon set passives count only where they join onto the stage's own passives.
+  const seconds = useMemo(() => g.stages.map((s, i) => { const b = builds[i]; if (!b || !s.second?.length) return []; const all = tree.prune({ ...b, nodes: new Set([...b.nodes, ...s.second]) }).nodes; return [...new Set(s.second)].filter((id) => all.has(id) && !b.nodes.has(id)); }), [g, tree, builds]);
   // Readers land on the finished build; the earlier stages are one click away.
   const [chosen, setChosen] = useState(Infinity), at = Math.min(chosen, g.stages.length - 1), stage = g.stages[at];
   const [said, setSaid] = useState('');
@@ -126,7 +131,7 @@ function Shown({ g, tree, data, draft, slug }: { g: Guide; tree: Tree; data: Tre
     {stage && <section id="gd-build" tabIndex={-1} class="gd-block stack" aria-labelledby="gd-build-title">
       <h2 id="gd-build-title" class="big">{g.stages.length > 1 ? 'The build, stage by stage' : 'The build'}</h2>
       {g.stages.length > 1 && <div class="chips gd-stages" role="group" aria-label="Stage">{g.stages.map((s, i) => <button key={i} type="button" aria-pressed={i === at} onClick={() => setChosen(i)}><strong>{s.name || `Stage ${i + 1}`}</strong><span class="small">Level {s.level}</span></button>)}</div>}
-      <StageView key={at} tree={tree} stage={stage} build={builds[at]} before={at > 0 ? builds[at - 1] : null} beforeName={at > 0 ? g.stages[at - 1].name || `stage ${at}` : ''} />
+      <StageView key={at} tree={tree} stage={stage} build={builds[at]} second={seconds[at]} before={at > 0 ? builds[at - 1] : null} beforeSecond={at > 0 ? seconds[at - 1] : NONE} beforeName={at > 0 ? g.stages[at - 1].name || `stage ${at}` : ''} />
     </section>}
     {sections.map((s) => <section key={s.id} id={s.id} tabIndex={-1} class="gd-block gd-part">{s.title.trim() && <h2 class="big">{s.title}</h2>}<Written body={s.body} /></section>)}
     <div class="gd-end">

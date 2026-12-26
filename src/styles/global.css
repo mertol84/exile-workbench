@@ -94,9 +94,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-bottom: 
 .hero:not(.hollow)::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--deep) calc(var(--edge) + 34rem), transparent calc(var(--edge) + 42rem)); pointer-events: none; }
 .hero-text { position: relative; z-index: 2; margin-left: var(--edge); width: min(34rem, calc(100% - 2.5rem)); display: grid; gap: 1rem; padding: 1.5rem 0; }
 /* The tree up close. --unit is the length of 1,000 tree units, so the class buttons land on their starts. */
-.hollow { --unit: clamp(10.75rem, 20vh, 13rem); min-height: max(38rem, calc(100vh - 3.6rem)); justify-items: center; }
-.hollow > :not(canvas) { grid-area: 1 / 1; }
-.known .hollow.loading > * { visibility: hidden; }
+.hero.hollow { --unit: clamp(10.75rem, 20vh, 13rem); min-height: max(38rem, calc(100vh - 3.6rem)); justify-items: center; }
+.hero.hollow > :not(canvas) { grid-area: 1 / 1; }
+.known .hero.hollow.loading > * { visibility: hidden; }
 .ring { position: relative; width: calc(var(--unit) * 2); height: calc(var(--unit) * 2); pointer-events: none; }
 .start { position: absolute; translate: -50% -50%; display: grid; gap: .3rem; pointer-events: auto; }
 .start.flat { grid-auto-flow: column; }
@@ -326,9 +326,9 @@ input[type=range] { width: min(100%, 16rem); padding: 0; accent-color: var(--ver
   .hero:not(.hollow) canvas { position: static; height: 13rem; }
   .hero-text { margin-left: 1.25rem; padding-top: .5rem; }
   /* Too narrow for the headline in the hollow, so it goes above the ring. The chosen class still fits. */
-  .hollow { --unit: clamp(6.2rem, 28vw, 11rem); min-height: 0; }
-  .hollow > .middle:not(.choice) { grid-area: 1 / 1; }
-  .hollow > .ring, .pick { grid-area: 2 / 1; }
+  .hero.hollow { --unit: clamp(6.2rem, 28vw, 11rem); min-height: 0; }
+  .hero.hollow > .middle:not(.choice) { grid-area: 1 / 1; }
+  .hero.hollow > .ring, .pick { grid-area: 2 / 1; }
   .choice { display: contents; }
   .pick { position: relative; z-index: 1; }
   .pick .button.main { padding-inline: .7rem; }

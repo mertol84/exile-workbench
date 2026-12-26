@@ -34,6 +34,13 @@ test('whatever a stranger sends becomes a harmless guide', () => {
   assert.deepEqual(g.sections, [{ title: '', body: 'ok' }]);
   assert.ok(!('extra' in g));
 });
+test('a stage keeps its second weapon set passives, and only real ones', () => {
+  const stage = (second: unknown) => cleanGuide({ stages: [{ name: 'S', second }] })!.stages[0];
+  assert.deepEqual(stage([5, 7, 5, -1, 2.5, '9', 70000, null, 0]).second, [5, 7, 0]);
+  assert.ok(!('second' in stage([])) && !('second' in stage('5')));
+  assert.equal(stage(Array.from({ length: 500 }, (_, i) => i)).second!.length, 60);
+  assert.deepEqual(readGuideFile(guideFile({ ...emptyGuide(), title: 'T', stages: [stage([3, 4])] })).stages[0].second, [3, 4]);
+});
 test('links and videos', () => {
   assert.deepEqual([safeLink(' https://a.example/x '), safeLink('ftp://a.example'), safeLink('nothing'), safeLink(4)], ['https://a.example/x', '', '', '']);
   for (const link of ['https://www.youtube.com/watch?v=abcdefghijk&t=5', 'https://youtu.be/abcdefghijk?si=x', 'https://youtube.com/shorts/abcdefghijk', 'https://m.youtube.com/live/abcdefghijk']) assert.equal(videoId(link), 'abcdefghijk');
