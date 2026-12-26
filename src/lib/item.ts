@@ -69,7 +69,7 @@ export function findMod(mod: ItemMod, group: ItemClass['groups'][number], data: 
 export type Resist = 'fire' | 'cold' | 'lightning' | 'chaos';
 export const RESISTS: Resist[] = ['fire', 'cold', 'lightning', 'chaos'];
 /** Adds up the resistances an item gives its wearer. Maximum resistance and minion lines do not count. */
-export function resistsOf(item: Item) {
+export function resistsOf(item: { lines: string[] }) {
   const out: Record<Resist, number> = { fire: 0, cold: 0, lightning: 0, chaos: 0 };
   for (const line of item.lines) {
     const m = line.match(/^([+-]?\d+)(?:\([^)]*\))?% to (all Elemental|(?:Fire|Cold|Lightning|Chaos)(?:(?:,| and) (?:Fire|Cold|Lightning|Chaos))*) Resistances?$/i);

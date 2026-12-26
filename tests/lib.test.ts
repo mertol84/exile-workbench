@@ -130,3 +130,46 @@ test('economy sums', () => {
   assert.ok(chanceWithin(0.1, 22) >= 0.9 && chanceWithin(0.1, 21) < 0.9);
   assert.deepEqual([wholeRatio(345.5, 1000), wholeRatio(0.25, 50), wholeRatio(5000, 100), wholeRatio(0, 5)], [[2, 691], [4, 1], null, null]);
 });
+import { deflateSync } from 'node:zlib';
+import { decodeCode, readCharacter, resistRows } from '../src/lib/pob.ts';
+test('path of building codes', async () => {
+  const data: TreeData = load('tree.json'), tree = new Tree(data), monk = data.classes.find((c) => c.name === 'Monk')!, asc = monk.ascendancies[1];
+  let b: Build = { cls: monk.index, asc: asc.id, nodes: new Set(), attrs: new Map() };
+  const all = Object.keys(data.nodes).map(Number);
+  b = tree.add(all.find((id) => data.nodes[id].k === 'jewel' && tree.path(id, b))!, b);
+  const socket = [...b.nodes].find((id) => data.nodes[id].k === 'jewel')!, attr = [...b.nodes].find((id) => data.nodes[id].k === 'attr')!;
+  const extra = all.find((id) => !b.nodes.has(id) && tree.path(id, b)?.length === 1)!;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2><Build level="92" className="Monk" ascendClassName="${asc.name}"><PlayerStat stat="Life" value="2345.6"/></Build>
+<Tree activeSpec="2"><Spec nodes="1"/><Spec nodes="${[...tree.roots(b), ...b.nodes, extra, 999999].join(',')}" ascendancyInternalId="${asc.id}">
+<WeaponSet2 nodes="${extra}"/><Sockets><Socket nodeId="${socket}" itemId="3"/></Sockets><Overrides><AttributeOverride strNodes="" dexNodes="${attr}" intNodes=""/></Overrides></Spec></Tree>
+<Skills activeSkillSet="2"><SkillSet id="1"/><SkillSet id="2"><Skill enabled="true"><Gem nameSpec="Ice Nova" gemId="Metadata/Items/Gems/SkillGemIceNova" enabled="true"/><Gem nameSpec="Tasalio&apos;s Rhythm" gemId="Metadata/Items/Gem/SupportGemX" enabled="true"/></Skill><Skill enabled="false"><Gem nameSpec="Off"/></Skill></SkillSet></Skills>
+<Items activeItemSet="1"><Item id="1">
+Rarity: RARE
+Doom &amp; Loop
+Ruby Ring
+Item Level: 80
+Implicits: 1
+{tags:fire}{range:0.5}+(20-30)% to Fire Resistance
+{rune}+10% to all Elemental Resistances
+{disabled}+50% to Chaos Resistance
+Corrupted
+</Item><Item id="2">Rarity: MAGIC
+Stone Charm of Cold
++7% to Cold Resistance</Item><Item id="3">Rarity: RARE
+Jewel
+Ruby
++5% to Chaos Resistance</Item>
+<ItemSet id="1"><Slot name="Ring 1" itemId="1"/><Slot name="Weapon 1 Swap" itemId="1"/><Slot name="Charm 1" itemId="2"/><Slot name="Helmet" itemId="0"/></ItemSet></Items></PathOfBuilding2>`;
+  const code = deflateSync(xml).toString('base64').replaceAll('+', '-').replaceAll('/', '_');
+  const c = readCharacter(await decodeCode(` ${code}\n`), tree);
+  assert.deepEqual([c.cls, c.asc, c.level, c.life, c.skipped], ['Monk', asc.name, 92, 2346, 1]);
+  assert.deepEqual([c.build.nodes, c.build.attrs.get(attr)], [b.nodes, 'Dexterity']);
+  assert.deepEqual(c.skills, [{ n: 'Ice Nova', s: ["Tasalio's Rhythm"] }]);
+  assert.deepEqual([c.gear.map((g) => g.slot), c.gear[0].name, c.gear[0].lines], [['Ring 1', 'Charm 1'], 'Doom & Loop', ['+25% to Fire Resistance', '+10% to all Elemental Resistances', 'Corrupted']]);
+  const rows = resistRows(c) as Record<string, object>;
+  assert.deepEqual([rows['Ring 1'], rows.Other, rows.Jewels], [{ fire: 35, cold: 10, lightning: 10, chaos: 0 }, { fire: 0, cold: 7, lightning: 0, chaos: 0 }, { fire: 0, cold: 0, lightning: 0, chaos: 5 }]);
+  await assert.rejects(decodeCode('https://pobb.in/abc'), /link/);
+  await assert.rejects(decodeCode('hello'), /not a Path of Building/);
+  assert.throws(() => readCharacter('<PathOfBuilding></PathOfBuilding>', tree), /Path of Exile 1/);
+});

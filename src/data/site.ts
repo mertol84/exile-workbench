@@ -1,6 +1,7 @@
 export const SITE = 'Exile Workbench';
 export const GROUPS = [
   { name: 'Character', tools: [
+    { href: '/character', name: 'Connect character', blurb: 'Bring in your passives, skills and gear with a Path of Building code.' },
     { href: '/planner', name: 'Build planner', blurb: 'Plan passives and ascendancy, pick skills and supports, and share the build as a link.' },
     { href: '/gems', name: 'Gem finder', blurb: 'See which supports the game recommends for a skill, and which skills suit a support.' },
     { href: '/resistances', name: 'Resistances', blurb: 'Add up your gear, see what you still need to reach the cap, and test it against a hit.' },

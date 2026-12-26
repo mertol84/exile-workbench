@@ -2,7 +2,7 @@
 
 Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
-- Character: build planner, gem finder, resistances, campaign checklist
+- Character: connect character, build planner, gem finder, resistances, campaign checklist
 - Items: item check, crafting, weapon DPS, stash search
 - Trade: currency prices, exchange calculator, stash value, craft budget
 - Endgame: farming tracker, temple planner
@@ -40,6 +40,6 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Item check needs text copied with Ctrl+Alt+C, in English.
 - Resistances leaves out Armour, because sources disagree on the 1.0 formula.
 - Temple rules for 1.0 are not confirmed, so tiers are set by hand.
-- Character import needs a GGG API application, and GGG was not accepting new ones in December 2026.
+- Connect character reads Path of Building export codes. Direct sign-in needs a GGG API application, which GGG was not accepting in December 2026, and a server to hold its secret.
 
 Not affiliated with or endorsed by Grinding Gear Games.
