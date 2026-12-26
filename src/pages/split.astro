@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Split';
+---
+<Layout title="Party split" description="Share out Path of Exile 2 loot between party members by current prices.">
+  <div class="intro"><h1>Party split</h1><p class="muted">List what the party found and hand it out so every share is worth the same.</p></div>
+  <Tool client:load />
+</Layout>

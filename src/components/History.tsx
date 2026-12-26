@@ -8,7 +8,7 @@ type Point = { t: number; v: number };
 const H = 280, L = 64, R = 14, T = 14, B = 28;
 const day = (t: number) => new Date(t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
 const hour = (t: number) => new Date(t * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-function Chart({ points, from, to, label, unit }: { points: Point[]; from: number; to: number; label: string; unit: string }) {
+export function Chart({ points, from, to, label, unit }: { points: Point[]; from: number; to: number; label: string; unit: string }) {
   const [at, setAt] = useState<number | null>(null), [W, setW] = useState(720), box = useRef<HTMLElement>(null);
   // Drawn at its real width, so the text keeps its size on every screen.
   useEffect(() => { const watch = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e.contentRect.width)))); watch.observe(box.current!); return () => watch.disconnect(); }, []);

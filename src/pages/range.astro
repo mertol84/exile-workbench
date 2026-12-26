@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Range';
+---
+<Layout title="Price range" description="See where each Path of Exile 2 currency price sits between its low and high of the past week.">
+  <div class="intro"><h1>Price range</h1><p class="muted">See which prices are near their lowest or highest of the week, and which ones barely move.</p></div>
+  <Tool client:load />
+</Layout>
