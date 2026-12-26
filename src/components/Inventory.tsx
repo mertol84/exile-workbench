@@ -12,7 +12,7 @@ const LABEL: Record<string, string> = { 'Weapon 1': 'Main hand', 'Weapon 2': 'Of
 const labelOf = (slot: string) => LABEL[slot] ?? slot;
 
 /** One item as the game shows it: name, numbers, then runes, implicits and modifiers. */
-export function ItemCard({ g, card, children }: { g: Gear; card: Card; children?: ComponentChildren }) {
+export function ItemCard({ g, card, art, onBroken, children }: { g: Gear; card: Card; /** Address of the item's picture, when it has one. */ art?: string; onBroken?: () => void; children?: ComponentChildren }) {
   const parts = [
     ((card.cls && card.cls !== labelOf(g.slot)) || card.props.length > 0) && <>{card.cls && card.cls !== labelOf(g.slot) && <p class="card-class">{card.cls}</p>}{card.props.map((p) => <p key={p.label}><span class="muted">{p.label}: </span><span class={p.tint ? `tint-${p.tint}` : p.changed ? 'changed' : undefined}>{p.value}</span></p>)}</>,
     (card.requires || g.level) && <>{card.requires && <p><span class="muted">Requires </span>{card.requires}</p>}{g.level && <p><span class="muted">Item Level: </span>{g.level}</p>}</>,
@@ -23,6 +23,7 @@ export function ItemCard({ g, card, children }: { g: Gear; card: Card; children?
   ].filter(Boolean);
   return <>
     <div class="card-head"><h3>{g.name}</h3>{g.base && <p>{g.base}</p>}{children}</div>
+    {art && <div class="card-art"><img src={art} alt="" draggable={false} onError={onBroken} /></div>}
     <div class="card-body">{parts.map((part, i) => <div key={i} class="card-part">{part}</div>)}</div>
   </>;
 }
@@ -52,7 +53,7 @@ export function Inventory({ gear, jewels }: { gear: Gear[]; jewels: Gear[] }) {
     const beside = left >= slot.right || left + w <= slot.left;
     const top = beside ? Math.max(edge, Math.min(innerHeight - edge - h, slot.top)) : slot.bottom + gap;
     el.style.left = `${left - home.left}px`; el.style.top = `${top - home.top}px`; el.style.visibility = 'visible';
-  }, [hover?.g, hover?.el, find]);
+  }, [hover?.g, hover?.el, find, iconOf, broken]);
   useEffect(() => {
     if (!over) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOver(null); };
@@ -66,15 +67,16 @@ export function Inventory({ gear, jewels }: { gear: Gear[]; jewels: Gear[] }) {
   });
   const toggle = (g: Gear) => { if (!pins.includes(g)) fresh.current = g; setKept(pins.includes(g) ? pins.filter((x) => x !== g) : [g, ...pins]); };
 
+  const artOf = (g: Gear) => { const src = iconOf?.(g); return src && !broken.includes(src) ? src : undefined; }, spoil = (src?: string) => { if (src) setBroken((b) => [...b, src]); };
   const slot = (name: string, g: Gear | undefined, key: string, area?: string) => {
     const style = area ? { gridArea: area } : undefined;
     if (!g) return <div key={key} class="doll-slot none" style={style} role="img" aria-label={`${labelOf(name)}, empty`}><ItemGlyph kind={glyphOf(name)} /></div>;
-    const on = pins.includes(g), src = iconOf?.(g), art = src && !broken.includes(src) ? src : undefined;
+    const on = pins.includes(g), art = artOf(g);
     return <button key={key} type="button" class={`doll-slot rarity-${g.rarity}${lit === g ? ' lit' : ''}`} style={style} aria-pressed={on}
       aria-label={`${labelOf(name)}: ${g.name}${g.base ? `, ${g.base}` : ''}`} aria-describedby={hover?.g === g ? tipId : undefined}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOver({ g, el: e.currentTarget }); }} onPointerLeave={() => setOver(null)}
       onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setOver({ g, el: e.currentTarget }); }} onBlur={() => setOver(null)}
-      onClick={() => toggle(g)}>{art ? <img src={art} alt="" loading="lazy" draggable={false} onError={() => setBroken((b) => [...b, art])} /> : <ItemGlyph kind={cards.get(g)!.glyph} />}</button>;
+      onClick={() => toggle(g)}>{art ? <img src={art} alt="" loading="lazy" draggable={false} onError={() => spoil(art)} /> : <ItemGlyph kind={cards.get(g)!.glyph} />}</button>;
   };
   const worn = gear.filter((g) => !AREA[g.slot]), order = (g: Gear) => (/^Flask 1/.test(g.slot) ? 0 : /^Charm/.test(g.slot) ? 1 : /^Flask/.test(g.slot) ? 2 : 3);
   const extras = [...worn].sort((a, b) => order(a) - order(b));
@@ -88,10 +90,10 @@ export function Inventory({ gear, jewels }: { gear: Gear[]; jewels: Gear[] }) {
       <div class="ch-head"><h3>Pinned items</h3>
         <div class="row">{pins.length < all.length && <button type="button" onClick={() => setKept(all)}>Pin all</button>}{pins.length > 0 && <button type="button" onClick={() => setKept([])}>Unpin all</button>}</div></div>
       {pins.length ? <ul class="bare pinned-list">{pins.map((g) => <li key={all.indexOf(g)} data-card={all.indexOf(g)} class={`card rarity-${g.rarity}${over?.g === g ? ' lit' : ''}`} onMouseEnter={() => setLit(g)} onMouseLeave={() => setLit(null)}>
-        <ItemCard g={g} card={cards.get(g)!}><p class="card-slot">{labelOf(g.slot)}</p><button type="button" class="unpin" aria-label={`Unpin ${g.name}`} onClick={() => { setLit(null); toggle(g); }}>Unpin</button></ItemCard></li>)}</ul>
+        <ItemCard g={g} card={cards.get(g)!} art={artOf(g)} onBroken={() => spoil(artOf(g))}><p class="card-slot">{labelOf(g.slot)}</p><button type="button" class="unpin" aria-label={`Unpin ${g.name}`} onClick={() => { setLit(null); toggle(g); }}>Unpin</button></ItemCard></li>)}</ul>
         : <p class="muted pinned-none"><span class="can-hover">Point at an item to read it, and click it to pin it here. </span><span class="no-hover">Tap an item to pin it here. </span>Pin two or more to compare them.</p>}
     </div>
-    {hover && <div key={all.indexOf(hover.g)} class={`card tip-card rarity-${hover.g.rarity}`} id={tipId} role="tooltip" ref={tip}><ItemCard g={hover.g} card={cards.get(hover.g)!}><p class="card-slot">{labelOf(hover.g.slot)}</p></ItemCard><p class="card-foot">Click to pin</p></div>}
+    {hover && <div key={all.indexOf(hover.g)} class={`card tip-card rarity-${hover.g.rarity}`} id={tipId} role="tooltip" ref={tip}><ItemCard g={hover.g} card={cards.get(hover.g)!} art={artOf(hover.g)} onBroken={() => spoil(artOf(hover.g))}><p class="card-slot">{labelOf(hover.g.slot)}</p></ItemCard><p class="card-foot">Click to pin</p></div>}
   </div>;
 }
 /** Each skill with its supports beside it. Skills without supports share one line. */
