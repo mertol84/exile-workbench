@@ -3,7 +3,7 @@ import { KEPT, makeBackup, readBackup } from '../lib/backup';
 import { save } from '../lib/store';
 
 const read = () => { const out: Record<string, unknown> = {}; for (const k of Object.keys(KEPT)) try { const v = JSON.parse(localStorage.getItem(k) ?? 'null'); if (v !== null) out[k] = v; } catch { /* damaged or blocked: leave it out */ } return out; };
-const Names = ({ keys }: { keys: string[] }) => <ul style="margin:0;padding-left:1.2rem">{keys.map((k) => <li key={k}>{KEPT[k].name}</li>)}</ul>;
+const Names = ({ keys }: { keys: string[] }) => <ul class="kept">{keys.map((k) => <li key={k}>{KEPT[k].name}</li>)}</ul>;
 export default function Backup() {
   const [mine, setMine] = useState<Record<string, unknown> | null>(null), [file, setFile] = useState<ReturnType<typeof readBackup> | null>(null), [error, setError] = useState(''), [note, setNote] = useState('');
   useEffect(() => setMine(read()), []);
@@ -25,17 +25,19 @@ export default function Backup() {
   return (
     <div class="stack" style="gap:2rem">
       {note && <p class="notice" role="status">{note}</p>}
-      <div class="two">
-        <section class="panel stack"><h2>Save a backup</h2>
-          {keys.length ? <><p>This browser holds:</p><Names keys={keys} /><p><button class="main" onClick={download}>Download backup</button></p></> : <p class="muted">Nothing is saved in this browser yet.</p>}</section>
+      <div class="split">
+        <section class="stack"><h2 class="sr">Save a backup</h2>
+          {keys.length ? <><p><span class="backup-count">{keys.length} {keys.length === 1 ? 'thing' : 'things'} saved</span> in this browser</p><Names keys={keys} />
+            <p><button class="main" onClick={download}>Download backup</button></p></> : <><p><span class="backup-count">Nothing saved yet</span></p><p class="muted">Once you use a tool that remembers things, such as the planner or the campaign checklist, you can download a backup here.</p></>}
+          <p class="small muted">Your data stays in this browser and is never uploaded, so clearing browser data deletes it. The backup file is plain text and includes your build notes.</p></section>
         <section class="panel stack"><h2>Restore a backup</h2>
+          <p class="muted">Choose a backup file from this or another device.</p>
           <label class="field">Backup file<input type="file" accept=".json,application/json" onChange={(e) => { open(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} /></label>
           {error && <p class="error" role="alert">{error}</p>}
           {file && <><p>{file.when ? `Saved ${file.when.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. It holds:` : 'It holds:'}</p><Names keys={Object.keys(file.data)} />
             <p>Restoring replaces these in this browser. Anything not listed stays as it is.</p>
             <div class="row"><button class="main" onClick={restore}>Replace and restore</button><button onClick={() => setFile(null)}>Cancel</button></div></>}</section>
       </div>
-      <p class="small muted">Your data stays in this browser and is never uploaded, so clearing browser data deletes it. Use a backup to keep it safe or move it to another device. The file is plain text and includes your build notes.</p>
     </div>
   );
 }

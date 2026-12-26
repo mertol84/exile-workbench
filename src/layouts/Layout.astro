@@ -40,10 +40,11 @@ const full = title ? `${title} | ${SITE}` : `${SITE}: Path of Exile 2 tools`;
     </header>
     {group && !wide && <nav class="tabs" aria-label={group.name}><div>{group.tools.map((t) => <a href={url(t.href)} aria-current={path === url(t.href) ? 'page' : undefined}>{t.name}</a>)}</div></nav>}
     <main class={wide ? 'wide' : undefined}><slot /></main>
-    <footer>
+    <footer><div>
+      <nav aria-label="Site"><a href={url('/')}>All tools</a><a href={url('/character')}>Connect character</a><a href={url('/backup')}>Back up your data</a></nav>
       <p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
       <p>Game data from version {game.version}, using the official passive tree export and RePoE. Path of Exile 2 content belongs to Grinding Gear Games.</p>
-    </footer>
+    </div></footer>
     <script>
       const tab = document.querySelector<HTMLElement>('.tabs [aria-current]');
       if (tab) tab.closest<HTMLElement>('.tabs')!.scrollLeft = tab.offsetLeft - 40;

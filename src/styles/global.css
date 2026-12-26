@@ -16,10 +16,11 @@ h2 { font-size: 1.9rem; }
 h3 { font-size: 1.4rem; }
 p { margin: 0; max-width: 65ch; }
 a { color: var(--verdigris); }
-.intro { position: relative; isolation: isolate; display: grid; gap: .7rem; padding: 1.25rem 0 2.25rem; margin: -2rem 0 2.25rem; }
-/* The title sits on a band crossed by the arcs of the passive tree. */
+/* A tool's name and one line on how to use it, kept short so the tool itself starts high on the page. */
+.intro { position: relative; isolation: isolate; display: grid; gap: .5rem; padding: 1.1rem 0 1.6rem; margin: -2rem 0 2rem; }
+.intro h1 { font-size: clamp(2.2rem, 4.5vw, 3.1rem); line-height: 1; }
+.intro p { font-size: 1.0625rem; }
 .intro::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--deep); border-bottom: 1px solid var(--ledge); }
-.intro::after { content: ''; position: absolute; z-index: -1; right: -1.25rem; top: 0; bottom: 0; width: min(34rem, 60%); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 200' fill='none' stroke='%2338504f' stroke-width='2'%3E%3Ccircle cx='430' cy='100' r='62'/%3E%3Ccircle cx='430' cy='100' r='150'/%3E%3Ccircle cx='190' cy='60' r='44'/%3E%3Cpath d='M234 60h134M190 104l40 96M430 38V0M492 100h48'/%3E%3Cg fill='%236d8a85' stroke='none'%3E%3Ccircle cx='368' cy='100' r='6'/%3E%3Ccircle cx='474' cy='56' r='6'/%3E%3Ccircle cx='474' cy='144' r='6'/%3E%3Ccircle cx='386' cy='144' r='6'/%3E%3Ccircle cx='190' cy='16' r='6'/%3E%3Ccircle cx='146' cy='60' r='6'/%3E%3Ccircle cx='190' cy='104' r='6'/%3E%3C/g%3E%3Cg fill='%23ecd976' stroke='none'%3E%3Ccircle cx='430' cy='38' r='10'/%3E%3Ccircle cx='234' cy='60' r='10'/%3E%3C/g%3E%3C/svg%3E") right center / auto 100% no-repeat; mask-image: linear-gradient(90deg, transparent, #000 60%); pointer-events: none; }
 .big { font-size: clamp(2.1rem, 4vw, 2.9rem); }
 .muted { color: var(--lichen); }
 .small { font-size: .875rem; }
@@ -69,7 +70,7 @@ header.site { position: relative; z-index: 20; background: var(--slate); padding
 .menu a { display: block; padding: .5rem .6rem; color: var(--bone); text-decoration: none; border-radius: 4px; }
 .menu a:hover { background: var(--ledge); }
 .menu a[aria-current] { color: var(--verdigris); }
-.badge { margin-left: auto; white-space: nowrap; color: var(--lichen); text-decoration: none; padding: .4rem .8rem; border: 1px solid var(--ledge); border-radius: 2px 10px 2px 10px; }
+.badge { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--lichen); text-decoration: none; padding: .4rem .8rem; border: 1px solid var(--ledge); border-radius: 2px 10px 2px 10px; }
 .badge.on { color: var(--rare); }
 .badge.on::before { content: ''; display: inline-block; width: .5rem; height: .5rem; margin-right: .55rem; background: var(--rare); transform: rotate(45deg); }
 .badge:hover { border-color: currentColor; }
@@ -78,7 +79,13 @@ header.site { position: relative; z-index: 20; background: var(--slate); padding
 .tabs a { padding: .4rem 0; font-size: .9375rem; color: var(--lichen); text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
 .tabs a:hover { color: var(--bone); }
 .tabs a[aria-current] { color: var(--rare); border-color: var(--rare); }
-footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; border-top: 1px solid var(--ledge); display: grid; gap: .3rem; }
+footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; border-top: 1px solid var(--ledge); }
+footer > div { max-width: 78rem; margin: 0 auto; display: grid; gap: .3rem; }
+footer p { max-width: none; }
+footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-bottom: .6rem; font-size: 1rem; }
+.backup-count { font: 500 clamp(2.1rem, 4vw, 2.9rem)/1 var(--display); color: var(--rare); }
+.kept { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .1rem 1.5rem; }
+.kept li { padding: .45rem 0; border-bottom: 1px solid var(--ledge); }
 
 .hero { --edge: max(1.25rem, calc(50% - 37.75rem)); position: relative; min-height: clamp(34rem, 80vh, 50rem); overflow: hidden; background: var(--deep); display: grid; align-items: center; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -131,8 +138,8 @@ footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; bord
 .closing { justify-items: center; text-align: center; padding-block: 5.5rem; }
 /* Each group of tools is a path on the tree. Pointing at a tool lights its passive. */
 .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 2rem; }
-.paths h3 { font-size: 1.6rem; padding-left: 2rem; position: relative; }
-.paths h3::before { content: ''; position: absolute; left: 0; top: 50%; box-sizing: border-box; width: 1.25rem; height: 1.25rem; translate: 0 -50%; border: 2px solid var(--verdigris); border-radius: 50%; background: var(--slate); }
+.paths :is(h2, h3) { font-size: 1.6rem; padding-left: 2rem; position: relative; }
+.paths :is(h2, h3)::before { content: ''; position: absolute; left: 0; top: 50%; box-sizing: border-box; width: 1.25rem; height: 1.25rem; translate: 0 -50%; border: 2px solid var(--verdigris); border-radius: 50%; background: var(--slate); }
 .paths ul { list-style: none; margin: .35rem 0 0; padding: 0; }
 .paths li { position: relative; }
 .paths li::before { content: ''; position: absolute; left: calc(.625rem - 1px); width: 2px; top: 0; bottom: 0; background: var(--ledge); }
@@ -330,11 +337,13 @@ input[type=range] { width: min(100%, 16rem); padding: 0; accent-color: var(--ver
   .board .tools label { flex: 1 1 8rem; }
   .planner :is(button, select, input) { min-height: 2.75rem; min-width: 2.75rem; }
   .board .tools button { padding-inline: .5rem; }
-  header.site { flex-direction: column; align-items: flex-start; gap: .25rem; }
-  .badge { position: absolute; right: 1rem; top: .55rem; margin: 0; padding: .25rem .6rem; font-size: .875rem; }
+  /* The name and the connected character share the first row; the five tool groups take the second. */
+  header.site { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; }
+  .brand { font-size: 1.5rem; }
+  .badge { grid-area: 1 / 2; min-width: 0; max-width: 52vw; margin: 0; padding: .25rem .6rem; font-size: .875rem; }
+  .site nav { grid-column: 1 / 3; }
   .slot { padding: .5rem .6rem; font-size: .875rem; }
   .doll .slot > strong ~ span { display: none; }
-  .intro::after { display: none; }
   .hero { min-height: 0; }
   .hero::before { display: none; }
   .hero:not(.hollow) canvas { position: static; height: 13rem; }
@@ -366,4 +375,6 @@ input[type=range] { width: min(100%, 16rem); padding: 0; accent-color: var(--ver
   .site nav summary::after { width: .35rem; height: .35rem; margin-left: .3rem; }
   .site nav details:nth-last-child(-n+2) .menu { left: auto; right: 0; }
 }
+/* The narrowest phones: the five group names fit one row without their arrows. */
+@media (max-width: 24rem) { .site nav summary::after, .badge .more { display: none; } .site nav { justify-content: flex-start; gap: .25rem .9rem; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }

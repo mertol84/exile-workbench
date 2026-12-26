@@ -5,5 +5,5 @@ import type { SavedCharacter } from '../lib/character';
 export default function Badge() {
   const c = useSaved<SavedCharacter>('character');
   if (c === undefined) return null;
-  return <a class={c ? 'badge on' : 'badge'} href={url('/character')}>{c ? `Level ${c.level} ${c.asc || c.cls}` : 'Connect character'}</a>;
+  return <a class={c ? 'badge on' : 'badge'} href={url('/character')}>{c ? `Level ${c.level} ${c.asc || c.cls}` : <>Connect<span class="more"> character</span></>}</a>;
 }
