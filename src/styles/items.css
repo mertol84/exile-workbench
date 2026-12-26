@@ -1,0 +1,84 @@
+/* Gear review, Upgrade check, Weapon DPS and Item check. Shared rules for a checked item are in global.css. */
+.swap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; overflow-wrap: anywhere; }
+/* The coral used for losses, lifted so it reads on the panel colour. */
+/* On these pages the verdict is the largest thing below the title. */
+.judged.lead { font-size: clamp(1.75rem, 3.4vw, 2.5rem); text-wrap: balance; }
+.loses { color: #f08f7d; }
+.checked p.count, .change-title .count { margin-left: .5rem; }
+
+/* Gear review: the pieces on the left, the one chosen on the right. On a phone it opens under its own row. */
+.pieces { list-style: none; margin: 0; padding: 0; display: grid; }
+.pieces > li { display: contents; }
+.piece { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .15rem 1rem; padding: .7rem 1rem .8rem; text-align: left; background: none; border: 0 solid var(--ledge); border-bottom-width: 1px; border-radius: 0; box-shadow: inset 0 0 0 var(--rarity, var(--ledge)); }
+.piece:hover { background: #2637388c; }
+.piece[aria-expanded=true] { background: var(--slate); box-shadow: inset 3px 0 0 var(--rarity, var(--bone)); cursor: default; }
+.piece .bar { grid-column: 1 / -1; margin: .25rem 0 0; }
+.piece-name { display: grid; overflow-wrap: anywhere; }
+.piece-name strong, .unscored-list strong { color: var(--rarity, var(--bone)); font-weight: 600; line-height: 1.3; }
+.piece-score { font: 500 1.7rem/1 var(--display); }
+.unscored { font-size: 1.4rem; }
+.unscored-list { display: grid; gap: .6rem 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.unscored-list li { display: grid; }
+@media (min-width: 56.01rem) {
+  .pieces { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); grid-template-rows: repeat(var(--pieces), auto) 1fr; column-gap: 2rem; }
+  .piece { grid-column: 1; }
+  .piece-mods { grid-column: 2; grid-row: 1 / calc(var(--pieces) + 2); align-self: start; }
+}
+@media (max-width: 56rem) {
+  .piece-mods { border-top: 0; border-radius: 0 0 2px 18px; margin-bottom: 1rem; }
+  /* The row just above already says the name. */
+  .piece-mods .name { display: none; }
+}
+
+/* Upgrade check */
+.worn-name { font: 500 1.6rem/1.05 var(--display); color: var(--rarity, var(--bone)); }
+.slot-pick { justify-self: start; }
+.compare.read .equipped { background: none; border: 1px solid var(--ledge); border-top: 3px solid var(--rarity, var(--ledge)); }
+.resist-swap th[scope=row] { font-size: 1rem; color: var(--bone); }
+.resist-at { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 0 1rem; align-items: center; }
+.resist-swap .bar { position: relative; margin: 0; overflow: visible; }
+.resist-swap .bar > i { position: absolute; top: -.2rem; bottom: -.2rem; width: 3px; margin-left: -1px; background: var(--bone); outline: 1px solid var(--slate); }
+.changes { display: grid; gap: 1.25rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; }
+.change-title { font-weight: 600; padding-bottom: .4rem; border-bottom: 1px solid var(--ledge); }
+.changes li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--ledge); overflow-wrap: anywhere; }
+.changes li > :last-child { flex: none; }
+.changes li:last-child { border-bottom: 0; }
+@media (min-width: 56.01rem) {
+  .split.flip.compare.read { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); grid-template-rows: auto 1fr; row-gap: 1.5rem; }
+  .compare.read > .checked { grid-area: 1 / 2 / span 2 / auto; }
+  .compare.read > .equipped { grid-area: 2 / 1; align-self: start; }
+}
+@media (max-width: 56rem) {
+  .split.compare.read { gap: 1rem; }
+  .swap { gap: 1rem; }
+  .swap .name, .worn-name { font-size: 1.35rem; }
+}
+@media (max-width: 30rem) {
+  .resist-at { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+}
+
+/* Weapon DPS: the verdict comes first, then the boxes, then the numbers behind it. */
+.weapons { display: grid; gap: 1.5rem; }
+.weapon-verdict { gap: 1.5rem; }
+.weapon-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem; align-items: baseline; overflow-wrap: anywhere; }
+.weapon-bar strong { font: 500 1.7rem/1 var(--display); }
+.dps-bar { grid-column: 1 / -1; display: flex; height: 1rem; background: var(--deep); border-radius: 1px 6px 1px 6px; overflow: hidden; }
+.dps-bar > span { box-shadow: inset -2px 0 0 var(--slate); }
+.dps-phys { background: var(--lichen); } .dps-ele { background: var(--fire); } .dps-cha { background: var(--chaos); }
+.dps-qual { background: repeating-linear-gradient(135deg, var(--lichen) 0 2px, var(--deep) 2px 5px); }
+.dps-table th[scope=row] { font-size: 1rem; font-weight: 400; color: var(--bone); }
+.dps-table .sum :is(th, td) { font-weight: 600; }
+.dps-table tbody + tbody tr:first-child > * { border-top: 1px solid var(--lichen); }
+.dps-table thead th { white-space: normal; overflow-wrap: anywhere; color: var(--bone); }
+@media (min-width: 56.01rem) {
+  .weapons { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1.5rem 2rem; }
+  .weapons.read { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); }
+  .weapon-in { grid-area: 1 / 1 / span 2 / auto; }
+  .weapon-verdict { grid-area: 1 / 2; align-self: start; }
+  .weapon-rows { grid-area: 2 / 2; }
+}
+@media (max-width: 56rem) {
+  .weapon-verdict { padding: 1.1rem; gap: 1rem; }
+  .items-tool :is(button, select, .button) { min-height: 2.75rem; }
+  .items-tool .button { display: inline-flex; align-items: center; }
+}
