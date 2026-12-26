@@ -68,3 +68,65 @@ test('temple layouts', () => {
   assert.equal(check(c).pairs.get('Garrison and Commander'), 1);
   assert.equal(decodeTemple('x'), null);
 });
+import { filesFor, findMod, groupFor, parseItem, resistsOf } from '../src/lib/item.ts';
+const RING = `Item Class: Rings\r
+Rarity: Rare
+Rune Loop
+Prismatic Ring
+--------
+Item Level: 79
+--------
+{ Implicit Modifier — Elemental, Fire, Cold, Lightning, Resistance }
++8(7-10)% to all Elemental Resistances (implicit)
+--------
+{ Prefix Modifier "Hale" (Tier: 8) — Life }
++19(10-19) to maximum Life
+{ Desecrated Suffix Modifier "of Warmth" (Tier: 3) — Mana }
+8(8-12)% increased Mana Regeneration Rate
+5% increased Light Radius
+(Reminder text)
+{ Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }
++33(31-35)% to Fire Resistance
+--------
+Corrupted`;
+test('item text', () => {
+  const item = parseItem(RING), { itemClasses } = JSON.parse(readFileSync(new URL('../src/data/game.json', import.meta.url), 'utf8'));
+  assert.deepEqual([item.name, item.base, item.level, item.locked], ['Rune Loop', 'Prismatic Ring', 79, true]);
+  assert.deepEqual(item.mods.map((m) => [m.affix, m.roll, m.lines.length]), [['other', 33, 1], ['prefix', 100, 1], ['suffix', 0, 2], ['suffix', 50, 1]]);
+  assert.deepEqual(filesFor(item, itemClasses), ['rings.json']);
+  assert.equal(filesFor({ ...item, cls: 'Shields' }, itemClasses).length, 4);
+  const data = load('mods/rings.json'), { group } = groupFor(item, data)!;
+  assert.deepEqual(item.mods.slice(1).map((m) => findMod(m, group, data, 79)?.id), ['IncreasedLife1', 'LightRadiusAndManaRegeneration1', 'FireResist6']);
+  assert.deepEqual(resistsOf(item), { fire: 41, cold: 8, lightning: 8, chaos: 0 });
+  assert.throws(() => parseItem('hello'));
+});
+test('every real modifier is found again from its own wording', () => {
+  const { itemClasses } = JSON.parse(readFileSync(new URL('../src/data/game.json', import.meta.url), 'utf8'));
+  for (const { file } of itemClasses) {
+    const data = load('mods/' + file);
+    for (const group of data.groups) for (const f of group.families) for (const id of f.tiers) {
+      const lines = data.mods[id].t.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, '$1($1-$2)').split('\n');
+      const hit = findMod({ affix: f.affix, label: '', name: data.mods[id].n, lines, roll: null }, group, data, 100);
+      assert.ok(hit && data.mods[hit.id].n === data.mods[id].n, `${file} ${id}`);
+    }
+  }
+});
+test('resistance lines that should not count', () => {
+  const r = (l: string) => resistsOf(parseItem(`Rarity: Rare\nA\nB\n--------\n${l}`));
+  assert.deepEqual(r('+12% to Fire and Cold Resistances'), { fire: 12, cold: 12, lightning: 0, chaos: 0 });
+  for (const l of ['+5% to Maximum Lightning Resistance', 'Minions have +20% to Chaos Resistance']) assert.deepEqual(r(l), { fire: 0, cold: 0, lightning: 0, chaos: 0 });
+});
+import { resistance } from '../src/lib/resist.ts';
+test('resistance totals', () => {
+  assert.deepEqual(resistance(120, -60, 75), { total: 60, actual: 60, missing: 15, spare: 0, taken: 0.4 });
+  assert.deepEqual(resistance(160, -60, 95), { total: 100, actual: 90, missing: 0, spare: 10, taken: 1 - 0.9 });
+});
+import { chanceWithin, parseStack, triesFor, valueOf, wholeRatio } from '../src/lib/economy.ts';
+test('economy sums', () => {
+  assert.deepEqual(valueOf({ A: 3, B: 2 }, new Map([['A', 1.5]])), { total: 4.5, missing: ['B'] });
+  assert.deepEqual(parseStack('Item Class: Stackable Currency\r\nRarity: Currency\r\nChaos Orb\r\n--------\r\nStack Size: 1,234/20'), { n: 'Chaos Orb', q: 1234 });
+  assert.equal(parseStack('nothing'), null);
+  assert.deepEqual([triesFor(0.5, 0.75), triesFor(0.1, 0.9), triesFor(1, 0.9), triesFor(0, 0.9)], [2, 22, 1, Infinity]);
+  assert.ok(chanceWithin(0.1, 22) >= 0.9 && chanceWithin(0.1, 21) < 0.9);
+  assert.deepEqual([wholeRatio(345.5, 1000), wholeRatio(0.25, 50), wholeRatio(5000, 100), wholeRatio(0, 5)], [[2, 691], [4, 1], null, null]);
+});

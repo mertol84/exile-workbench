@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'preact/hooks';
 import game from '../data/game.json';
 import { useJson } from '../lib/useJson';
-import type { ItemClass } from '../lib/mods';
+import { limitFor, type ItemClass } from '../lib/mods';
 
-const limitFor = (file: string) => (/flask|charm/.test(file) ? 1 : file === 'jewels.json' ? 2 : /tablet|relic/.test(file) ? null : 3);
 export default function Crafting() {
   const [file, setFile] = useState('rings.json'), [base, setBase] = useState(''), [ilvl, setIlvl] = useState(82), [q, setQ] = useState('');
   const [item, setItem] = useState<string[]>([]);

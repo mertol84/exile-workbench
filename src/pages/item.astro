@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/ItemCheck';
+---
+<Layout title="Item check" description="Paste a Path of Exile 2 item to see modifier tiers, roll quality and open prefixes and suffixes.">
+  <div class="intro"><h1>Item check</h1><p class="muted">Hover an item in game, press Ctrl+Alt+C, and paste it here.</p></div>
+  <Tool client:load />
+</Layout>

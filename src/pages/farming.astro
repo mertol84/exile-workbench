@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Farming';
+---
+<Layout title="Farming tracker" description="Track time, costs, loot and profit per hour for Path of Exile 2 farming sessions.">
+  <div class="intro"><h1>Farming tracker</h1><p class="muted">Log a session to learn what it really earns.</p></div>
+  <Tool client:load />
+</Layout>

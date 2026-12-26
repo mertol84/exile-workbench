@@ -1,0 +1,41 @@
+/** Item name > amount */
+export type Counts = Record<string, number>;
+
+/** Total in Exalted Orbs, and the names that have no price right now. */
+export function valueOf(counts: Counts, prices: Map<string, number>) {
+  let total = 0;
+  const missing: string[] = [];
+  for (const [n, q] of Object.entries(counts)) { const p = prices.get(n); if (p === undefined) missing.push(n); else total += p * q; }
+  return { total, missing };
+}
+
+/** Name and stack size from a currency item copied in game. */
+export function parseStack(raw: string): { n: string; q: number } | null {
+  const lines = raw.replace(/\r/g, '').split('\n').map((l) => l.trim());
+  const n = lines[lines.findIndex((l) => /^rarity:/i.test(l)) + 1];
+  if (!n || !lines.some((l) => /^rarity:/i.test(l))) return null;
+  const size = lines.find((l) => /^stack size:/i.test(l))?.split(':')[1].split('/')[0].replace(/\D/g, '');
+  return { n, q: Number(size) || 1 };
+}
+
+/** Chance of at least one success. p is between 0 and 1. */
+export const chanceWithin = (p: number, tries: number) => 1 - (1 - p) ** tries;
+/** Tries needed to reach a chance of success. */
+export function triesFor(p: number, goal: number) {
+  if (p <= 0) return Infinity;
+  if (p >= 1) return 1;
+  return Math.max(1, Math.ceil(Math.log(1 - goal) / Math.log(1 - p) - 1e-9));
+}
+
+/** Whole numbers [give, get] closest to a rate of get per give, with neither side above max. */
+export function wholeRatio(rate: number, max: number): [number, number] | null {
+  if (!(rate > 0) || !Number.isFinite(rate)) return null;
+  let best: [number, number] | null = null, off = Infinity;
+  for (let give = 1; give <= max; give++) {
+    const get = Math.round(rate * give);
+    if (get < 1 || get > max) continue;
+    const miss = Math.abs(get / give / rate - 1);
+    if (miss < off - 1e-12) { best = [give, get]; off = miss; }
+  }
+  return best;
+}

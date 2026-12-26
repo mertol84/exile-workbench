@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Resistances';
+---
+<Layout title="Resistances" description="Add up Path of Exile 2 resistances from your gear, including the campaign penalty, and see what is missing.">
+  <div class="intro"><h1>Resistances</h1><p class="muted">Type in what each slot gives, or paste items to fill the slots.</p></div>
+  <Tool client:load />
+</Layout>

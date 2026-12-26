@@ -1,6 +1,11 @@
 # Exile Workbench
 
-Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js: build planner, currency prices, crafting, stash search, weapon DPS, campaign checklist and temple planner.
+Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
+
+- Character: build planner, gem finder, resistances, campaign checklist
+- Items: item check, crafting, weapon DPS, stash search
+- Trade: currency prices, exchange calculator, stash value, craft budget
+- Endgame: farming tracker, temple planner
 
 ## Run it
 
@@ -24,7 +29,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 
 ## Where things are
 
-- `src/data/site.ts`: site name and tool list
+- `src/data/site.ts`: site name and tool list, which feeds the menu and home page
 - `src/data/campaign.json`: campaign checklist, written by hand
 - `src/lib`: tool logic, tested in `tests`
 - `scripts`: data downloads
@@ -32,6 +37,8 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 ## Data limits
 
 - Modifier weights are not public, so crafting shows no odds.
+- Item check needs text copied with Ctrl+Alt+C, in English.
+- Resistances leaves out Armour, because sources disagree on the 1.0 formula.
 - Temple rules for 1.0 are not confirmed, so tiers are set by hand.
 - Character import needs a GGG API application, and GGG was not accepting new ones in December 2026.
 

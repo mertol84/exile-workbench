@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Budget';
+---
+<Layout title="Craft budget" description="Estimate the tries and cost of a Path of Exile 2 craft at current currency prices.">
+  <div class="intro"><h1>Craft budget</h1><p class="muted">See what a craft is likely to cost before you start.</p></div>
+  <Tool client:load />
+</Layout>

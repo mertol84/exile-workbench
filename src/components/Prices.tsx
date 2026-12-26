@@ -1,13 +1,11 @@
 import { useState } from 'preact/hooks';
-import { useJson } from '../lib/useJson';
+import { show, usePrices } from '../lib/prices';
+import { LeaguePicker } from './Shared';
 
-interface Index { updated: number; hours: number[]; leagues: { name: string; file: string }[] }
-interface League { divine: number | null; chaos: number | null; items: { n: string; c: string; p: number; v: number; h: (number | null)[] }[] }
 const LABEL: Record<string, string> = {
   StackableCurrency: 'Currency', SoulCore: 'Runes and soul cores', 'Support Skill Gem': 'Support gems', Omen: 'Omens', UncutSkillGemStackable: 'Uncut skill gems',
   UncutReservationGemStackable: 'Uncut spirit gems', UncutSupportGemStackable: 'Uncut support gems', VaultKey: 'Vault keys', PinnacleKeyStackable: 'Pinnacle keys', MapFragment: 'Fragments',
 };
-export const show = (n: number) => n.toLocaleString('en', n >= 100 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 3 });
 
 function Spark({ h }: { h: (number | null)[] }) {
   const pts = h.map((v, i) => [i, v] as const).filter((p): p is readonly [number, number] => p[1] !== null);
@@ -18,13 +16,10 @@ function Spark({ h }: { h: (number | null)[] }) {
 }
 
 export default function Prices({ brief = false }: { brief?: boolean }) {
-  const index = useJson<Index>('/data/prices/index.json');
-  const [file, setFile] = useState(''), [q, setQ] = useState(''), [cat, setCat] = useState(''), [unit, setUnit] = useState('exalted'), [all, setAll] = useState(false);
-  const chosen = file || index.data?.leagues[0].file;
-  const league = useJson<League>(chosen ? `/data/prices/${chosen}` : null);
-  if (index.error || league.error) return <p class="error">{index.error ?? league.error}</p>;
-  if (!index.data) return <p class="muted">Loading prices…</p>;
-  const d = league.data;
+  const p = usePrices(), d = p.data;
+  const [q, setQ] = useState(''), [cat, setCat] = useState(''), [unit, setUnit] = useState('exalted'), [all, setAll] = useState(false);
+  if (p.error) return <p class="error">{p.error}</p>;
+  if (!p.index) return <p class="muted">Loading prices…</p>;
   const rate = (unit === 'divine' ? d?.divine : unit === 'chaos' ? d?.chaos : 1) || 1;
   const cats = [...new Set(d?.items.map((i) => i.c) ?? [])];
   const rows = (d?.items ?? []).filter((i) => i.n !== 'Exalted Orb' && (!cat || i.c === cat) && i.n.toLowerCase().includes(q.trim().toLowerCase()));
@@ -33,12 +28,12 @@ export default function Prices({ brief = false }: { brief?: boolean }) {
   return (
     <div class="stack">
       {!brief && <div class="row">
-        <label class="field">League<select value={chosen} onChange={(e) => setFile(e.currentTarget.value)}>{index.data.leagues.map((l) => <option key={l.file} value={l.file}>{l.name}</option>)}</select></label>
+        <LeaguePicker p={p} />
         <label class="field">Item<input type="search" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
         <label class="field">Type<select value={cat} onChange={(e) => setCat(e.currentTarget.value)}><option value="">All</option>{cats.map((c) => <option key={c} value={c}>{LABEL[c] ?? c}</option>)}</select></label>
         <label class="field">Price in<select value={unit} onChange={(e) => setUnit(e.currentTarget.value)}><option value="exalted">Exalted Orbs</option>{d?.divine && <option value="divine">Divine Orbs</option>}{d?.chaos && <option value="chaos">Chaos Orbs</option>}</select></label>
       </div>}
-      <p class="muted small">{index.data.leagues.find((l) => l.file === chosen)?.name} league, average trades in the hour ending {new Date(index.data.updated * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>
+      <p class="muted small">{p.league} league, average trades in the hour ending {new Date(p.index.updated * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>
       {!d ? <p class="muted">Loading prices…</p> : <div class="scroll"><table>
         <thead><tr><th>Item</th><th class="num">Price ({unit})</th><th class="num">7 days</th><th>Trend</th>{!brief && <th class="num">Traded in the hour (exalted)</th>}</tr></thead>
         <tbody>{rows.slice(0, limit).map((i) => { const c = change(i.h); return (
