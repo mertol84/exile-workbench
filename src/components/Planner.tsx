@@ -4,6 +4,7 @@ import { copy, save, useSaved, useStored } from '../lib/store';
 import { ATTRIBUTES, Tree, type Attribute, type Build, type TreeData } from '../lib/tree';
 import { decodeBuild, encodeBuild } from '../lib/share';
 import { TreeView } from '../lib/treeView';
+import { MAX_POINTS } from '../lib/order';
 
 interface Gem { n: string; t: 'active' | 'support' | 'spirit'; r: string[] }
 interface Skill { n: string; s: string[] }
@@ -15,6 +16,8 @@ const parseHash = (hash: string): Partial<Saved> | null => {
   return { b: p.get('b')!, skills, notes: (p.get('n') ?? '').slice(0, 2000) };
 };
 
+/** A step back: the build as it was, or a removed skill and where it stood. */
+type Undo = Build | { at: number; skill: Skill };
 const EMPTY: Saved = { b: '', skills: [], notes: '' };
 const clearHash = () => history.replaceState(null, '', location.pathname);
 const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
@@ -30,7 +33,7 @@ export default function Planner() {
   const [linked, setLinked] = useState<{ saved: Saved; build: Build } | null>(null);
   const shown = linked?.build ?? build;
   const [picked, setPicked] = useState<number | null>(null), [listed, setListed] = useState(true);
-  const [undo, setUndo] = useState<Build[]>([]), [hover, setHover] = useState<number | null>(null), [mouse, setMouse] = useState([0, 0]);
+  const [undo, setUndo] = useState<Undo[]>([]), [hover, setHover] = useState<number | null>(null), [mouse, setMouse] = useState([0, 0]);
   const [q, setQ] = useState(''), [chosen, setChosen] = useState<Attribute | null>(null), [note, setNote] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null), view = useRef<TreeView | undefined>(undefined);
   const pointers = useRef(new Map<number, { x: number; y: number }>()), moved = useRef(0);
@@ -93,9 +96,10 @@ export default function Planner() {
   const look = (id: number) => { const n = tree!.node(id); setHover(null); view.current?.go(n.x, n.y, 0.15); toCard.current = true; setPicked(id); if (canvas.current!.clientWidth < 700) setListed(false); if (picked === id) card.current?.focus({ preventScroll: true }); };
   useEffect(() => { if (toCard.current) card.current?.focus({ preventScroll: true }); toCard.current = false; }, [picked]);
 
-  const home = (glide = true) => { if (!tree || !shown) return; const n = tree.node(tree.roots(shown).find((id) => tree.node(id).k === 'start')!); view.current?.go(n.x * 2, n.y * 2, 0.09, glide); };
+  const home = (glide = true) => { if (!tree || !shown) return; setHover(null); const n = tree.node(tree.roots(shown).find((id) => tree.node(id).k === 'start')!); view.current?.go(n.x * 2, n.y * 2, 0.09, glide); };
   const toAscendancy = () => {
     if (!tree || !shown) return;
+    setHover(null);
     const ns = Object.values(tree.data.nodes).filter((n) => n.a && n.a === tree.asc(shown)), xs = ns.map((n) => n.x), ys = ns.map((n) => n.y);
     if (ns.length) view.current?.go((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, 0.16);
   };
@@ -125,10 +129,16 @@ export default function Planner() {
     const r = canvas.current!.getBoundingClientRect();
     setMouse([e.clientX - r.left, e.clientY - r.top]); setHover(e.pointerType !== 'mouse' || (moved.current > 6 && last) ? null : v.at(e.clientX, e.clientY));
   };
+  const keys = (e: KeyboardEvent) => {
+    const v = view.current, step = 80, by = ({ ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] } as Record<string, number[]>)[e.key];
+    if (!v || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (by) v.pan(by[0], by[1]); else if (e.key === '+' || e.key === '=') v.zoom(1.4); else if (e.key === '-') v.zoom(1 / 1.4); else return;
+    e.preventDefault(); setHover(null);
+  };
   const up = (e: PointerEvent) => {
     pointers.current.delete(e.pointerId);
     if (moved.current > 6 || !tree || !shown) return;
-    const id = view.current?.at(e.clientX, e.clientY) ?? null, kind = id === null ? null : tree.node(id).k;
+    const id = view.current?.at(e.clientX, e.clientY, e.pointerType === 'mouse' ? 9 : 22) ?? null, kind = id === null ? null : tree.node(id).k;
     if (id === null || kind === 'start' || kind === 'ascstart') { setPicked(null); return; }
     // A finger cannot hover, so a tap shows the cost first. Taken attribute passives open too, to change the attribute.
     if (e.pointerType !== 'mouse' || linked || (kind === 'attr' && shown.nodes.has(id))) {
@@ -141,6 +151,17 @@ export default function Planner() {
   };
 
   const setSkills = (skills: Skill[]) => setSaved({ ...saved, skills });
+  const last = undo.at(-1), lostSkill = last && 'skill' in last ? last.skill : null;
+  const removeSkill = (i: number) => {
+    const skill = saved.skills[i];
+    if (skill.n || skill.s.length) setUndo([...undo.slice(-49), { at: i, skill }]);
+    setSkills(saved.skills.filter((_, n) => n !== i));
+  };
+  const back = () => {
+    if (!last) return;
+    if ('skill' in last) setSkills([...saved.skills.slice(0, last.at), last.skill, ...saved.skills.slice(last.at)]); else setBuild(last);
+    setUndo(undo.slice(0, -1));
+  };
   const share = async () => {
     if (!build || !data) return;
     const p = new URLSearchParams({ b: encodeBuild(build, data) });
@@ -150,7 +171,7 @@ export default function Planner() {
     const url = `${location.origin}${location.pathname}#${p}`;
     setNote((await copy(url)) ? 'Link copied.' : url);
   };
-  const tip = hover !== null && tree && shown ? tree.info(hover, shown) : null, pts = tree && build ? tree.points(build) : { passive: 0, ascendancy: 0 };
+  const tip = hover !== null && tree && shown ? tree.info(hover, shown) : null, pts = tree && shown ? tree.points(shown) : { passive: 0, ascendancy: 0 };
   const width = canvas.current?.clientWidth ?? 800, height = canvas.current?.clientHeight ?? 600;
   const chosenCard = () => {
     if (picked === null || !tree || !shown) return null;
@@ -167,15 +188,20 @@ export default function Planner() {
   return (
     <div class={linked ? 'planner linked' : 'planner'}>
       <div class="board">
-        <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => pointers.current.delete(e.pointerId)} onPointerLeave={() => setHover(null)} aria-label="Passive tree. Use the search box to find and take passives with the keyboard." />
+        <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => pointers.current.delete(e.pointerId)} onPointerLeave={() => setHover(null)} tabIndex={0} role="application" onKeyDown={keys} aria-label="Passive tree. Arrow keys move it, plus and minus zoom. Use the search box to find and take passives." />
         <div class="tools">
           <label><span class="sr">Find passives</span><input type="search" placeholder="Find passives" value={q} onFocus={() => setListed(true)} onInput={(e) => { setQ(e.currentTarget.value); setListed(true); }} /></label>
           <button onClick={() => view.current?.zoom(1.4)} aria-label="Zoom in">+</button><button onClick={() => view.current?.zoom(1 / 1.4)} aria-label="Zoom out">−</button>
           <button onClick={() => home()}>Class start</button><button onClick={toAscendancy}>Ascendancy</button>
-          <button disabled={!undo.length || !!linked} onClick={() => { setBuild(undo.at(-1)!); setUndo(undo.slice(0, -1)); }}>Undo</button>
+          <button disabled={!undo.length || !!linked} onClick={back}>Undo</button>
+          <button disabled={!build?.nodes.size || !!linked} aria-label="Reset passives" onClick={() => change({ ...build!, nodes: new Set(), attrs: new Map() })}>Reset</button>
+          {shown && <p class="spent"><strong class={pts.passive > MAX_POINTS ? 'error' : undefined}>{pts.passive}</strong> of {MAX_POINTS} passives, <strong class={pts.ascendancy > 8 ? 'error' : undefined}>{pts.ascendancy}</strong> of 8 Ascendancy</p>}
         </div>
         {listed && query.length >= 3 && tree && shown && <div class="results"><p class="small muted" style="padding:.5rem .75rem">{found.length ? `${found.length} ${found.length === 1 ? 'passive' : 'passives'}, nearest first${found.length > 40 ? ', first 40 listed' : ''}` : 'No passives match.'}</p>
           {found.slice(0, 40).map((id) => { const i = tree.info(id, shown), taken = shown.nodes.has(id); return <button key={id} class="plain" onClick={() => look(id)}><span class="result"><span>{i.n}</span><span class={taken ? 'taken' : 'muted'}>{taken ? 'Taken' : price(id) || 'No route'}</span></span><span class="small">{i.s.join(', ')}</span></button>; })}</div>}
+        {shown && <div class="foot">
+          {!linked && !shown.nodes.size && picked === null && query.length < 3 && <p class="hint"><span class="mouse">Click a passive to take it and the route to it. Drag to move, scroll to zoom.</span><span class="touch">Tap a passive to see what it costs. Drag to move, pinch to zoom.</span></p>}
+          <ul class="key" aria-label="Key">{[['on', 'Taken'], ['keystone', 'Keystone'], ['notable', 'Notable'], ['jewel', 'Jewel socket'], ['minor', 'Small or attribute']].map(([k, name]) => <li key={k} class={k}>{name}</li>)}</ul></div>}
         {chosenCard()}
         {tip && tip.n && <div class="tip" style={{ left: `${Math.max(8, Math.min(mouse[0] + 16, width - 330))}px`, ...(mouse[1] > height / 2 ? { bottom: `${height - mouse[1] + 14}px` } : { top: `${mouse[1] + 16}px` }) }}>
           <strong>{tip.n}</strong>{tip.s.map((s) => <div key={s}>{s}</div>)}{path && path.length > 0 && <div class="muted">Costs {price(hover!)}</div>}</div>}
@@ -196,18 +222,19 @@ export default function Planner() {
             <label class="field">Class<select value={build.cls} onChange={(e) => { const c = tree.cls(Number(e.currentTarget.value)); if (build.nodes.size && !confirm('Changing class clears the passives you have taken. Change it?')) { e.currentTarget.value = String(build.cls); return; } change({ cls: c.index, asc: c.ascendancies[0].id, nodes: new Set(), attrs: new Map() }); }}>{data.classes.map((c) => <option key={c.index} value={c.index}>{c.name}</option>)}</select></label>
             <label class="field">Ascendancy<select value={build.asc ?? ''} onChange={(e) => change(tree.prune({ ...build, asc: e.currentTarget.value }))}>{tree.cls(build.cls).ascendancies.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
           </div>
-          <p>{pts.passive} passive {pts.passive === 1 ? 'point' : 'points'} and <span class={pts.ascendancy > 8 ? 'error' : undefined}>{pts.ascendancy} of 8 Ascendancy points</span> used.</p>
+          <div role="status"><dl class="budget">{([['Passive points', pts.passive, MAX_POINTS], ['Ascendancy points', pts.ascendancy, 8]] as const).map(([name, used, max]) => <div key={name}><dt>{name}</dt><dd class={used > max ? 'error' : undefined}><strong>{used}</strong> of {max}{used > max && `, ${used - max} too many`}</dd></div>)}</dl></div>
           <div class="stack" style="gap:.35rem"><span class="small muted">New attribute passives give</span><div class="chips">{ATTRIBUTES.map((a) => <button key={a} aria-pressed={attr === a} onClick={() => setChosen(a)}>{a}</button>)}</div></div>
-          <div class="row"><button class="main" onClick={share}>Copy link</button><button disabled={!build.nodes.size} onClick={() => change({ ...build, nodes: new Set(), attrs: new Map() })}>Reset passives</button></div>
+          <div class="row"><button class="main" onClick={share}>Copy link</button></div>
           {older && worthKeeping(older) && JSON.stringify(older) !== JSON.stringify(saved) && <p class="small">Your earlier {describe(older)} is kept. <button class="plain" onClick={() => { const b = read(older); if (b) swap(older, b); }}>Bring it back</button></p>}
           {note && <p class="small" role="status" style="overflow-wrap:anywhere">{note}</p>}
           <details open><summary>Skills</summary><div class="stack">
             <datalist id="skills">{gems.filter((g) => g.t !== 'support').map((g) => <option key={g.t + g.n} value={g.n} />)}</datalist>
             <datalist id="supports">{gems.filter((g) => g.t === 'support').map((g) => <option key={g.n} value={g.n} />)}</datalist>
             {saved.skills.map((sk, i) => { const edit = (c: Partial<Skill>) => setSkills(saved.skills.map((x, n) => (n === i ? { ...x, ...c } : x))); const tips = gems.find((g) => g.t !== 'support' && g.n === sk.n)?.r.filter((r) => !sk.s.includes(r)).slice(0, 6) ?? [];
-              return <div key={i} class="skill"><div class="row" style="flex-wrap:nowrap"><input list="skills" aria-label={`Skill ${i + 1}`} placeholder="Skill" style="flex:1" value={sk.n} onInput={(e) => edit({ n: e.currentTarget.value })} /><button class="plain" onClick={() => setSkills(saved.skills.filter((_, n) => n !== i))}>Remove</button></div>
+              return <div key={i} class="skill"><div class="row" style="flex-wrap:nowrap"><input list="skills" aria-label={`Skill ${i + 1}`} placeholder="Skill" style="flex:1" value={sk.n} onInput={(e) => edit({ n: e.currentTarget.value })} /><button class="plain" aria-label={`Remove ${sk.n || `skill ${i + 1}`}`} onClick={() => removeSkill(i)}>Remove</button></div>
                 {[...sk.s, ...(sk.s.length < 5 ? [''] : [])].map((s, n) => <input key={n} list="supports" aria-label={`Support ${n + 1} for skill ${i + 1}`} placeholder="Add support" value={s} onChange={(e) => { const next = [...sk.s]; next[n] = e.currentTarget.value; edit({ s: next.filter(Boolean) }); }} />)}
                 {tips.length > 0 && sk.s.length < 5 && <div class="chips small"><span class="muted">Recommended in game:</span>{tips.map((t) => <button key={t} class="plain" onClick={() => edit({ s: [...sk.s, t] })}>{t}</button>)}</div>}</div>; })}
+            {lostSkill && <p class="small" role="status">Removed {lostSkill.n || 'a skill'}. <button class="plain" onClick={back}>Undo</button></p>}
             {saved.skills.length < 12 && <button onClick={() => setSkills([...saved.skills, { n: '', s: [] }])}>Add skill</button>}</div></details>
           <details open><summary>Stats from passives</summary>{build.nodes.size ? <ul class="bare small">{tree.totals(build).map((t) => <li key={t} style="padding:.15rem 0">{t}</li>)}</ul> : <p class="muted small">Take a passive on the tree to see its stats added up here.</p>}</details>
           <label class="field">Notes<textarea rows={5} maxLength={2000} value={saved.notes} onInput={(e) => setSaved({ ...saved, notes: e.currentTarget.value })} /></label>
