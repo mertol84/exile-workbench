@@ -161,6 +161,8 @@ for (const b of Object.values(bases)) {
   icons.bases[b.name] ??= art(b.visual_identity);
 }
 for (const u of Object.values(uniques)) if (u.name && !u.is_alternate_art && art(u.visual_identity)) icons.uniques[u.name] ??= art(u.visual_identity);
+// Runes, soul cores and the other things that go in sockets, by name, as a path under `at`.
+icons.runes = Object.fromEntries(Object.keys(augments).filter((id) => released(bases[id]) && art(bases[id].visual_identity)).map((id) => [bases[id].name, art(bases[id].visual_identity)]));
 // Skill and support gems by name, as a path under `art`. The ranks of a support share one picture, so "Pierce II" is kept as "Pierce".
 // A gem with no picture of its own uses its skill's icon.
 icons.art = REPOE + 'Art/'; icons.gems = {};

@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'pr
 import '../styles/character.css';
 import type { Gear } from '../lib/pob';
 import type { ComponentChildren } from 'preact';
-import { baseFinder, cardOf, gemIcon, glyphOf, iconFinder, type BaseStats, type Card, type Glyph, type Icons } from '../lib/card';
+import { baseFinder, cardOf, gemIcon, glyphOf, iconFinder, runeIcon, type BaseStats, type Card, type Glyph, type Icons } from '../lib/card';
 import { useJson } from '../lib/useJson';
 import { ItemGlyph } from './ItemGlyph';
 
@@ -13,12 +13,21 @@ const LABEL: Record<string, string> = { 'Weapon 1': 'Main hand', 'Weapon 2': 'Of
 const TALL: Glyph[] = ['sword', 'axe', 'mace', 'spear', 'staff', 'wand', 'bow', 'crossbow', 'shield', 'quiver', 'body'];
 const labelOf = (slot: string) => LABEL[slot] ?? slot;
 
+/** One socket on a card: the rune's picture in a ring, or an empty ring when nothing is socketed or the picture did not load. */
+function Socket({ src }: { src?: string }) {
+  const [broken, setBroken] = useState(false);
+  return <span class={src && !broken ? 'socket' : 'socket none'}>{src && !broken && <img src={src} alt="" draggable={false} onError={() => setBroken(true)} />}</span>;
+}
 /** One item as the game shows it: name, numbers, then runes, implicits and modifiers. */
-export function ItemCard({ g, card, art, onBroken, children }: { g: Gear; card: Card; /** Address of the item's picture, when it has one. */ art?: string; onBroken?: () => void; children?: ComponentChildren }) {
+export function ItemCard({ g, card, art, icons, onBroken, children }: { g: Gear; card: Card; /** Where rune pictures are found. */ icons?: Icons; /** Address of the item's picture, when it has one. */ art?: string; onBroken?: () => void; children?: ComponentChildren }) {
+  const open = Math.max(0, (g.sockets ?? 0) - (g.runes?.length ?? 0));
   const parts = [
     ((card.cls && card.cls !== labelOf(g.slot)) || card.props.length > 0) && <>{card.cls && card.cls !== labelOf(g.slot) && <p class="card-class">{card.cls}</p>}{card.props.map((p) => <p key={p.label}><span class="muted">{p.label}: </span><span class={p.tint ? `tint-${p.tint}` : p.changed ? 'changed' : undefined}>{p.value}</span></p>)}</>,
     (card.requires || g.level) && <>{card.requires && <p><span class="muted">Requires </span>{card.requires}</p>}{g.level && <p><span class="muted">Item Level: </span>{g.level}</p>}</>,
-    (card.runes.length > 0 || !!g.sockets) && <>{card.runes.map((l, i) => <p key={i} class="card-rune">{l}</p>)}{(g.runes?.length || g.sockets) && <p class="small muted">{g.runes?.length ? g.runes.join(', ') : `${g.sockets} ${g.sockets === 1 ? 'socket' : 'sockets'}`}</p>}</>,
+    (card.runes.length > 0 || !!g.sockets || !!g.runes?.length) && <>
+      {(!!g.sockets || !!g.runes?.length) && <div class="card-sockets" role="img" aria-label={[g.runes?.length ? `Socketed: ${g.runes.join(', ')}` : '', open > 0 ? `${open} empty ${open === 1 ? 'socket' : 'sockets'}` : ''].filter(Boolean).join('. ')}>
+        {g.runes?.map((n, i) => <Socket key={i} src={icons && runeIcon(icons, n)} />)}{Array.from({ length: open }, (_, i) => <Socket key={`open ${i}`} />)}</div>}
+      {card.runes.map((l, i) => <p key={i} class="card-rune">{l}</p>)}{!!g.runes?.length && <p class="small muted">{g.runes.join(', ')}</p>}</>,
     card.implicits.length > 0 && card.implicits.map((l, i) => <p key={i} class="card-implicit">{l}</p>),
     card.mods.length > 0 ? card.mods.map((l, i) => <p key={i} class="card-mod">{l}</p>) : !card.implicits.length && !card.runes.length && <p class="muted">No modifiers.</p>,
     card.marks.length > 0 && card.marks.map((l) => <p key={l} class="card-mark">{l}</p>),
@@ -92,10 +101,10 @@ export function Inventory({ gear, jewels }: { gear: Gear[]; jewels: Gear[] }) {
       <div class="ch-head"><h3>Pinned items</h3>
         <div class="row">{pins.length < all.length && <button type="button" onClick={() => setKept(all)}>Pin all</button>}{pins.length > 0 && <button type="button" onClick={() => setKept([])}>Unpin all</button>}</div></div>
       {pins.length ? <ul class="bare pinned-list">{pins.map((g) => <li key={all.indexOf(g)} data-card={all.indexOf(g)} class={`card rarity-${g.rarity}${over?.g === g ? ' lit' : ''}`} onMouseEnter={() => setLit(g)} onMouseLeave={() => setLit(null)}>
-        <ItemCard g={g} card={cards.get(g)!} art={artOf(g)} onBroken={() => spoil(artOf(g))}><p class="card-slot">{labelOf(g.slot)}</p><button type="button" class="unpin" aria-label={`Unpin ${g.name}`} onClick={() => { setLit(null); toggle(g); }}>Unpin</button></ItemCard></li>)}</ul>
+        <ItemCard g={g} card={cards.get(g)!} icons={icons} art={artOf(g)} onBroken={() => spoil(artOf(g))}><p class="card-slot">{labelOf(g.slot)}</p><button type="button" class="unpin" aria-label={`Unpin ${g.name}`} onClick={() => { setLit(null); toggle(g); }}>Unpin</button></ItemCard></li>)}</ul>
         : <p class="muted pinned-none"><span class="can-hover">Point at an item to read it, and click it to pin it here. </span><span class="no-hover">Tap an item to pin it here. </span>Pin two or more to compare them.</p>}
     </div>
-    {hover && <div key={all.indexOf(hover.g)} class={`card tip-card rarity-${hover.g.rarity}`} id={tipId} role="tooltip" ref={tip}><ItemCard g={hover.g} card={cards.get(hover.g)!} art={artOf(hover.g)} onBroken={() => spoil(artOf(hover.g))}><p class="card-slot">{labelOf(hover.g.slot)}</p></ItemCard><p class="card-foot">Click to pin</p></div>}
+    {hover && <div key={all.indexOf(hover.g)} class={`card tip-card rarity-${hover.g.rarity}`} id={tipId} role="tooltip" ref={tip}><ItemCard g={hover.g} card={cards.get(hover.g)!} icons={icons} art={artOf(hover.g)} onBroken={() => spoil(artOf(hover.g))}><p class="card-slot">{labelOf(hover.g.slot)}</p></ItemCard><p class="card-foot">Click to pin</p></div>}
   </div>;
 }
 /** A gem's name with its picture in front. The picture is left out when the data has none or it does not load. */

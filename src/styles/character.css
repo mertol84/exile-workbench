@@ -71,6 +71,11 @@ button.doll-slot[aria-pressed=true]::after { content: ''; position: absolute; to
 .card-class { color: var(--lichen); }
 .card .changed, .card-mod { color: var(--magic); }
 .card-rune { color: var(--verdigris); }
+/* The item's sockets in a row: each rune's picture in a ring, and a dashed ring for an empty socket. */
+.card-sockets { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-bottom: .35rem; }
+.socket { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; background: #0a1213; border: 1px solid color-mix(in srgb, var(--verdigris) 60%, var(--ledge)); border-radius: 50%; }
+.socket img { width: 82%; height: 82%; object-fit: contain; }
+.socket.none { border-style: dashed; border-color: var(--ledge); }
 .card-mark { color: var(--blood); font-weight: 600; }
 .tint-fire { color: var(--fire); } .tint-cold { color: var(--cold); } .tint-lightning { color: var(--lightning); } .tint-chaos { color: var(--chaos); }
 .card-foot { max-width: none; padding: .3rem; font-size: .8125rem; color: var(--lichen); background: var(--deep); border-top: 1px solid var(--ledge); }

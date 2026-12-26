@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { baseFinder, cardOf, gemIcon, glyphOf, iconFinder, type BaseStats } from '../src/lib/card.ts';
+import { baseFinder, cardOf, gemIcon, glyphOf, iconFinder, runeIcon, type BaseStats } from '../src/lib/card.ts';
 import type { Gear } from '../src/lib/pob.ts';
 
 const stats: BaseStats = JSON.parse(readFileSync(new URL('../public/data/base-stats.json', import.meta.url), 'utf8')), find = baseFinder(stats);
@@ -47,5 +47,6 @@ test('item pictures are found by unique name, then by base', () => {
 
 test('gem pictures are found by name, whatever the rank', () => {
   const icons = { at: '', bases: {}, uniques: {}, art: 'https://art.example/', gems: { Spark: '2DItems/Gems/Spark', Pierce: '2DItems/Gems/Pierce Support' } };
+  assert.deepEqual([runeIcon({ at: 'https://art.example/items/', bases: {}, uniques: {}, runes: { 'Iron Rune': 'Currency/Runes/Iron' } }, 'Iron Rune'), runeIcon(icons, 'Iron Rune')], ['https://art.example/items/Currency/Runes/Iron.webp', undefined]);
   assert.deepEqual([gemIcon(icons, 'Spark'), gemIcon(icons, 'Pierce II'), gemIcon(icons, 'Nothing'), gemIcon({ at: '', bases: {}, uniques: {} }, 'Spark')], ['https://art.example/2DItems/Gems/Spark.webp', 'https://art.example/2DItems/Gems/Pierce%20Support.webp', undefined, undefined]);
 });
