@@ -1,0 +1,41 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { amounts, changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, qualityText, type SkillFile, type SkillRef } from '../src/lib/skillInfo.ts';
+
+const load = (f: string) => JSON.parse(readFileSync(new URL('../public/data/' + f, import.meta.url), 'utf8'));
+const all: SkillRef[] = load('skills.json'), open = (f: string): SkillFile => load(`skills/${f}.json`);
+test('skill list', () => {
+  const list = listSkills(all), spark = list.filter((s) => s.n === 'Spark');
+  assert.deepEqual([spark.map((s) => s.again), list.some((s) => s.n === 'Coming Soon')], [[false, true], false]);
+});
+test('facts at a level', () => {
+  const [fireball] = open('fireball').parts, [arrow] = open('lightning-arrow').parts, feast = open('grim-feast').parts;
+  assert.deepEqual(facts(fireball, 20), [['Cost', '104 Mana'], ['Cast time', '1.2 seconds']]);
+  assert.deepEqual(facts(arrow, 1), [['Cost', '6 Mana'], ['Attack speed', 'From your weapon']]);
+  assert.deepEqual([facts(feast[0], 2), facts(feast[1], 1)], [[['Reserves', '30 Spirit']], [['Cast time', '0.4 seconds'], ['Cooldown', '1 second']]]);
+  assert.deepEqual([amounts({ ManaPerMinute: 180 }), amounts({ Mana: 0 }), amounts()], ['3 Mana per second', '', '']);
+});
+test('columns for lines that change', () => {
+  const [fireball] = open('fireball').parts, [arrow] = open('lightning-arrow').parts;
+  const cols = changing(fireball);
+  assert.deepEqual(cols.map((c) => [c.set, c.head, c.cells.get(1), c.cells.get(20)]), [[0, 'Deals X to X Fire Damage', '9 to 13', '266 to 399']]);
+  assert.deepEqual(changing(arrow).map((c) => [c.cells.get(1), c.cells.get(20)]), [['2', '4']]);
+  assert.deepEqual(changingFacts(fireball).map((c) => c.head), ['Cost']);
+});
+test('labels and names', () => {
+  assert.deepEqual(['SecondaryExplosion', 'ProjectileHideDescription', 'BoltsNoDescription', '', 'Part 2', 'MinionInfo', 'DSFirstImpact', 'AoE'].map(labelOf), ['Secondary explosion', 'Projectile', 'Bolts', '', 'Part 2', '', 'DS first impact', 'Area']);
+  assert.deepEqual([partName('Command: {0} '), partName('Spark')], ['Command', 'Spark']);
+  assert.equal(qualityText('+5% chance to fire 2 more'), '+X% chance to fire X more');
+});
+test('every skill file can be shown', () => {
+  let most = 0;
+  for (const s of all) for (const p of open(s.f).parts) {
+    const levels = levelsOf(p);
+    assert.ok(levels.length, s.f);
+    assert.ok(levels.includes(nearest(levels, 20)));
+    for (const lv of levels) facts(p, lv);
+    most = Math.max(most, changing(p).length + changingFacts(p).length);
+  }
+  assert.ok(most < 20, `${most} columns`);
+});

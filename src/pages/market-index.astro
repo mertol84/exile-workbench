@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/MarketIndex';
+---
+<Layout title="Market index" description="See how each category of Path of Exile 2 currency exchange items moved over a day, three days and a week.">
+  <div class="intro"><h1>Market index</h1><p class="muted">See whether omens, essences, runes and the rest are going up or down as a whole.</p></div>
+  <Tool client:load />
+</Layout>

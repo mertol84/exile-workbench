@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Skills';
+---
+<Layout title="Skill details" description="Look up what a Path of Exile 2 skill does, costs and gains at every gem level.">
+  <div class="intro"><h1>Skill details</h1><p class="muted">See what a skill does and costs at each gem level.</p></div>
+  <Tool client:load />
+</Layout>

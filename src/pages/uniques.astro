@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Uniques';
+---
+<Layout title="Unique list" description="Every Path of Exile 2 unique item by item class, with a search box.">
+  <div class="intro"><h1>Unique list</h1><p class="muted">Find a unique by name, or see every unique of one item class.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .un-names { columns: 15rem; column-gap: 2rem; }
+  .un-names li { break-inside: avoid; padding: .25rem 0; color: var(--unique); overflow-wrap: anywhere; }
+  .un-group { padding-bottom: 1rem; border-bottom: 1px solid var(--ledge); }
+</style>

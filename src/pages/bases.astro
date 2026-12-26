@@ -1,0 +1,15 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Bases';
+---
+<Layout title="Base finder" description="Compare the defences, weapon damage, requirements and implicits of every Path of Exile 2 gear base.">
+  <div class="intro"><h1>Base finder</h1><p class="muted">Compare the defences, damage and requirements of every base in an item class.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .bf-table th { vertical-align: bottom; }
+  .bf-table thead button { padding: .25rem 0; color: var(--lichen); text-align: inherit; white-space: normal; }
+  .bf-table thead [aria-sort] button { color: var(--rare); }
+  .bf-table tbody th { min-width: 13rem; color: var(--bone); font-size: 1rem; }
+  .bf-table tbody th span { display: block; font-weight: 400; }
+</style>

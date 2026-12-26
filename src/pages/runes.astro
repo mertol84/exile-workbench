@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Runes';
+---
+<Layout title="Rune finder" description="Search every Path of Exile 2 rune, soul core and idol by stat and item slot, with current prices.">
+  <div class="intro"><h1>Rune finder</h1><p class="muted">Search what goes in a socket by what it does and which item it fits.</p></div>
+  <Tool client:load />
+</Layout>

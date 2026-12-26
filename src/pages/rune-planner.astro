@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/RunePlanner';
+---
+<Layout title="Rune planner" description="Find the cheapest Path of Exile 2 runes that fill the resistances you are missing.">
+  <div class="intro"><h1>Rune planner</h1><p class="muted">Find the cheapest runes for your open sockets that cover the resistance you still need.</p></div>
+  <Tool client:load />
+</Layout>

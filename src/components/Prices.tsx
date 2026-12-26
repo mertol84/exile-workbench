@@ -7,6 +7,7 @@ import '../styles/prices.css';
 export const LABEL: Record<string, string> = {
   StackableCurrency: 'Currency', SoulCore: 'Runes and soul cores', 'Support Skill Gem': 'Support gems', Omen: 'Omens', UncutSkillGemStackable: 'Uncut skill gems',
   UncutReservationGemStackable: 'Uncut spirit gems', UncutSupportGemStackable: 'Uncut support gems', VaultKey: 'Vault keys', PinnacleKeyStackable: 'Pinnacle keys', MapFragment: 'Fragments',
+  AtlasCurrency: 'Simulacrum', Breachstone: 'Breachstones', Expedition2Logbooks: 'Expedition logbooks', IncubatorStackable: 'Incubators',
 };
 
 type Hours = (number | null)[];

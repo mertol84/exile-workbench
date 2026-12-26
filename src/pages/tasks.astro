@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Tasks';
+---
+<Layout title="Task list" description="Keep a list of your own goals for a Path of Exile 2 league.">
+  <div class="intro"><h1>Task list</h1><p class="muted">Write down what you want to get done this league, and tick it off.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .tk { max-width: 48rem; }
+  .tk form { align-items: end; }
+  .tk form label { flex: 1 1 16rem; }
+  .tk-list { border-top: 1px solid var(--ledge); }
+  .tk-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; align-items: center; border-bottom: 1px solid var(--ledge); }
+  .tk-list label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .8rem; align-items: center; min-height: 2.75rem; padding: .5rem 0; cursor: pointer; overflow-wrap: anywhere; }
+  .tk-list input { margin: 0; }
+  .tk-list .done { color: var(--lichen); text-decoration: line-through; }
+  .tk-list div { display: flex; gap: .25rem; }
+  @media (max-width: 40rem) { .tk-list li { grid-template-columns: minmax(0, 1fr); } .tk-list div { padding: 0 0 .5rem 1.6rem; } .tk button { min-height: 2.75rem; } }
+</style>

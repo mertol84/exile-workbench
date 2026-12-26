@@ -1,0 +1,14 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/FilterCompare';
+---
+<Layout title="Filter compare" description="Compare two Path of Exile 2 loot filters and see which rules and drops differ.">
+  <div class="intro"><h1>Filter compare</h1><p class="muted">Open two loot filters to see which rules were added, removed or changed, and which drops look different.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .fcmp-wide { grid-column: 1 / -1; min-width: 0; }
+  .fcmp-wide li { overflow-wrap: anywhere; }
+  .fcmp-wide li summary { font: inherit; }
+  .fcmp-wide td .loot { display: inline-block; }
+</style>

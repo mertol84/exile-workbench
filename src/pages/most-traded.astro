@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/MostTraded';
+---
+<Layout title="Most traded" description="See which Path of Exile 2 items make up most of the trade on the currency exchange, overall and in each category.">
+  <div class="intro"><h1>Most traded</h1><p class="muted">See which items the currency exchange is busiest with, and how much of all trade each one makes up.</p></div>
+  <Tool client:load />
+</Layout>

@@ -1,0 +1,15 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Classes';
+---
+<Layout title="Class compare" description="Compare the starting attributes, Life and Mana of every Path of Exile 2 class.">
+  <div class="intro"><h1>Class compare</h1><p class="muted">See the attributes, Life and Mana each class starts with, side by side.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .cl-table td { vertical-align: top; }
+  .cl-table .bar { width: 100%; min-width: 4rem; }
+  .cl-table td.num { width: 17%; }
+  .cl-table tr.on { background: var(--slate); box-shadow: inset 3px 0 var(--rare); }
+  @media (max-width: 44rem) { .cl-table .cl-text { display: none; } .cl-table :is(th, td) { padding-inline: .4rem; } .cl-table .bar { min-width: 0; } }
+</style>

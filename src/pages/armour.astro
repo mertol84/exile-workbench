@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Armour';
+---
+<Layout title="Armour compare" description="Compare the defences of two Path of Exile 2 armour pieces or shields by pasting their item text.">
+  <div class="intro"><h1>Armour compare</h1><p class="muted">Hover a piece of armour or a shield in game, press Ctrl+C, and paste it here. Add a second one to compare.</p></div>
+  <Tool client:load />
+</Layout>

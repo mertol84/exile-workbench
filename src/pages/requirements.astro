@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Requirements';
+---
+<Layout title="Requirements check" description="Check whether your Path of Exile 2 character meets the level and attributes its gear needs.">
+  <div class="intro"><h1>Requirements check</h1><p class="muted">See what each piece of gear needs, and which attribute is holding you back.</p></div>
+  <Tool client:load />
+</Layout>

@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Monsters';
+---
+<Layout title="Monster stats" description="Base Life, damage, accuracy, Armour, Evasion and experience of Path of Exile 2 monsters at every level.">
+  <div class="intro"><h1>Monster stats</h1><p class="muted">Enter a monster level to see its base stats, and how they change a few levels either way.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .mo-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1rem 1.5rem; }
+  .mo-facts dt { font-size: .875rem; color: var(--lichen); }
+  .mo-facts dd { margin: 0; font: 500 2.1rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .mo-level { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: end; }
+  .mo-level input[type=number] { width: 7rem; }
+  .mo-level input[type=range] { flex: 1 1 14rem; width: auto; max-width: 28rem; min-height: 2.6rem; }
+  .mo-table tr.on { background: var(--slate); box-shadow: inset 3px 0 var(--rare); }
+  .mo-table td .small { display: block; }
+</style>

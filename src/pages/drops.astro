@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Drops';
+---
+<Layout title="Drops by area" description="See which Path of Exile 2 gear bases can drop at an area level, and which ones are new there.">
+  <div class="intro"><h1>Drops by area</h1><p class="muted">Choose an area to see which gear bases can drop there, and which ones are new.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .dr-table th[scope=row] { width: 11rem; vertical-align: top; }
+  .dr-table ul { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+  @media (max-width: 40rem) { .dr-table th[scope=row] { width: 7rem; } }
+</style>

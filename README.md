@@ -2,11 +2,11 @@
 
 Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
-- Character: connect character, build planner, passive finder, compare builds, respec plan, ascendancies, gem finder, support upgrades, resistances, stat totals
-- Items: gear review, upgrade check, item check, crafting, modifier finder, affix names, item level guide, weapon DPS, stash search
-- Loot: loot filter, filter check, pickup guide, party split
-- Trade: currency prices, market movers, price range, price history, league prices, watchlist, exchange calculator, currency table, rank prices, stash value, craft budget
-- Progress: campaign checklist, levelling order, waystone check, farming tracker, savings goal, wealth log, temple planner, backup
+- Character: connect character, build planner, passive finder, compare builds, respec plan, ascendancies, gem finder, support upgrades, skill details, resistances, rune finder, rune planner, requirements check, stat totals, class compare, glossary
+- Items: gear review, upgrade check, item check, crafting, modifier finder, affix names, item level guide, weapon DPS, armour compare, base finder, unique list, stash search
+- Loot: loot filter, filter check, filter compare, drops by area, pickup guide, party split
+- Trade: currency prices, market movers, price range, market index, most traded, price history, league prices, watchlist, exchange calculator, currency table, rank prices, stash value, stash history, currency guide, craft budget
+- Progress: campaign checklist, levelling order, area levels, monster stats, map checklist, waystone check, farming tracker, savings goal, wealth log, temple planner, task list, backup
 
 ## Run it
 
@@ -50,5 +50,20 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Loot filters cannot be loaded into the game from here. Filter check compares names with `public/data/names.json`, and the loot filter matches a character's gear with `public/data/gear.json`, so run `npm run data:game` after each patch. Alert sounds cannot be played on the page.
 - Uncut support gems share one filter rule, because it is not confirmed that filters can tell their levels apart.
 - Connect character reads Path of Building export codes. Direct sign-in needs a GGG API application, which GGG was not accepting in December 2026, and a server to hold its secret.
+- Rune finder takes "Armour" to mean helmets, body armour, gloves, boots, shields and foci, because the data does not spell it out.
+- Rune planner only counts plain resistance lines on armour, shields and foci. Conditional lines, maximum resistances and runes without a price are listed but not planned.
+- Requirements check uses each base's requirements. Modifiers that change requirements are flagged, not worked out, attributes are an estimate the player can correct, and skill gem requirements are not checked.
+- Skill details shows numbers for the gem alone. Quality lines show X instead of a number, because the scale of the quality values in the data is not confirmed.
+- Unique list has names and item classes only, with no modifiers or prices.
+- Monster stats shows base values for a normal monster. It does not work out hit chance, evade chance or damage reduction, because the 1.0 formulas are not confirmed.
+- Currency guide uses the game's own descriptions, which do not say which modifier an essence or similar item adds. The data also holds items left over from the first game; items without a price are hidden until asked for.
+- Area levels lists areas by level, because area ids do not follow the story. The data has no boss names, only whether an area has a boss.
+- Map checklist comes from the game data, so it may include maps that cannot be reached.
+- Drops by area uses each base's drop level. It is not a drop rate, and the data does not show which bases only come from certain content.
+- Base finder shows bases before quality and modifiers.
+- Armour compare reads only the defences written on the item. Its 20% quality figures can be off by one or two because the game rounds what it shows.
+- Filter compare treats rules with identical conditions as the same rule, and tests drops against a fixed set of example items.
+- Market index and Most traded cover the latest hour of trade only, because older trade volumes are not kept.
+- Stash history prices today's stash list through the past week. It does not know what was gained or spent.
 
 Not affiliated with or endorsed by Grinding Gear Games.

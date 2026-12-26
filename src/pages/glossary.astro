@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Glossary';
+---
+<Layout title="Glossary" description="Look up what any Path of Exile 2 game term means, in the game’s own words.">
+  <div class="intro"><h1>Glossary</h1><p class="muted">Look up what a term means, in the game’s own words.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .gl-term { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .3rem 2rem; padding: 1rem .25rem; }
+  .gl-term dd { margin: 0; max-width: 65ch; white-space: pre-line; overflow-wrap: anywhere; }
+  .gl-term dt { overflow-wrap: anywhere; }
+  .gl-list { margin: 0; border-top: 1px solid var(--ledge); }
+  .gl-term { border-bottom: 1px solid var(--ledge); }
+  .gl-term button.plain { display: inline; padding: 0; text-decoration: underline; text-decoration-color: var(--ledge); text-underline-offset: .2em; }
+  .gl-status:focus { outline: none; }
+  @media (max-width: 44rem) { .gl-term { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,22 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/CurrencyGuide';
+---
+<Layout title="Currency guide" description="What each Path of Exile 2 currency, omen, rune and other usable item does, with its current price.">
+  <div class="intro"><h1>Currency guide</h1><p class="muted">Look up what a currency, omen or rune does, next to what it trades for.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .cg-table td { vertical-align: top; }
+  .cg-table td:first-child { width: 28%; overflow-wrap: anywhere; }
+  .cg-table .num { white-space: nowrap; }
+  .cg-table ul { margin: 0 0 .3rem; }
+  .cg-table .cg-more { display: block; }
+  @media (max-width: 44rem) {
+    .cg-table, .cg-table tbody { display: block; }
+    .cg-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cg-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; padding: .8rem 0; border-bottom: 1px solid var(--ledge); }
+    .cg-table tbody td { padding: 0; border: 0; } .cg-table td:first-child { width: auto; }
+    .cg-table td:nth-child(2) { grid-area: 2 / 1 / auto / -1; } .cg-table td:nth-child(3) { grid-area: 1 / 2; }
+  }
+</style>

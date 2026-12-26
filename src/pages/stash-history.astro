@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/StashHistory';
+---
+<Layout title="Stash history" description="See what your Path of Exile 2 currency was worth over the past week and which items changed its value.">
+  <div class="intro"><h1>Stash history</h1><p class="muted">See what the items on your stash list were worth over the past week, and which ones made the difference.</p></div>
+  <Tool client:load />
+</Layout>

@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Areas';
+---
+<Layout title="Area levels" description="The level of every Path of Exile 2 campaign area, act by act, with waypoints and bosses.">
+  <div class="intro"><h1>Area levels</h1><p class="muted">Find the level of every campaign area, and the ones closest to yours.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .ar-table table { table-layout: fixed; min-width: 34rem; }
+  .ar-table th:first-child { width: 38%; }
+  .ar-table td { overflow-wrap: anywhere; }
+</style>

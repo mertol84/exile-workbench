@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Maps';
+---
+<Layout title="Map checklist" description="Tick off every Path of Exile 2 endgame map and pinnacle boss area, tracked per character.">
+  <div class="intro"><h1>Map checklist</h1><p class="muted">Tick off the endgame maps and boss areas you have finished.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .mp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0 1.5rem; }
+  .mp-list li { border-bottom: 1px solid var(--ledge); }
+  .mp-list label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .7rem; align-items: center; min-height: 2.75rem; padding: .4rem .3rem; cursor: pointer; }
+  .mp-list label:hover { background: var(--slate); }
+  .mp-list .done { color: var(--lichen); }
+  .mp-list input { margin: 0; }
+  .mp-group { scroll-margin-top: 1rem; }
+  .pr-acts .bar { grid-column: 1 / -1; margin: 0; }
+  .mp-find { width: 100%; align-items: end; justify-content: space-between; }
+  .mp-find .field { flex: 1 1 14rem; }
+</style>
