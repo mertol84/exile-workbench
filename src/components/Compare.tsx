@@ -3,13 +3,13 @@ import { useJson } from '../lib/useJson';
 import { useSaved } from '../lib/store';
 import { Tree, type Build, type TreeData } from '../lib/tree';
 import { decodeBuild } from '../lib/share';
-import { decodeCode, readCharacter, type Gear } from '../lib/pob';
+import type { Gear } from '../lib/pob';
+import { readOther, type Other } from '../lib/other';
 import { compareBuilds } from '../lib/compare';
 import { url } from '../lib/url';
 import type { SavedBuild, SavedCharacter } from '../lib/character';
 import { NeedCharacter } from './Shared';
 
-interface Other { build: Build; name: string; skills: { n: string; s: string[] }[]; gear: Gear[] }
 const Passives = ({ title, list }: { title: string; list: { id: number; k: string; n: string; s: string[] }[] }) => <section class="stack"><h2>{title}</h2>
   {list.length ? <ul class="bare">{list.map((n) => <li key={n.id} class="modline"><strong class={n.k === 'keystone' ? 'error' : undefined}>{n.n}</strong>{n.k === 'keystone' && <span class="small muted"> (Keystone)</span>}<div class="small muted">{n.s.join(', ')}</div></li>)}</ul> : <p class="muted">None.</p>}</section>;
 
@@ -24,14 +24,7 @@ export default function Compare() {
   if (!mine) return <NeedCharacter>Connect a character, or start a build in the <a href={url('/planner')}>planner</a>, to compare it with another build.</NeedCharacter>;
   const read = async (e: Event) => {
     e.preventDefault(); setError(''); setOther(null); setAll(false);
-    try {
-      const at = code.indexOf('#');
-      if (/^https?:/.test(code.trim()) && at > 0 && new URLSearchParams(code.slice(at + 1)).has('b')) {
-        const p = new URLSearchParams(code.trim().slice(code.trim().indexOf('#') + 1)), b = decodeBuild(p.get('b')!, data);
-        if (!b) throw new Error('This build link is incomplete. Ask for it to be copied again.');
-        setOther({ build: tree.prune(b), name: 'Shared build', gear: [], skills: (p.get('s') ?? '').split('~').filter(Boolean).map((g) => { const [n, ...s] = g.split('_'); return { n, s }; }) });
-      } else { const c = readCharacter(await decodeCode(code), tree); setOther({ build: c.build, name: `Level ${c.level} ${c.asc || c.cls}`, skills: c.skills, gear: c.gear }); }
-    } catch (x) { setError((x as Error).message); }
+    try { setOther(await readOther(code, tree)); } catch (x) { setError((x as Error).message); }
   };
   const title = (b: Build) => { const c = tree.cls(b.cls); return c.ascendancies.find((a) => a.id === b.asc)?.name ?? c.name; };
   const round = (n: number) => Math.round(n * 100) / 100;

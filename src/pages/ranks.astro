@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Ranks';
+---
+<Layout title="Rank prices" description="Compare prices of Lesser, Greater and Perfect runes and essences in Path of Exile 2.">
+  <div class="intro"><h1>Rank prices</h1><p class="muted">See whether a higher rank costs more or less than the lower ranks it takes to match it.</p></div>
+  <Tool client:load />
+</Layout>

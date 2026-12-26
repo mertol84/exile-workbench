@@ -2,10 +2,10 @@
 
 Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
-- Character: connect character, build planner, passive finder, compare builds, gem finder, support upgrades, resistances
-- Items: gear review, upgrade check, item check, crafting, modifier finder, weapon DPS, stash search
-- Trade: currency prices, market movers, watchlist, exchange calculator, stash value, craft budget
-- Progress: campaign checklist, levelling order, waystone check, farming tracker, temple planner
+- Character: connect character, build planner, passive finder, compare builds, respec plan, ascendancies, gem finder, support upgrades, resistances
+- Items: gear review, upgrade check, item check, crafting, modifier finder, item level guide, weapon DPS, stash search
+- Trade: currency prices, market movers, price history, watchlist, exchange calculator, rank prices, stash value, craft budget
+- Progress: campaign checklist, levelling order, waystone check, farming tracker, savings goal, temple planner, backup
 
 ## Run it
 
@@ -31,6 +31,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 
 - `src/data/site.ts`: site name and tool list, which feeds the menu and home page
 - `src/data/campaign.json`: campaign checklist, written by hand
+- `src/lib/backup.ts`: list of what is kept in the browser; add new keys here so backups include them
 - `src/lib`: tool logic, tested in `tests`
 - `scripts`: data downloads
 
@@ -41,6 +42,8 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Item check needs text copied with Ctrl+Alt+C, in English.
 - Resistances leaves out Armour, because sources disagree on the 1.0 formula.
 - Temple rules for 1.0 are not confirmed, so tiers are set by hand.
+- Rank prices only compares prices. Reforging recipes for 1.0 are not confirmed, so players enter how many items a combine takes.
+- Respec plan covers the main tree only and does not show gold costs.
 - Connect character reads Path of Building export codes. Direct sign-in needs a GGG API application, which GGG was not accepting in December 2026, and a server to hold its secret.
 
 Not affiliated with or endorsed by Grinding Gear Games.

@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Backup';
+---
+<Layout title="Backup" description="Download everything Exile Workbench keeps in your browser, or restore it on another device.">
+  <div class="intro"><h1>Backup</h1><p class="muted">Save everything the tools remember to a file, or bring it back.</p></div>
+  <Tool client:load />
+</Layout>

@@ -252,3 +252,62 @@ test('passive points by level, and planning what is left', () => {
   assert.equal(steps.at(-1)!.total, tree.points(build).passive);
   assert.equal(steps.reduce((n, s) => n + s.path.length, 0), build.nodes.size);
 });
+import { respec } from '../src/lib/respec.ts';
+import { ascendancies } from '../src/lib/ascendancy.ts';
+import { breakpoints, unlocks } from '../src/lib/levels.ts';
+import { hourly, rateHistory, rungs, summary, toGoal } from '../src/lib/market.ts';
+import { KEPT, makeBackup, readBackup } from '../src/lib/backup.ts';
+import { readdirSync } from 'node:fs';
+test('respec plans end at the target and never cut a passive off', () => {
+  const data: TreeData = load('tree.json'), tree = new Tree(data);
+  let seed = 7, bridged = 0;
+  const pick = <T,>(xs: T[]) => xs[(seed = (seed * 48271) % 2147483647) % xs.length];
+  for (let round = 0; round < 40; round++) {
+    const c = data.classes[round % data.classes.length], start: Build = { cls: c.index, asc: null, nodes: new Set(), attrs: new Map() };
+    const far = [...tree.reach(start).keys()].filter((id) => data.nodes[id].k === 'notable'), shared = pick(far);
+    const make = () => [pick(far), shared, pick(far)].reduce((b, id) => tree.add(id, b), start);
+    const a = make(), b = make(), plan = respec(tree, a, b, 2), now = new Set(a.nodes);
+    let points = 2, lowest = 2;
+    for (const p of plan.phases) {
+      for (const id of p.ids) {
+        if (p.do === 'refund') { assert.ok(now.delete(id) && !b.nodes.has(id)); points++; } else { assert.ok(!now.has(id) && b.nodes.has(id)); now.add(id); points--; }
+        lowest = Math.min(lowest, points);
+        assert.equal(tree.prune({ ...a, nodes: now }).nodes.size, now.size, 'still connected');
+      }
+      assert.equal(p.points, points);
+    }
+    assert.deepEqual(now, new Set(b.nodes));
+    assert.equal(plan.short, Math.max(0, -lowest));
+    if (plan.phases.length > 2) bridged++;
+  }
+  assert.ok(bridged > 0, 'covers plans that must build before refunding');
+});
+test('ascendancy passives', () => {
+  const tree = new Tree(load('tree.json')), list = ascendancies(tree);
+  assert.equal(list.length, tree.data.classes.reduce((n, c) => n + c.ascendancies.length, 0));
+  for (const a of list) { assert.ok(a.nodes.length >= 5, a.name); for (const n of a.nodes) assert.ok(n.of || n.needs || n.cost !== null, `${a.name}: ${n.n}`); }
+});
+test('item level breakpoints', () => {
+  const data = load('mods/rings.json'), low = unlocks(data.groups[0], data, 1), all = breakpoints(low);
+  assert.equal(all[0].total, low.length);
+  assert.equal(all.reduce((n, s) => n + s.gains.length, 0), low.length);
+  const life = unlocks(data.groups[0], data, 40).find((u) => u.top === '+(120-139) to maximum Life')!;
+  assert.deepEqual([life.needs, life.now, life.open, life.tiers], [54, '+(80-99) to maximum Life', 6, 8]);
+});
+test('ranks, rates and goals', () => {
+  const item = (n: string, p: number) => ({ n, c: '', p, v: 1, h: [] });
+  const r = rungs([item('Lesser Iron Rune', 1), item('Iron Rune', 4), item('Greater Iron Rune', 10), item('Greater Rune of Tithing', 9), item('Essence of Ice', 2), item('Greater Essence of Ice', 8)]);
+  assert.deepEqual(r.map((x) => [x.kind, x.low.n, x.high.n, x.ratio]), [['rune', 'Lesser Iron Rune', 'Iron Rune', 4], ['rune', 'Iron Rune', 'Greater Iron Rune', 2.5], ['essence', 'Essence of Ice', 'Greater Essence of Ice', 4]]);
+  const h = rateHistory([10, null, 30], [5, 5, 10], [1, 2, 3]);
+  assert.deepEqual([h, summary(h)], [[{ t: 1, v: 2 }, { t: 3, v: 3 }], { low: 2, high: 3, now: 3, average: 2.5, against: (3 / 2.5 - 1) * 100 }]);
+  assert.deepEqual([hourly([{ ms: 3_600_000, profit: 30 }, { ms: 1_800_000, profit: 0 }]), hourly([])], [20, null]);
+  assert.deepEqual([toGoal(100, 40, 20), toGoal(100, 140, 0), toGoal(100, 0, 0).hours], [{ left: 60, done: 0.4, hours: 3 }, { left: 0, done: 1, hours: 0 }, null]);
+});
+test('backups keep every stored key and refuse anything else', () => {
+  const dir = new URL('../src/components/', import.meta.url), used = readdirSync(dir).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/useStored(?:<.*?>)?\('([^']+)'/g)].map((m) => m[1]));
+  assert.ok(used.length > 5);
+  for (const k of [...used, 'league']) assert.ok(KEPT[k], `${k} is missing from backups`);
+  const back = readBackup(makeBackup({ watchlist: [], league: 'L', stash: 'wrong', other: 1 }, new Date(0)));
+  assert.deepEqual(back, { when: new Date(0), data: { watchlist: [], league: 'L' } });
+  for (const bad of ['no', '{}', '[]', 'null', '{"app":"exile-workbench","version":2,"data":{}}', makeBackup({ constructor: {} }, new Date())]) assert.throws(() => readBackup(bad));
+});
