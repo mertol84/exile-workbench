@@ -1,0 +1,127 @@
+/* Loot tools: /filter, /filter-check and /pickup. */
+
+/* Loot filter: the settings on the left, and what they do to real drops beside them. */
+.lf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 2.25rem; align-items: start; }
+.lf-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+.lf-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.lf-who { display: grid; gap: .35rem; }
+.lf-name { font-size: 3rem; line-height: 1; color: var(--rare); }
+.lf-warn { padding: .6rem .8rem; background: var(--basalt); border-left: 3px solid var(--rare); }
+.lf-more { display: grid; gap: .4rem; }
+.lf-more summary { font: inherit; padding: .2rem 0; }
+.lf-more details[open] > summary { margin-bottom: .4rem; }
+.lf-more code { overflow-wrap: anywhere; }
+.lf-seg { display: flex; flex-wrap: wrap; gap: 2px; }
+.lf-seg button { flex: 1 1 auto; border-radius: 0; }
+.lf-seg button:first-child { border-radius: 2px 0 0 10px; } .lf-seg button:last-child { border-radius: 0 10px 2px 0; }
+.lf-parts { scroll-margin-top: 1rem; }
+.lf-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem; }
+.lf-tick { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; align-items: start; cursor: pointer; }
+.lf-tick input { margin: .2rem 0 0; }
+
+.lf-steps { border-top: 1px solid var(--ledge); }
+.lf-steps li { display: grid; grid-template-columns: 11rem 9.5rem minmax(0, 1fr); gap: .5rem 1.25rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid var(--ledge); }
+.lf-steps .loot, .lf-table .loot, .lf-look .loot { display: inline-block; }
+.lf-steps .loot.gone { padding-left: 0; font-size: 1rem; }
+.lf-from { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; }
+span.lf-from { display: block; }
+.lf-from input { width: 100%; font-variant-numeric: tabular-nums; }
+.lf-lands { display: grid; font-variant-numeric: tabular-nums; }
+.lf-lands .bar { height: .35rem; }
+.lf-rest li { display: grid; grid-template-columns: 6rem minmax(0, 1fr) auto; gap: .25rem 1rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--ledge); }
+
+/* The ground: dark, like a map at night. It stays in view while the settings scroll. */
+.lf-ground { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: .75rem; background: var(--deep); }
+.lf-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.lf-area { grid-auto-flow: column; align-items: center; }
+.lf-area.lf-area { gap: .6rem; }
+.lf-peek { display: none; }
+/* Room for the longest message, so the names below stay still. */
+.lf-say { min-height: 4rem; }
+.lf-drops { overflow: auto; display: grid; gap: .8rem; align-content: start; margin: 0 -4px; padding: 4px; }
+.lf-pile { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; margin-top: .3rem; }
+.lf-pile .loot.gone { padding-inline: .3rem; }
+.loot.moved { outline: 2px dotted var(--rare); outline-offset: 1px; }
+
+.lf-table .loot { font-size: 1rem !important; }
+.lf-table td > .small { margin-top: .2rem; }
+.lf-types { display: grid; gap: 1rem; } .lf-types .chips { margin-top: .35rem; }
+.lf-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.lf-styles button { display: grid; gap: .6rem; grid-template-rows: minmax(3rem, auto) auto; align-content: start; text-align: left; padding: .8rem; background: var(--slate); border-radius: 2px 12px 2px 12px; }
+.lf-styles button[aria-pressed=true] { background: var(--slate); color: var(--bone); border-color: var(--verdigris); box-shadow: inset 0 3px var(--verdigris); }
+.lf-styles .lf-pile { flex-direction: column; align-items: flex-start; padding: .7rem; background: var(--deep); border-radius: 4px; }
+.lf-styles .loot { font-size: min(1rem, 1em); }
+.lf-look { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.lf-look > button { flex: none; }
+.lf-kind { flex: 1; display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .2rem 1rem; align-items: center; }
+.lf-edit { padding: 1rem; background: var(--slate); border-radius: 2px 12px 2px 12px; }
+.lf-code { font-family: ui-monospace, monospace; font-size: .875rem; }
+.lf-line { font-size: .875rem; color: var(--rare); overflow-wrap: anywhere; }
+
+@media (max-width: 68rem) { .lf { grid-template-columns: minmax(0, 1fr) minmax(0, 21rem); gap: 1.5rem; } .lf-steps li { grid-template-columns: 10rem minmax(0, 1fr); } .lf-lands { grid-column: 1 / -1; } }
+@media (max-width: 56rem) {
+  html:has(.lf) { scroll-padding-bottom: 9rem; }
+  .lf { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .lf-name { font-size: 2.6rem; }
+  .lf :is(button, select, summary, input:not([type=checkbox], [type=radio])) { min-height: 2.75rem; }
+  .lf summary { display: list-item; padding-block: .6rem; }
+  .lf-tick { padding-block: .5rem; }
+  .lf-head .row button { flex: 1 1 auto; }
+  .lf-head .row .main { flex-basis: 100%; }
+  .lf-seg:not(.lf-parts) button { flex-basis: 40%; }
+  .lf-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lf-parts button { padding-inline: .3rem; }
+  .lf-kind { grid-template-columns: minmax(0, 1fr); }
+  .lf-styles { grid-template-columns: minmax(0, 1fr); } .lf-styles button { grid-template-rows: auto auto; }
+  .lf-styles .lf-pile { flex-direction: row; }
+  .lf-rest li { grid-template-columns: minmax(0, 1fr) auto; } .lf-rest .muted { grid-area: 2 / 1; } .lf-rest button { grid-area: 1 / 2 / 3 / 3; }
+  /* The drops become a bar at the bottom of the screen that says what each edit did, and opens over the settings. */
+  .lf-ground { top: auto; bottom: 0; z-index: 5; margin: 0 -1.25rem; padding: .7rem 1.25rem; gap: .4rem; border-top: 1px solid var(--verdigris); border-radius: 0; max-height: 60vh; }
+  .lf-ground h2 { font-size: 1.4rem; }
+  .lf-peek { display: block; }
+  .lf-say { min-height: 0; max-height: 5.5rem; overflow: auto; }
+  .lf-ground .lf-pile button { min-height: 2rem; }
+  .lf-ground:not(.open) :is(.lf-area, .lf-drops, .lf-sum) { display: none; }
+  .lf-ground:not(.open) { grid-template-rows: auto auto; }
+}
+@media (max-width: 30rem) { .lf-steps li { grid-template-columns: minmax(0, 1fr) 8.75rem; gap: .5rem .75rem; } .lf-from { grid-template-columns: 2.75rem minmax(0, 1fr); } .lf-ground.open .lf-area { font-size: .8rem; } .lf-ground.open h2 { font-size: 1.2rem; } }
+
+/* Filter check: each thing you put in has its answer beside it, and right below it on a phone. */
+.fc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem 2.25rem; align-items: start; }
+.fc-out { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; justify-items: start; background: var(--deep); }
+.fc-out > * { max-width: 100%; }
+.fc-answer { font-size: 2.6rem; line-height: 1; margin-bottom: .4rem; }
+.fc-answer.bad { color: var(--blood); } .fc-answer.good { color: var(--verdigris); }
+.fc-problems { justify-self: stretch; }
+.fc-problems li { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .75rem; padding: .7rem 0; border-top: 1px solid var(--ledge); }
+button.fc-line { padding: 0; align-self: start; justify-self: start; text-decoration: underline; text-underline-offset: .2em; font-variant-numeric: tabular-nums; }
+.fc-rule { justify-self: stretch; margin: 0; white-space: pre-wrap; border-color: var(--ledge); }
+.fc-out details { justify-self: stretch; } .fc-out summary { font: inherit; }
+.fc-example { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding: .6rem .8rem; background: var(--slate); border-left: 3px solid var(--rare); }
+.fc input[type=file]::file-selector-button { font: inherit; margin-right: .75rem; padding: .3rem .8rem; color: var(--bone); background: var(--ledge); border: 0; border-radius: 4px; cursor: pointer; }
+.fc input[type=file] { width: 100%; cursor: pointer; }
+
+/* Pickup guide: the two numbers that set the answer, then the answer, then the items on each side of it. */
+.pu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+.pu-head { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: .9rem 2.5rem; align-items: start; }
+.pu-set { display: grid; gap: .9rem; } .pu-set :is(input, select) { width: 100%; }
+.pu-answer { grid-area: 1 / 2 / 3 / 3; display: grid; gap: .9rem; align-content: start; }
+.pu-answer h2 span { display: block; font-size: 1.5rem; }
+.pu-answer h2 strong { display: block; font-weight: 500; font-size: clamp(2.8rem, 6vw, 4.5rem); line-height: 1; color: var(--rare); }
+.pu-answer .bar { height: .6rem; max-width: 32rem; }
+.pu-find > :first-child { flex: 0 1 22rem; }
+.pu-lists { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem; align-items: start; }
+
+@media (max-width: 56rem) {
+  .fc, .pu-head, .pu-lists { grid-template-columns: minmax(0, 1fr); }
+  .fc { gap: 1.5rem; } .fc-out + .stack { margin-top: 1rem; }
+  .fc-answer { font-size: 2.2rem; }
+  :is(.fc, .pu) :is(button, select, summary, input) { min-height: 2.75rem; }
+  .fc summary { display: list-item; padding-block: .6rem; }
+  .fc-problems li { grid-template-columns: minmax(0, 1fr); gap: 0; } .fc-line { min-width: 2.75rem; }
+  /* The two numbers share a line, so the answer they give is on the first screen. */
+  .pu-head { gap: 1.5rem; }
+  .pu-set { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; } .pu-answer { grid-area: auto; } .pu-more { grid-template-columns: minmax(0, 1fr); }
+  .pu-find > * { flex: 1 1 9rem !important; } .pu-find select { width: 100%; }
+}
+@media (max-width: 30rem) { .pu table .num { white-space: normal; } }
