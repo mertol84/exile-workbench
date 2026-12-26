@@ -39,7 +39,7 @@ export default function Maps() {
             {all.length > 1 && <button type="button" class="plain" onClick={() => { if (confirm(`Remove ${me.name || 'this character'} and its maps?`)) { setAll(all.filter((_, n) => n !== i)); go(0); } }}>Remove</button>}</div>
         </div>
         <p class="pr-count" role="status"><strong>{done}</strong> of {total} maps done</p>
-        <nav aria-label="Groups of maps"><ul class="pr-acts">{groups.map((g) => { const n = countDone(g.maps, me.done); return (
+        <nav aria-label="Groups of maps"><ul class="pr-acts mp-groups">{groups.map((g) => { const n = countDone(g.maps, me.done); return (
           <li key={g.id}><a href={`#${g.id}`}><span>{g.name}</span><span class="muted">{n} of {g.maps.length}</span>
             <span class="bar" aria-hidden="true"><span style={{ width: `${(n / g.maps.length) * 100}%` }} /></span></a></li>); })}</ul></nav>
       </aside>

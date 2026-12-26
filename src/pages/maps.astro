@@ -15,6 +15,9 @@ import Tool from '../components/Maps';
   .mp-list input { margin: 0; }
   .mp-group { scroll-margin-top: 1rem; }
   .pr-acts .bar { grid-column: 1 / -1; margin: 0; }
+  .mp-groups .muted { white-space: nowrap; }
+  /* Four long names do not fit the three columns the acts use on a phone. */
+  @media (max-width: 56rem) { .pr-acts.mp-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; } }
   .mp-find { width: 100%; align-items: end; justify-content: space-between; }
   .mp-find .field { flex: 1 1 14rem; }
 </style>
