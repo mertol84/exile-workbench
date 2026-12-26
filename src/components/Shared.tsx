@@ -50,11 +50,11 @@ export function Basket({ p, counts, set, empty }: { p: Prices; counts: Counts; s
     {p.data && missing.length > 0 && <p class="small error">Not in the total because nobody traded {missing.length === 1 ? 'it' : 'them'} in this league in the latest hour: {missing.join(', ')}.</p>}
   </div>;
 }
-/** Four bars filled towards each cap. */
+/** Four bars filled towards each cap, which is written beside the value so a part-filled bar makes sense. */
 export function ResistBars({ state }: { state: ResistState }) {
   return <dl class="resists">{allResists(state).map((o) => <div key={o.r} class={`res-${o.r}`}>
     <dt>{o.r[0].toUpperCase() + o.r.slice(1)}</dt>
-    <dd><span class="bar"><span style={{ width: `${Math.max(0, Math.min(100, (o.actual / o.cap) * 100 || 0))}%` }} /></span><strong class={o.actual < 0 ? 'error' : undefined}>{o.actual}%</strong></dd></div>)}</dl>;
+    <dd><span class="bar"><span style={{ width: `${Math.max(0, Math.min(100, (o.actual / o.cap) * 100 || 0))}%` }} /></span><span class="num"><strong class={o.actual < 0 ? 'error' : undefined}>{o.actual}</strong><span class="muted"> / {o.cap}%</span></span></dd></div>)}</dl>;
 }
 /** Shown by tools that need a character when there is none. */
 export const NeedCharacter = ({ children }: { children: ComponentChildren }) => <div class="panel stack empty"><p>{children}</p><p><a class="button main" href={url('/character')}>Connect character</a></p></div>;

@@ -41,3 +41,5 @@ export const GROUPS = [
     { href: '/backup', name: 'Backup', blurb: 'Save everything the tools remember to a file, or move it to another device.' },
   ] },
 ];
+/** Shown first on the home page, in this order. */
+export const FEATURED = ['/planner', '/item', '/prices', '/gear', '/crafting', '/campaign'].map((href) => GROUPS.flatMap((g) => g.tools).find((t) => t.href === href)!);

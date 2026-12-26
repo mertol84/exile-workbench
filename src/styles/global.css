@@ -80,25 +80,37 @@ header.site { position: relative; z-index: 20; background: var(--slate); padding
 .tabs a[aria-current] { color: var(--rare); border-color: var(--rare); }
 footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; border-top: 1px solid var(--ledge); display: grid; gap: .3rem; }
 
-.hero { position: relative; height: clamp(34rem, 80vh, 50rem); overflow: hidden; background: #142021; }
+.hero { --edge: max(1.25rem, calc(50% - 37.75rem)); position: relative; min-height: clamp(34rem, 80vh, 50rem); overflow: hidden; background: var(--deep); display: grid; align-items: center; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero-text { position: absolute; left: 1.25rem; bottom: 1.5rem; width: min(34rem, calc(100% - 2.5rem)); display: grid; gap: 1rem; padding: 1.5rem; background: #142021eb; border-radius: 2px 18px 2px 18px; }
+/* The tree fades out behind the text. */
+.hero::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--deep) calc(var(--edge) + 34rem), transparent calc(var(--edge) + 42rem)); pointer-events: none; }
+.hero-text { position: relative; z-index: 2; margin-left: var(--edge); width: min(34rem, calc(100% - 2.5rem)); display: grid; gap: 1rem; padding: 1.5rem 0; }
+.known .hero-text.loading { visibility: hidden; }
+.connect { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; }
+/* Room for two lines, so picking a class does not move the buttons. */
+.next { min-height: 5.8rem; align-content: start; }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .chips button { padding: .35rem .7rem; }
+.chips .button { display: inline-flex; align-items: center; }
 .home { max-width: 78rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; display: grid; gap: 3.5rem; }
+.featured { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+.featured li { position: relative; display: grid; gap: .4rem; align-content: start; border: 1px solid transparent; }
+.featured li:hover { border-color: var(--verdigris); }
+.featured h3 { font-size: 1.6rem; }
+.featured a { text-decoration: none; }
+.featured a::after { content: ''; position: absolute; inset: 0; }
 /* Each group of tools is a path on the tree. Pointing at a tool lights its passive. */
-.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 3.5rem 4rem; }
-.paths h2 { font-size: 2.4rem; padding-left: 2.6rem; position: relative; }
-.paths h2::before { content: ''; position: absolute; left: 0; top: 50%; width: 1.5rem; height: 1.5rem; translate: 0 -50%; border: 2px solid var(--verdigris); border-radius: 50%; background: var(--slate); }
-.paths ul { list-style: none; margin: 0; padding: 0 0 0 2.6rem; }
-.paths li { position: relative; padding-top: 1.35rem; }
-.paths li::before { content: ''; position: absolute; left: -1.85rem; width: 2px; top: 0; bottom: 0; background: var(--ledge); }
-.paths li:first-child::before { top: -.55rem; }
-.paths li:last-child::before { bottom: auto; height: 2rem; }
-.paths li::after { content: ''; position: absolute; left: -2.2rem; top: 1.65rem; width: .8rem; height: .8rem; border-radius: 50%; background: #6d8a85; box-shadow: 0 0 0 4px var(--basalt); transition: background .15s, scale .15s; }
+.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 2rem; }
+.paths h3 { font-size: 1.6rem; padding-left: 2rem; position: relative; }
+.paths h3::before { content: ''; position: absolute; left: 0; top: 50%; box-sizing: border-box; width: 1.25rem; height: 1.25rem; translate: 0 -50%; border: 2px solid var(--verdigris); border-radius: 50%; background: var(--slate); }
+.paths ul { list-style: none; margin: .35rem 0 0; padding: 0; }
+.paths li { position: relative; }
+.paths li::before { content: ''; position: absolute; left: calc(.625rem - 1px); width: 2px; top: 0; bottom: 0; background: var(--ledge); }
+.paths li:first-child::before { top: -.6rem; }
+.paths li:last-child::before { bottom: 50%; }
+.paths li::after { content: ''; position: absolute; left: .3rem; top: 50%; width: .65rem; height: .65rem; translate: 0 -50%; border-radius: 50%; background: #6d8a85; box-shadow: 0 0 0 4px var(--basalt); transition: background .15s, scale .15s; pointer-events: none; }
 .paths li:hover::after, .paths li:focus-within::after { background: var(--rare); scale: 1.35; }
-.paths a { font: 500 1.6rem/1.1 var(--display); text-decoration: none; }
-.paths a::after { content: ''; position: absolute; inset: 0; }
+.paths a { display: flex; align-items: center; min-height: 2.5rem; padding-left: 2rem; line-height: 1.25; text-decoration: none; }
 .paths li:hover a, .paths a:focus-visible { color: var(--rare); }
 
 .bar { display: block; height: .5rem; margin: .3rem 0; background: var(--deep); border-radius: 1px 4px 1px 4px; overflow: hidden; }
@@ -106,8 +118,7 @@ footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; bord
 .hero .bar { background: var(--slate); }
 .resists { margin: 0; display: grid; gap: .45rem; }
 .resists > div { display: grid; grid-template-columns: 5.2rem 1fr; align-items: center; }
-.resists dd { margin: 0; display: grid; grid-template-columns: 1fr 3.4rem; gap: .75rem; align-items: center; }
-.resists strong { text-align: right; font-variant-numeric: tabular-nums; }
+.resists dd { margin: 0; display: grid; grid-template-columns: 1fr 4.9rem; gap: .75rem; align-items: center; }
 .res-fire .bar > span { background: var(--fire); } .res-cold .bar > span { background: var(--cold); }
 .res-lightning .bar > span { background: var(--lightning); } .res-chaos .bar > span { background: var(--chaos); }
 .up { color: var(--verdigris); } .down { color: var(--blood); } .differs { color: var(--rare); }
@@ -194,7 +205,17 @@ progress { width: 100%; height: .5rem; accent-color: var(--verdigris); }
   .slot { padding: .5rem .6rem; font-size: .875rem; }
   .doll .slot > strong ~ span { display: none; }
   .intro::after { display: none; }
-  .hero { height: 46rem; }
+  .hero { min-height: 0; }
+  .hero::before { display: none; }
+  .hero canvas { position: static; height: 13rem; }
+  .hero-text { margin-left: 1.25rem; padding-top: .5rem; }
+  .next { min-height: 0; } .next:empty { display: none; }
+  .chips button, .chips .button { min-height: 2.75rem; }
+  .brief .trend { display: none; }
+  .brief th { white-space: normal; vertical-align: bottom; } .brief :is(th, td) { padding-inline: .35rem; }
+  .featured .panel { padding: 1rem 1.1rem; }
+  .paths { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 2rem 1rem; }
+  .paths a { min-height: 2.75rem; }
   .site nav { width: 100%; gap: .25rem 1rem; }
   .site nav details:last-child .menu { left: auto; right: 0; }
 }

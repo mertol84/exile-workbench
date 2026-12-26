@@ -15,6 +15,9 @@ export function Spark({ h }: { h: (number | null)[] }) {
   return <svg width="120" height="28" role="img" aria-label={`Between ${show(lo)} and ${show(hi)} Exalted Orbs this week`}><path d={d} fill="none" stroke="var(--verdigris)" stroke-width="1.5" /></svg>;
 }
 
+/** Traded amounts on the home page, where 2.4M is easier to compare than every digit. */
+const short = new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 3 });
+
 export default function Prices({ brief = false }: { brief?: boolean }) {
   const p = usePrices(), d = p.data;
   const [q, setQ] = useState(''), [cat, setCat] = useState(''), [unit, setUnit] = useState('exalted'), [all, setAll] = useState(false);
@@ -24,7 +27,7 @@ export default function Prices({ brief = false }: { brief?: boolean }) {
   const cats = [...new Set(d?.items.map((i) => i.c) ?? [])];
   const rows = (d?.items ?? []).filter((i) => i.n !== 'Exalted Orb' && (!cat || i.c === cat) && i.n.toLowerCase().includes(q.trim().toLowerCase()));
   const limit = brief ? 6 : all ? Infinity : 100;
-  const change = (h: (number | null)[]) => { const f = h.find((v) => v !== null), l = h.at(-1); return f && l ? (l / f - 1) * 100 : null; };
+  const change = (h: (number | null)[]) => { const f = h.find((v) => v !== null), l = h.at(-1); return f && l ? Math.round((l / f - 1) * 100) || 0 : null; };
   return (
     <div class="stack">
       {!brief && <div class="row">
@@ -34,10 +37,10 @@ export default function Prices({ brief = false }: { brief?: boolean }) {
         <label class="field">Price in<select value={unit} onChange={(e) => setUnit(e.currentTarget.value)}><option value="exalted">Exalted Orbs</option>{d?.divine && <option value="divine">Divine Orbs</option>}{d?.chaos && <option value="chaos">Chaos Orbs</option>}</select></label>
       </div>}
       <p class="muted small">{p.league} league, average trades in the hour ending {new Date(p.index.updated * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>
-      {!d ? <p class="muted">Loading prices…</p> : <div class="scroll"><table>
-        <thead><tr><th>Item</th><th class="num">Price ({unit})</th><th class="num">7 days</th><th>Trend</th>{!brief && <th class="num">Traded in the hour (exalted)</th>}</tr></thead>
+      {!d ? <p class="muted">Loading prices…</p> : <div class="scroll"><table class={brief ? 'brief' : undefined}>
+        <thead><tr><th>Item</th>{brief && <th class="num">Traded (exalted)</th>}<th class="num">Price ({unit})</th><th class="num">7 days</th><th class="trend">Trend</th>{!brief && <th class="num">Traded in the hour (exalted)</th>}</tr></thead>
         <tbody>{rows.slice(0, limit).map((i) => { const c = change(i.h); return (
-          <tr key={i.n + i.c}><td>{i.n}</td><td class="num">{show(i.p / rate)}</td><td class="num">{c === null ? 'n/a' : `${c > 0 ? '+' : ''}${c.toFixed(0)}%`}</td><td><Spark h={i.h} /></td>{!brief && <td class="num">{show(i.v)}</td>}</tr>); })}</tbody>
+          <tr key={i.n + i.c}><td>{i.n}</td>{brief && <td class="num">{short.format(i.v)}</td>}<td class="num">{show(i.p / rate)}</td><td class={!c ? 'num' : c > 0 ? 'num up' : 'num down'}>{c === null ? 'n/a' : `${c > 0 ? '+' : ''}${c}%`}</td><td class="trend"><Spark h={i.h} /></td>{!brief && <td class="num">{show(i.v)}</td>}</tr>); })}</tbody>
       </table></div>}
       {d && !rows.length && <p>No items match. Try a shorter name or another type.</p>}
       {!brief && rows.length > limit && <button onClick={() => setAll(true)}>Show all {rows.length} items</button>}
