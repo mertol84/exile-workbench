@@ -1,3 +1,4 @@
+import '../styles/items.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import game from '../data/game.json';
 import { url } from '../lib/url';
@@ -57,7 +58,7 @@ export default function ItemCheck({ brief = false }: { brief?: boolean }) {
     if (/paste|drop/i.test(e.inputType) || (e.data?.length ?? 0) > 20) put(t); else { setText(t); if (!settled) setOpen(true); }
   };
   return (
-    <div class={`split flip${brief ? ' brief-item' : ''}${small ? ' item-read' : ''}`}>
+    <div class={`split flip items-tool${brief ? ' brief-item' : ''}${small ? ' item-read' : ''}`}>
       <div class="stack item-in">
         <label class="field">Item text<textarea ref={box} rows={small ? 3 : 16} value={text} onInput={input}
           onPaste={(e) => { if (/^\s*rarity:/im.test(e.clipboardData?.getData('text') ?? '')) e.currentTarget.select(); /* a whole item replaces the old one */ }}
