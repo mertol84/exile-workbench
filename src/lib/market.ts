@@ -33,3 +33,10 @@ export function toGoal(target: number, have: number, perHour: number) {
   const left = Math.max(0, target - have);
   return { left, done: target > 0 ? Math.min(1, Math.max(0, have / target)) : 0, hours: left === 0 ? 0 : perHour > 0 ? left / perHour : null };
 }
+
+/** How a list of recorded values moved from the first to the last, and per day. Null with fewer than two records. t is in milliseconds. */
+export function growth(log: { t: number; v: number }[]) {
+  if (log.length < 2) return null;
+  const first = log[0], last = log[log.length - 1], days = (last.t - first.t) / 86_400_000;
+  return { change: last.v - first.v, percent: first.v > 0 ? (last.v / first.v - 1) * 100 : null, perDay: days >= 1 ? (last.v - first.v) / days : null };
+}

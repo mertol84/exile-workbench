@@ -272,6 +272,9 @@ input[type=range] { width: min(100%, 16rem); padding: 0; accent-color: var(--ver
 }
 .grid tbody th { color: var(--bone); font-size: 1rem; white-space: nowrap; }
 
+/* Price range: a mark on a line from the week's low to its high. */
+.where { position: relative; display: block; min-width: 7rem; height: 2px; margin: 0 .3rem; background: var(--ledge); }
+.where > span { position: absolute; top: 50%; width: .6rem; height: .6rem; translate: -50% -50%; rotate: 45deg; background: var(--rare); }
 .chart { position: relative; margin: 0; }
 .chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .chart text { fill: var(--lichen); font-size: 13px; font-variant-numeric: tabular-nums; }

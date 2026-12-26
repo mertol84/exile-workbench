@@ -321,3 +321,52 @@ test('backups keep every stored key and refuse anything else', () => {
   assert.deepEqual(back, { when: new Date(0), data: { watchlist: [], league: 'L' } });
   for (const bad of ['no', '{}', '[]', 'null', '{"app":"exile-workbench","version":2,"data":{}}', makeBackup({ constructor: {} }, new Date())]) assert.throws(() => readBackup(bad));
 });
+
+import { addUp, wornAs } from '../src/lib/totals.ts';
+import { affixNames, readName } from '../src/lib/affix.ts';
+import { shareOut } from '../src/lib/split.ts';
+import { ranges } from '../src/lib/economy.ts';
+import { growth } from '../src/lib/market.ts';
+test('stat totals add matching lines and keep item-only modifiers apart', () => {
+  const rows = addUp([
+    { from: 'Helmet', worn: wornAs('Helmet', 'Doom Crown Iron Helm'), lines: ['+40 to maximum Life', '+30 to Armour', '-5% to Fire Resistance'] },
+    { from: 'Ring 1', worn: wornAs('Ring 1', 'Ruby Ring'), lines: ['+25 to maximum Life', '+20% to Fire Resistance', '+30 to Armour', 'Adds 1 to 4 Fire Damage to Attacks'] },
+    { from: 'Main hand', worn: wornAs('Weapon 1', 'Crude Bow'), lines: ['Adds 5 to 9 Fire Damage', 'Adds 2 to 3 Fire Damage to Attacks'] },
+    { from: 'Off hand', worn: wornAs('Weapon 2', 'Broadhead Quiver'), lines: ['+50 to Accuracy Rating'] },
+    { from: 'Passives', lines: ['10% more Damage', '10% more Damage', '8.5% increased maximum Life', 'Regenerate 1 Life per 10 Mana'] },
+  ]);
+  const text = (own: boolean) => rows.filter((r) => r.own === own).map((r) => r.text).sort();
+  assert.deepEqual(text(true), ['+30 to Armour', 'Adds 5 to 9 Fire Damage'].sort());
+  assert.deepEqual(text(false), ['+50 to Accuracy Rating', '+30 to Armour', '10% more Damage (2 times)', 'Adds 3 to 7 Fire Damage to Attacks', '+15% to Fire Resistance', '8.5% increased maximum Life', '+65 to maximum Life', 'Regenerate 1 Life per 10 Mana'].sort());
+  assert.deepEqual(rows.find((r) => r.text === '+65 to maximum Life')!.parts, [{ from: 'Helmet', text: '40' }, { from: 'Ring 1', text: '25' }]);
+  assert.deepEqual(rows.find((r) => r.text === '+15% to Fire Resistance')!.parts.map((x) => x.text), ['-5', '20']);
+});
+test('magic item names are read with real modifier data', () => {
+  const game = JSON.parse(readFileSync(new URL('../src/data/game.json', import.meta.url), 'utf8'));
+  const list = affixNames(game.itemClasses.map(({ name, file }: { name: string; file: string }) => ({ name, data: load('mods/' + file) })));
+  const bases: Record<string, string> = {};
+  for (const { file } of game.itemClasses) for (const g of load('mods/' + file).groups) for (const b of g.bases) bases[b] = file;
+  const got = readName('  virile RUBY ring of the Lynx ', list, bases, game.itemClasses);
+  assert.deepEqual([got.base, got.cls, got.unknown], ['Ruby Ring', 'Rings', []]);
+  assert.deepEqual(got.hits.map((e) => [e.n, e.t, e.c.find((c) => c[0] === 'Rings')!.slice(1)]).sort(), [['Virile', '+(120-139) to maximum Life', [1, 8]], ['of the Lynx', '+(9-12) to Dexterity', [7, 8]]]);
+  assert.deepEqual(readName('Hale Ruby Ring of Nonsense', list, bases, game.itemClasses).unknown, ['of nonsense']);
+  assert.deepEqual([...new Set(readName('lynx', list, bases, game.itemClasses).hits.map((e) => e.n))], ['of the Lynx']);
+  assert.equal(readName('zz', list, bases, game.itemClasses).hits.length, 0);
+});
+test('party split', () => {
+  const prices = new Map([['Divine Orb', 350], ['Exalted Orb', 1], ['Chaos Orb', 7]]);
+  const two = shareOut({ 'Divine Orb': 1, 'Exalted Orb': 700, 'Unknown': 5 }, prices, 2);
+  assert.deepEqual(two, [{ items: { 'Divine Orb': 1, 'Exalted Orb': 175 }, value: 525 }, { items: { 'Exalted Orb': 525 }, value: 525 }]);
+  const three = shareOut({ 'Divine Orb': 2, 'Chaos Orb': 10.9, 'Exalted Orb': 1_000_000 }, prices, 3);
+  assert.equal(three.reduce((n, s) => n + s.value, 0), 700 + 70 + 1_000_000);
+  assert.ok(Math.max(...three.map((s) => s.value)) - Math.min(...three.map((s) => s.value)) <= 1);
+  assert.deepEqual(shareOut({ 'Divine Orb': 1 }, prices, 2).map((s) => s.value), [350, 0]);
+});
+test('price range and wealth growth', () => {
+  const h = (...v: (number | null)[]) => v;
+  const out = ranges([{ n: 'a', p: 15, v: 50, h: h(10, 20, null, 15) }, { n: 'thin', p: 5, v: 50, h: h(null, null, null, 5) }, { n: 'quiet', p: 5, v: 1, h: h(5, 5, 5, 5) }, { n: 'flat', p: 5, v: 50, h: h(5, 5, 5, 5) }], 10);
+  assert.deepEqual(out.map((r) => [r.item.n, r.low, r.high, r.at, r.swing]), [['a', 10, 20, 0.5, 100], ['flat', 5, 5, 0.5, 0]]);
+  assert.equal(growth([{ t: 0, v: 5 }]), null);
+  assert.deepEqual(growth([{ t: 0, v: 100 }, { t: 86_400_000, v: 120 }, { t: 2 * 86_400_000, v: 150 }]), { change: 50, percent: 50, perDay: 25 });
+  assert.equal(growth([{ t: 0, v: 0 }, { t: 3_600_000, v: 10 }])!.perDay, null);
+});

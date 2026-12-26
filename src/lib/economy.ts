@@ -47,3 +47,13 @@ export function movers<T extends { p: number; v: number; h: (number | null)[] }>
   return items.flatMap((item) => { const was = item.h[at]; return was && item.v >= minTraded ? [{ item, was, change: (item.p / was - 1) * 100 }] : []; })
     .sort((a, b) => Math.abs(Math.log(b.item.p / b.was)) - Math.abs(Math.log(a.item.p / a.was)));
 }
+
+/** Where each price sits between its lowest and highest hour of the week: 0 at the low, 1 at the high. Items that traded in under half of the hours are left out. */
+export function ranges<T extends { p: number; v: number; h: (number | null)[] }>(items: T[], minTraded: number) {
+  return items.flatMap((item) => {
+    const seen = item.h.filter((x): x is number => !!x && x > 0);
+    if (item.v < minTraded || !(item.p > 0) || seen.length * 2 < item.h.length) return [];
+    const low = Math.min(...seen, item.p), high = Math.max(...seen, item.p);
+    return [{ item, low, high, at: high > low ? (item.p - low) / (high - low) : 0.5, swing: (high / low - 1) * 100 }];
+  });
+}

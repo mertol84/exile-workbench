@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Totals';
+---
+<Layout title="Stat totals" description="Add up every stat on your Path of Exile 2 gear, jewels and passives.">
+  <div class="intro"><h1>Stat totals</h1><p class="muted">See the total of every stat written on your gear, jewels and passives, and which piece each part comes from.</p></div>
+  <Tool client:load />
+</Layout>
