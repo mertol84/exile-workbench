@@ -101,6 +101,15 @@ button.doll-slot[aria-pressed=true]::after { content: ''; position: absolute; to
 .gem { display: inline-flex; align-items: center; gap: .45rem; vertical-align: middle; }
 .gem img { flex: none; width: 1.4rem; height: 1.4rem; margin-left: -.3rem; border-radius: 50%; object-fit: cover; }
 .skill-rows strong .gem { gap: .65rem; } .skill-rows strong .gem img { width: 2.4rem; height: 2.4rem; margin: 0; }
+/* A skill's name opens its card, so it is a button that looks like the name it replaced. */
+.skill-view { position: relative; }
+.skill-name { padding: .15rem .5rem .15rem .15rem; margin: -.15rem 0 -.15rem -.15rem; font: inherit; text-align: left; background: none; border-radius: 2rem; }
+.skill-name[aria-pressed=true] { background: var(--ledge); color: var(--bone); }
+.skill-alone li:has(.skill-name) { padding: 0; } .skill-alone .skill-name { margin: 0; padding: .2rem .7rem; }
+/* A skill's card is tinted by its gem's colour. Supports are listed with what each one adds. */
+.skill-card { --tone: var(--gem, var(--lichen)); }
+.card-supports { display: grid; gap: .6rem; } .card-supports strong { font-weight: 600; } .card-supports .gem img { margin: 0; width: 1.6rem; height: 1.6rem; }
+.card-body .gem { display: inline; } .card-body .gem img { display: inline-block; vertical-align: -.35rem; margin: 0 .4rem 0 0; }
 
 @media (max-width: 56rem) {
   .ch-page { gap: 2.5rem; }
