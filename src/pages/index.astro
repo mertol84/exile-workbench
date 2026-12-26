@@ -9,6 +9,7 @@ import type { TreeData } from '../lib/tree';
 import { url } from '../lib/url';
 import { GROUPS } from '../data/site';
 import campaign from '../data/campaign.json';
+import '../styles/guide.css';
 
 const { nodes }: TreeData = JSON.parse(readFileSync('public/data/tree.json', 'utf8'));
 /** Clockwise from the top, so the keyboard goes round the ring. */
@@ -28,6 +29,18 @@ const acts = [1, 2, 3, 4, 5, 6].map((act) => {
   {/* The page is built for a first visit. This keeps that text hidden until a connected character replaces it. */}
   <script is:inline>try { if (JSON.parse(localStorage.getItem('character'))) document.documentElement.classList.add('known'); } catch {}</script>
   <HomeTree client:load starts={starts} />
+  <section class="deep"><div class="home gd-pitch">
+    <div>
+      <h2 class="big">Made a build? Turn it into a guide</h2>
+      <p>For anyone who makes builds for other players. Your viewers get the passive tree, skills and gear at every stage, next to your video and your own words, and can open the build in the planner with one click.</p>
+      <div class="row"><a class="button main" href={url('/guide-editor')}>Start a guide</a><a class="button" href={url('/guides')}>Read build guides</a></div>
+    </div>
+    <ol>
+      <li><h3>Bring the build in</h3><p class="muted">Paste a Path of Building code for the finished build, and one for each earlier stage you want to show. Passives, skills and gear are filled in for you.</p></li>
+      <li><h3>Explain it</h3><p class="muted">Add your video, rate the build, list what it is good at, and write as many sections as it needs. A checklist shows what readers will still look for.</p></li>
+      <li><h3>Share one link</h3><p class="muted">Preview the guide as readers see it, then copy its link and a ready description for your video. Nothing is uploaded and no account is needed.</p></li>
+    </ol>
+  </div></section>
   <section class="home"><h2 class="big">All tools</h2><div class="paths">
     {GROUPS.map((g) => (
       <section><h3>{g.name}</h3><ul>

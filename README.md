@@ -2,6 +2,7 @@
 
 Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
+- Guides: build guides listed on the site, guide editor, guide page (for people who make builds for others)
 - Character: connect character, build planner, passive finder, compare builds, respec plan, ascendancies, gem finder, support upgrades, skill details, resistances, rune finder, rune planner, requirements check, stat totals, class compare, glossary
 - Items: gear review, upgrade check, item check, crafting, modifier finder, affix names, item level guide, weapon DPS, armour compare, base finder, unique list, stash search
 - Loot: loot filter, filter check, filter compare, drops by area, pickup guide, party split
@@ -31,6 +32,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 ## Where things are
 
 - `src/data/site.ts`: site name and tool list, which feeds the menu and home page
+- `src/data/guides`: guide files listed on the site, one page each
 - `src/data/campaign.json`: campaign checklist, written by hand
 - `src/lib/backup.ts`: list of what is kept in the browser; add new keys here so backups include them
 - `src/lib`: tool logic, tested in `tests`
@@ -67,5 +69,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Filter compare treats rules with identical conditions as the same rule, and tests drops against a fixed set of example items.
 - Market index and Most traded cover the latest hour of trade only, because older trade volumes are not kept.
 - Stash history prices today's stash list through the past week. It does not know what was gained or spent.
+
+- Guides are not stored on a server. A guide file added to `src/data/guides` becomes a page at `/guides/<file name>` with its own title for link previews (see the README in that folder). Any other guide travels inside its link or as a file, or as `/guide?src=` when the file is hosted somewhere public.
 
 Not affiliated with or endorsed by Grinding Gear Games.

@@ -1,5 +1,12 @@
 export const SITE = 'Exile Workbench';
+/** Where guide files are sent to be listed on the site. */
+export const REPO = 'https://github.com/mertol84/exile-workbench';
 export const GROUPS = [
+  { name: 'Guides', tools: [
+    { href: '/guides', name: 'Build guides', blurb: 'Read guides listed on this site, with the passive tree, skills and gear at every stage.' },
+    { href: '/guide-editor', name: 'Guide editor', blurb: 'Turn a build into a full guide: stages, passives, skills, gear, video and your own words, shared as one link.' },
+    { href: '/guide', name: 'Open a guide', blurb: 'Read a build guide from a link or a file, stage by stage.' },
+  ] },
   { name: 'Character', tools: [
     { href: '/character', name: 'Connect character', blurb: 'Bring in your passives, skills and gear with a Path of Building code.' },
     { href: '/planner', name: 'Build planner', blurb: 'Plan passives and ascendancy, pick skills and supports, and share the build as a link.' },
