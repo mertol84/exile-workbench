@@ -1,0 +1,172 @@
+/* Passive finder, compare, respec, ascendancies and levelling. */
+
+/* The tree beside a list. It stays in view while the list scrolls. */
+.tt-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 1rem 2.5rem; align-items: start; }
+.tt-work > * { grid-column: 1; min-width: 0; }
+.tt-work > .tt-side { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 1rem; }
+.tt-map { margin: 0; display: grid; gap: .6rem; min-width: 0; }
+.tt-board { position: relative; height: min(36rem, calc(100vh - 6rem)); overflow: hidden; background: var(--deep); border-radius: 2px 18px 2px 18px; }
+.tt-board canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tt-base { opacity: .6; }
+.tt-base + canvas { cursor: grab; touch-action: pan-y; }
+.tt-base + canvas.free { touch-action: none; }
+.tt-base + canvas:focus-visible { outline-offset: -3px; border-radius: 2px 18px 2px 18px; }
+.tt-zoom { position: absolute; top: .6rem; right: .6rem; }
+.tt-zoom button { min-width: 2.5rem; }
+.tt-tip { position: absolute; left: .6rem; bottom: .6rem; max-width: min(22rem, calc(100% - 1.2rem)); padding: .5rem .7rem; pointer-events: none; font-size: .875rem; background: var(--slate); border: 1px solid var(--ledge); border-radius: 4px; }
+.tt-tip strong { display: block; font: 500 1.2rem/1.1 var(--display); }
+.tt-key { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; font-size: .875rem; color: var(--lichen); }
+.tt-key span::before { content: ''; display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; border: 2px solid var(--dot); border-radius: 50%; background: var(--dot); vertical-align: -.05rem; }
+.tt-key .hollow::before { background: none; }
+
+.tt-near { gap: .35rem; }
+.tt-search input { font-size: 1.125rem; }
+.tt-count strong { font: 500 1.6rem/1.1 var(--display); color: var(--rare); }
+
+/* A row that shows itself on the tree when chosen, with its own action beside it. */
+.tt-list { display: grid; }
+.tt-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .5rem; align-items: center; border-bottom: 1px solid var(--ledge); scroll-margin: 1rem; }
+.tt-pick { width: 100%; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: .8rem; padding: .7rem .5rem; text-align: left; background: none; border-radius: 2px 12px 2px 12px; overflow-wrap: anywhere; }
+.tt-pick > :last-child > span { display: block; }
+.tt-pick > :last-child > .tt-tag { display: inline; }
+.tt-pick .cost { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tt-pick[aria-pressed=true] { background: var(--slate); color: var(--bone); }
+.tt-pick[aria-pressed=true] .cost { background: var(--verdigris); color: #10201e; }
+
+.tt-out > .tt-note, .tt-notes { position: sticky; bottom: 1rem; z-index: 3; }
+.tt-note { max-width: none; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: .7rem 1rem; background: var(--slate); border: 1px solid var(--rare); border-radius: 2px 12px 2px 12px; }
+.tt-note:focus { outline: none; }
+.tt-note span { flex: 1 1 14rem; }
+
+/* Before there is a build. */
+.tt-start { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+
+@media (max-width: 56rem) {
+  .tt-work { display: flex; flex-direction: column; align-items: stretch; gap: 1.25rem; }
+  /* The tree stays at the top of the screen, so a tapped row can be seen on it. */
+  .tt-work > .tt-side { z-index: 2; top: 0; margin: 0 -1.25rem; padding-bottom: .5rem; background: var(--basalt); }
+  .tt-side .tt-board { height: 32vh; min-height: 10rem; border-radius: 0; }
+  .tt-side .tt-key { padding: 0 1.25rem; }
+  .tt-list > li, .tt-work :is(button, input, a) { scroll-margin-top: calc(32vh + 5rem); }
+  .tt-zoom button, .tt-search input, .tt-list > li > .plain, .tt-note .plain { min-width: 2.75rem; min-height: 2.75rem; }
+  .tt-start { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .tt-start .tt-board { height: min(90vw, 26rem); }
+}
+@media (max-width: 30rem) {
+  .tt-list > li { grid-template-columns: minmax(0, 1fr); }
+  .tt-list > li > .plain { justify-self: start; margin: -.4rem 0 .4rem 3.5rem; }
+}
+
+/* Compare: whose build is whose, in the colours the tree uses. */
+.tt-versus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem 2.5rem; align-items: start; }
+.tt-versus > * { min-width: 0; display: grid; gap: .5rem; justify-items: start; }
+.tt-versus form { width: 100%; }
+.tt-name { font: 500 2.6rem/1.05 var(--display); color: var(--rare); overflow-wrap: anywhere; }
+.tt-name.them, .tt-them { color: var(--cold); }
+.tt-name:focus { outline: none; }
+.tt-you { color: var(--rare); }
+.tt-share { display: grid; gap: .5rem; }
+.tt-share .parts { display: flex; gap: 2px; height: .9rem; border-radius: 1px 6px 1px 6px; overflow: hidden; }
+.tt-share .parts span { background: var(--dot); min-width: 2px; }
+.tt-share ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; }
+.tt-share strong { font: 500 1.8rem/1 var(--display); }
+/* The tree between the two lists of what each side has alone. */
+.tt-three { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) minmax(0, 17rem); gap: 1.75rem; align-items: start; }
+.tt-three .tt-side { position: sticky; top: 1rem; }
+.tt-three h3 { margin-bottom: .4rem; }
+.tt-only button { width: 100%; padding: .55rem .5rem; display: grid; gap: .1rem; text-align: left; background: none; border-bottom: 1px solid var(--ledge); border-radius: 2px 10px 2px 10px; }
+.tt-only button[aria-pressed=true] { background: var(--slate); color: var(--bone); }
+/* Two sides of one thing, with its name above them on a phone. */
+.tt-pairs { display: grid; }
+.tt-pairs > li { display: grid; grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, 1fr)); gap: .25rem 1.5rem; padding: .7rem 0; border-bottom: 1px solid var(--ledge); overflow-wrap: anywhere; }
+.tt-pairs h3 { font: 600 1rem/1.5 var(--body); }
+.tt-pairs > .top { color: var(--lichen); font-size: .875rem; padding: .3rem 0; }
+.tt-pairs .item-name { color: var(--rarity, var(--bone)); }
+.tt-amount { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: .75rem; align-items: center; font-variant-numeric: tabular-nums; }
+.tt-amount > :first-child { text-align: right; }
+.tt-amount .bar { margin: 0; } .tt-amount .bar > span { background: var(--dot); }
+@media (max-width: 70rem) {
+  .tt-three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tt-three .tt-side { grid-column: 1 / -1; grid-row: 1; position: static; }
+  .tt-three .tt-board { height: 26rem; }
+}
+@media (max-width: 56rem) {
+  .tt-versus { grid-template-columns: minmax(0, 1fr); }
+  .tt-name { font-size: 2.2rem; }
+  .tt-versus button, .tt-switch button { min-height: 2.75rem; }
+  .tt-share li { display: grid; }
+}
+@media (max-width: 40rem) {
+  .tt-three { display: flex; flex-direction: column; align-items: stretch; }
+  .tt-three .tt-side { order: -1; position: sticky; top: 0; z-index: 2; margin: 0 -1.25rem; padding-bottom: .5rem; background: var(--basalt); }
+  .tt-three .tt-board { height: 32vh; min-height: 10rem; border-radius: 0; }
+  .tt-three .tt-key { padding: 0 1.25rem; }
+  .tt-only button { scroll-margin-top: calc(32vh + 5rem); }
+  .tt-pairs > li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tt-pairs > li > h3 { grid-column: 1 / -1; }
+  .tt-pairs > .top > :first-child { display: none; }
+}
+
+/* Respec */
+.tt-goal { color: var(--verdigris); }
+.tt-figures { margin: 0; display: flex; flex-wrap: wrap; gap: 1rem 3rem; }
+.tt-figures dt { font-size: .875rem; color: var(--lichen); }
+.tt-figures dd { margin: 0; font: 500 2.9rem/1 var(--display); }
+.tt-steps, .tt-route { list-style: none; margin: 0; padding: 0; display: grid; }
+.tt-steps label { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .8rem; padding: .9rem .75rem; cursor: pointer; border-bottom: 1px solid var(--ledge); overflow-wrap: anywhere; }
+.tt-steps label > div { display: grid; gap: .3rem; }
+.tt-steps input { width: 1.4rem; height: 1.4rem; margin: 0; }
+.tt-steps .at label { background: var(--deep); border-radius: 2px 12px 2px 12px; }
+.tt-steps .done label > div { opacity: .6; }
+
+/* Ascendancies: the small trees line up, with what each offers under them. */
+.tt-ascs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: 2.5rem 1.75rem; align-items: start; }
+.tt-ascs > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; max-width: 40rem; }
+.tt-ascs h2 { font-size: 2.2rem; }
+.tt-ascs .mine h2 { color: var(--rare); }
+.tt-wheel { width: 100%; height: 13rem; background: var(--deep); border-radius: 2px 18px 2px 18px; }
+.tt-wheel path { fill: none; stroke: #3f5857; stroke-width: 22; }
+.tt-wheel circle { fill: #6d8a85; }
+.tt-wheel .own { cursor: pointer; } .tt-wheel .own circle { fill: var(--lichen); }
+.tt-wheel.searched g { opacity: .5; } .tt-wheel.searched :is(.match, .way, .taken) { opacity: 1; }
+.tt-wheel .match circle { fill: var(--bone); }
+.tt-wheel .taken circle { fill: var(--rare); } .tt-wheel path.taken { stroke: var(--rare); }
+.tt-wheel .way circle { fill: var(--verdigris); } .tt-wheel path.way { stroke: var(--verdigris); stroke-width: 34; }
+.tt-wheel g .ring, .tt-wheel .way .ring { fill: none; stroke: #fff; stroke-width: 22; }
+.tt-ascs .tt-list > li { grid-template-columns: minmax(0, 1fr); }
+.tt-options { padding: .3rem 0 .6rem 1rem; }
+.tt-options summary { font: inherit; color: var(--verdigris); padding: .6rem 0; }
+.tt-options details[open] > summary { margin: 0; }
+.tt-options .tt-list > :last-child { border: 0; }
+@media (max-width: 56rem) {
+  .tt-steps li { scroll-margin-top: calc(32vh + 6rem); }
+  .tt-aside { padding: 0 1.25rem; }
+  .tt-versus input { min-height: 2.75rem; }
+}
+
+/* Levelling: the next passive to take, beside the points that decide it. */
+.tt-next { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; align-items: start; }
+.tt-next > * { min-width: 0; }
+.tt-next .bar { position: relative; height: .9rem; margin: 0; display: flex; gap: 2px; }
+.tt-next .bar > span { flex: none; background: var(--dot); }
+.tt-legend { margin: 0; display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
+.tt-legend dt { font-size: .875rem; color: var(--lichen); }
+.tt-legend dt::before { content: ''; display: inline-block; width: .65rem; height: .65rem; margin-right: .4rem; background: var(--dot); }
+.tt-legend dt.plain::before { display: none; }
+.tt-legend dd { margin: 0; font: 500 1.9rem/1.1 var(--display); }
+.tt-tick { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
+.tt-route > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; position: relative; scroll-margin: 1rem; }
+/* The path runs behind the numbers, from one passive to the next. */
+.tt-route > li:not(:last-child)::before { content: ''; position: absolute; left: 1.7rem; top: 2.6rem; bottom: -.8rem; width: 2px; background: var(--ledge); }
+.tt-route .tt-pick { position: relative; }
+.tt-route .cost { background: var(--basalt); }
+.tt-route .had .cost { background: var(--rare); border-color: var(--rare); color: #10201e; }
+.tt-route .had:not(:last-child)::before { background: var(--rare); }
+.tt-route .had .tt-pick:not([aria-pressed=true]) { color: var(--lichen); }
+.tt-route .soon .cost { background: var(--verdigris); color: #10201e; }
+.tt-route > li > .plain { margin-top: .55rem; }
+@media (max-width: 56rem) {
+  .tt-next { grid-template-columns: minmax(0, 1fr); }
+  .tt-next input:not([type=checkbox]), .tt-out .plain, .tt-out > button, .tt-versus ~ section > button { min-height: 2.75rem; }
+  .tt-route > li { scroll-margin-top: calc(32vh + 5rem); }
+}
