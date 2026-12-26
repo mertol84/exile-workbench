@@ -1,7 +1,7 @@
 import '../styles/guide.css';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useJson } from '../lib/useJson';
-import { copy, useSaved } from '../lib/store';
+import { copy, save, useSaved } from '../lib/store';
 import { url } from '../lib/url';
 import { Tree, type Build, type TreeData } from '../lib/tree';
 import { decodeBuild } from '../lib/share';
@@ -79,11 +79,18 @@ function StageView({ tree, stage, build, before, beforeName }: { tree: Tree; sta
   </div>;
 }
 
-function Shown({ g, tree, data, draft }: { g: Guide; tree: Tree; data: TreeData; draft: boolean }) {
+function Shown({ g, tree, data, draft, slug }: { g: Guide; tree: Tree; data: TreeData; draft: boolean; /** The guide's file name when it is listed on the site. */ slug?: string }) {
   const builds = useMemo(() => g.stages.map((s) => { const b = s.b ? decodeBuild(s.b, data) : null; return b && tree.prune(b); }), [g, tree]);
   // Readers land on the finished build; the earlier stages are one click away.
   const [chosen, setChosen] = useState(Infinity), at = Math.min(chosen, g.stages.length - 1), stage = g.stages[at];
   const [said, setSaid] = useState('');
+  /** Puts this guide in the editor. Anyone may look, but only its creator's changes are accepted. */
+  const edit = () => {
+    let mine: Guide | null = null;
+    try { mine = cleanGuide(JSON.parse(localStorage.getItem('guide-draft') ?? 'null')); } catch { /* nothing kept */ }
+    if (mine && (mine.title || mine.stages.length || mine.sections.length) && !confirm('Opening this guide in the editor replaces the guide you are writing there. Download yours first if you want to keep it. Open it?')) return;
+    if (save('guide-draft', g) && save('guide-listed', slug)) location.href = url('/guide-editor');
+  };
   const last = builds.findLast((b) => b) ?? null, cls = last && tree.cls(last.cls), asc = cls?.ascendancies.find((a) => a.id === last!.asc)?.name;
   useEffect(() => { if (g.title) document.title = `${g.title} | ${SITE}`; }, [g.title]);
   const rated = RATINGS.filter(([key]) => g.ratings[key]), sections = g.sections.map((s, i) => ({ ...s, id: `gd-part-${i}` })).filter((s) => s.title.trim() || s.body.trim());
@@ -125,14 +132,16 @@ function Shown({ g, tree, data, draft }: { g: Guide; tree: Tree; data: TreeData;
     <div class="gd-end">
       <div><h2>Play this build</h2><p class="muted">Open it in the planner to follow the passives on your own character, or compare it with the build you already have.</p>
         <div class="row">{stage?.b && <a class="button main" href={plannerLink(g.stages.at(-1)!)}>Open in the planner</a>}<a class="button" href={url('/compare')}>Compare builds</a></div></div>
-      {!draft && <div><h2>Made a build of your own?</h2><p class="muted">Turn it into a guide like this one, with your passives, skills and gear brought in from Path of Building.</p>
+      {slug && <div><h2>Is this your guide?</h2><p class="muted">Open it in the editor to change it, then publish it again under the same name. Only the GitHub account that first published it can update it.</p>
+        <div class="row"><button type="button" onClick={edit}>Edit this guide</button></div></div>}
+      {!draft && !slug && <div><h2>Made a build of your own?</h2><p class="muted">Turn it into a guide like this one, with your passives, skills and gear brought in from Path of Building.</p>
         <div class="row"><a class="button" href={url('/guide-editor')}>Write a guide</a></div></div>}
     </div>
   </article>;
 }
 
 /** `guide` is given on the pages of guides kept in the repository. Without it the guide comes from the link, a file or the draft. */
-export default function GuideView({ guide: listed }: { guide?: Guide }) {
+export default function GuideView({ guide: listed, slug }: { guide?: Guide; slug?: string }) {
   const { data, error: loadError } = useJson<TreeData>('/data/tree.json'), tree = useMemo(() => data && new Tree(data), [data]);
   const saved = useSaved<Guide>('guide-draft');
   const [from, setFrom] = useState<From>(() => { const guide = listed && cleanGuide(listed); return guide ? { kind: 'guide', guide } : { kind: 'loading' }; }), [fileError, setFileError] = useState('');
@@ -160,7 +169,7 @@ export default function GuideView({ guide: listed }: { guide?: Guide }) {
 
   if (loadError) return <p class="error" role="alert">{loadError}</p>;
   if (from.kind === 'loading' || (from.kind === 'draft' && saved === undefined) || (guide && (!tree || !data))) return <p class="muted" role="status">Loading the guide…</p>;
-  if (guide) return <Shown g={guide} tree={tree!} data={data!} draft={from.kind === 'draft'} />;
+  if (guide) return <Shown g={guide} tree={tree!} data={data!} draft={from.kind === 'draft'} slug={listed ? slug : undefined} />;
   return <div class="gd-open">
     <div class="intro"><h1>Open a guide</h1><p class="muted">A guide shows a build from its first levels to the finished character: passives, skills, gear and the reasons behind them.</p></div>
     {from.kind === 'error' && <p class="ch-error" role="alert">{from.message}</p>}

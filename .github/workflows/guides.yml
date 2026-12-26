@@ -1,0 +1,35 @@
+name: Guide submissions
+
+# Checks pull requests that add or change guide files: the file must be a real guide, and only the account that
+# first published a guide may change it. With the repository variable GUIDES_AUTO_MERGE set to "true", a pull
+# request that passes and touches nothing but guide files is published straight away.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['src/data/guides/**']
+
+permissions:
+  contents: write # to accept a guide that passed, when publishing automatically
+  pull-requests: write # to say what was found
+  actions: write # to start the deploy after accepting
+
+concurrency:
+  group: guide-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # This checks out the main branch. Nothing from the pull request is checked out, installed or run:
+      # its files are fetched as text by the script. Keep it that way, because this job may write to the repository.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node scripts/guide-pr.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          AUTO_MERGE: ${{ vars.GUIDES_AUTO_MERGE }}

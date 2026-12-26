@@ -2,14 +2,35 @@
 
 Every guide file in this folder becomes a page at `/guides/<file name>` and a card on `/guides`.
 
-## Add a guide
+## Publish a guide
 
-1. Write the guide in the guide editor on the site and choose **Download guide file**.
-2. Name the file with lower-case letters, numbers and dashes, ending in `.guide.json`, for example `lightning-spear-amazon.guide.json`. The name becomes the web address, so it should not change later.
-3. Put the file in this folder and open a pull request.
+1. Write the guide in the guide editor on the site. Under **Publish on this site**, choose its address and download the file.
+2. Choose **Open GitHub to publish**, sign in to GitHub, and drop the file on the page.
+3. Choose **Propose changes**, then **Create pull request**.
 
-To update a guide, open its file in the editor (**Open or start over**), change it, download it again and replace the file here under the same name.
+A check then runs on the pull request and says what it found in a comment. The guide is on the site once the pull request is accepted.
 
-## What is checked
+To save a guide on GitHub without publishing it yet, choose **Create draft pull request** instead, and **Ready for review** when it is finished.
 
-`npm test` reads every file here. A guide is refused when it is not a guide file from the editor, has no title, has no stage, or has a stage whose passives cannot be read. Links must start with `http://` or `https://`.
+## Who can change a guide
+
+The GitHub account that first adds a guide file is its creator. Only that account can change the file or remove it, and the check refuses anyone else. A file's name is the guide's web address, so it cannot be renamed.
+
+To update your guide, open its page on the site, choose **Edit this guide**, make your changes, and publish it again the same way under the same name. To take it down, delete the file with a pull request.
+
+## What the check looks at
+
+For a pull request from someone who does not look after the site:
+
+- it may only add, change or remove guide files in this folder, at most five at a time;
+- each file name uses lower-case letters, numbers and dashes and ends in `.guide.json`, such as `lightning-spear-amazon.guide.json`;
+- a file that is already on the site belongs to the account that first added it;
+- each file is a guide from the editor, with a title and at least one stage whose passives can be read.
+
+The check is `scripts/guide-pr.mjs`, run by `.github/workflows/guides.yml`. It reads the pull request's files as text and never runs anything from them.
+
+## For the site's maintainer
+
+- **Accepting guides.** By default you accept each pull request yourself, which is also your chance to read the guide. Use **Squash and merge**. To publish guides that pass the check without waiting for you, set the repository variable `GUIDES_AUTO_MERGE` to `true` (Settings, Secrets and variables, Actions, Variables).
+- **First pull requests from new people.** GitHub may hold the check until you approve it, depending on the setting under Settings, Actions, General, "Approval for running fork pull request workflows".
+- **Taking a guide down.** Delete its file. People with write access to the repository may change any guide.

@@ -33,6 +33,8 @@ export default function GuideEditor({ patch }: { patch: string }) {
   const { data, error: loadError } = useJson<TreeData>('/data/tree.json'), tree = useMemo(() => data && new Tree(data), [data]);
   const [raw, setRaw, ready] = useStored<Guide>('guide-draft', emptyGuide(patch));
   const g = useMemo(() => cleanGuide(raw) ?? emptyGuide(patch), [raw]);
+  /** The listed guide being updated, by its file name without the ending. Empty for a new guide. */
+  const [listed, setListed] = useStored<string>('guide-listed', ''), [typed, setTyped] = useState<string | null>(null);
   const planner = useSaved<SavedBuild>('build'), me = useSaved<SavedCharacter>('character');
   const [code, setCode] = useState(''), [name, setName] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   /** The stage being brought up to date from a new code. */
@@ -73,7 +75,7 @@ export default function GuideEditor({ patch }: { patch: string }) {
     try {
       const next = readGuideFile(await file.text());
       if (used && !confirm('Opening this file replaces the guide you are writing. Download yours first if you want to keep it. Open the file?')) return;
-      setRaw(next); setFileError(''); setShared(null);
+      setRaw(next); setListed(''); setTyped(null); setFileError(''); setShared(null);
     } catch (x) { setFileError((x as Error).message); }
   };
   const address = async () => `${location.origin}${url('/guide')}#g=${await packGuide(g)}`;
@@ -81,12 +83,14 @@ export default function GuideEditor({ patch }: { patch: string }) {
     const link = await address(), ok = await copy(link), long = link.length > LONG;
     setShared({ said: `${ok ? 'Link copied.' : 'Copy this link:'} It holds the whole guide, so it is ${link.length.toLocaleString('en')} characters long${long ? ', which is too long for a video description and some chat apps. Use the guide file for those, as described below.' : '.'}`, text: ok ? undefined : link });
   };
-  const download = () => {
+  const download = (name = fileName(g), said = 'Keep it: it is also your backup of the guide.') => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([guideFile(g)], { type: 'application/json' })); a.download = fileName(g); a.click();
+    a.href = URL.createObjectURL(new Blob([guideFile(g)], { type: 'application/json' })); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    setShared({ said: `Saved as ${fileName(g)}. Keep it: it is also your backup of the guide.` });
+    setShared({ said: `Saved as ${name}. ${said}` });
   };
+  /** The file name is the guide's address on the site, so it is chosen once and kept. */
+  const page = listed || (typed ?? fileName(g).replace(/\.guide\.json$/, '')), pageOk = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page);
   const hostedLink = safeLink(hosted) && `${typeof location === 'undefined' ? '' : location.origin}${url('/guide')}?src=${encodeURIComponent(safeLink(hosted))}`;
   const copyText = async () => {
     const link = hostedLink || (await address()), words = describe(g, g.stages.length ? title(g.stages.at(-1)!) : '', link.length > LONG ? '' : link);
@@ -182,10 +186,26 @@ export default function GuideEditor({ patch }: { patch: string }) {
       {must.length > 0 ? <ul class="gd-todo">{must.map((m) => <li key={m} class="must">{m}</li>)}</ul>
         : <p>{nice.length ? 'The guide can be shared now. Readers will also look for:' : 'Everything a reader looks for is here.'}</p>}
       {nice.length > 0 && <ul class="gd-todo">{nice.slice(0, must.length ? 3 : 6).map((m) => <li key={m}>{m}</li>)}</ul>}
+      <section class="stack gd-publish" aria-labelledby="gd-publish">
+        <h3 id="gd-publish">{listed ? 'Update your guide on this site' : 'Publish on this site'}</h3>
+        {listed ? <p class="small">You are changing <strong>/guides/{listed}</strong>. Only the GitHub account that first published it can update it. <button type="button" class="plain" onClick={() => { setListed(''); setTyped(null); }}>Publish as a new guide instead</button></p>
+          : <label class="field">Address of the guide<span class="gd-address"><span>/guides/</span><input spellcheck={false} maxLength={60} value={page} onInput={(e) => setTyped(e.currentTarget.value)} /></span>
+            {!pageOk && <span class="error" role="alert">Use lower-case letters, numbers and dashes.</span>}</label>}
+        <ol class="gd-how small">
+          <li>Download the file below.</li>
+          <li>Open GitHub, sign in, and drop the file on the page.</li>
+          <li>Choose <strong>Propose changes</strong>, then <strong>Create pull request</strong>.</li>
+        </ol>
+        <div class="gd-actions">
+          <button type="button" class="main" disabled={must.length > 0 || !pageOk} onClick={() => download(`${page}.guide.json`, 'Now drop it on the GitHub page.')}>Download {pageOk ? `${page}.guide.json` : 'the file'}</button>
+          <a class="button" href={`${REPO}/upload/main/src/data/guides`} target="_blank" rel="noopener">Open GitHub to publish</a>
+        </div>
+        <p class="small muted">The GitHub account that first publishes a guide is its creator, and only that account can change it or take it down. To save it on GitHub without publishing yet, choose <strong>Create draft pull request</strong>. <a href={`${REPO}/tree/main/src/data/guides#readme`} target="_blank" rel="noopener">How this works</a></p>
+      </section>
       <div class="gd-actions">
-        <a class="button main" href={`${url('/guide')}#draft`}>Preview the guide</a>
+        <a class="button" href={`${url('/guide')}#draft`}>Preview the guide</a>
         <button type="button" disabled={must.length > 0} onClick={copyLink}>Copy link to the guide</button>
-        <button type="button" disabled={must.length > 0} onClick={download}>Download guide file</button>
+        <button type="button" disabled={must.length > 0} onClick={() => download()}>Download guide file</button>
         <button type="button" disabled={must.length > 0} onClick={copyText}>Copy a description for your video</button>
       </div>
       <div role="status" class="stack" style="gap:.5rem">{shared && <><p class="small">{shared.said}</p>{shared.text && <p class="output small" style="white-space:pre-wrap">{shared.text}</p>}</>}</div>
@@ -194,14 +214,10 @@ export default function GuideEditor({ patch }: { patch: string }) {
         <label class="field">Address of your guide file<input type="url" placeholder="https://" value={hosted} onInput={(e) => setHosted(e.currentTarget.value)} /></label>
         {hostedLink && <><p class="output small">{hostedLink}</p><div class="row"><button type="button" onClick={async () => setShared({ said: (await copy(hostedLink)) ? 'Short link copied. Open it once to check that the guide loads.' : 'Select the link above and copy it.' })}>Copy short link</button></div></>}
       </div></details>
-      <details><summary class="gd-more">Get it listed on this site</summary><div class="stack" style="gap:.6rem">
-        <p class="small muted">Listed guides appear under <a href={url('/guides')}>Build guides</a>, get a short address of their own, and show their title when the link is shared. Download the guide file, then add it to the site's guides folder with a pull request.</p>
-        <div class="row"><a class="button" href={`${REPO}/tree/main/src/data/guides`} target="_blank" rel="noopener">How to add the file</a></div>
-      </div></details>
       <details><summary class="gd-more">Open or start over</summary><div class="stack" style="gap:.6rem">
         <label class="field">Open a guide file to keep working on it<input type="file" accept=".json,application/json" onChange={openFile} /></label>
         {fileError && <p class="ch-error" role="alert">{fileError}</p>}
-        <div class="row"><button type="button" disabled={!used} onClick={() => { if (confirm('Clear the whole guide and start again? This cannot be undone.')) { setRaw(emptyGuide(patch)); setShared(null); setFresh(null); } }}>Start a new guide</button></div>
+        <div class="row"><button type="button" disabled={!used} onClick={() => { if (confirm('Clear the whole guide and start again? This cannot be undone.')) { setRaw(emptyGuide(patch)); setListed(''); setTyped(null); setShared(null); setFresh(null); } }}>Start a new guide</button></div>
       </div></details>
       <p class="small muted">Saved in this browser as you write. Nothing is uploaded: the link and the file carry the guide.</p>
     </aside>

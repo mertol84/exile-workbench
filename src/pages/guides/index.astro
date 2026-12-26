@@ -28,9 +28,9 @@ const guides = listGuides().map(({ slug, guide }) => {
       </li>)}
     </ul> : <p class="notice">No guides are listed yet. Yours could be the first.</p>}
     <section class="gd-submit">
-      <div><h2>Get your guide listed</h2>
-        <p class="muted">Write it in the guide editor and download the guide file. Then add the file to the guides folder of this site's repository with a pull request. Once it is accepted, the guide gets a short address of its own, and its title shows when the link is shared.</p></div>
-      <div class="row"><a class="button main" href={url('/guide-editor')}>Write a guide</a><a class="button" href={`${REPO}/tree/main/src/data/guides`}>How to add the file</a></div>
+      <div><h2>Publish your own guide</h2>
+        <p class="muted">Write it in the guide editor, then publish it with your GitHub account. The guide gets a short address of its own, its title shows when the link is shared, and only the account that published it can change it later.</p></div>
+      <div class="row"><a class="button main" href={url('/guide-editor')}>Write a guide</a><a class="button" href={`${REPO}/tree/main/src/data/guides#readme`}>How it works</a></div>
     </section>
   </div>
 </Layout>
