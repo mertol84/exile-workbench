@@ -8,6 +8,8 @@ const COLOR = { shadow: '#0b0a08', line: '#574b36', node: '#6f654f', notable: '#
 const STATES = ['Unallocated', 'CanAllocate', 'Allocated'], SMALL = ['PSSkillFrame', 'PSSkillFrameHighlighted', 'PSSkillFrameActive'];
 /** A small passive is 102 tree units wide. Narrower than this many screen dots, pictures turn to mush, so plain dots are drawn. */
 const SHARP = 7;
+/** Half the width of a jewel's picture in its socket, in tree units. */
+const JEWEL = 50;
 export interface Marks { path?: Set<number>; found?: Set<number>; hover?: number | null }
 interface Sprite { id: number; n: TreeNode; icon?: Box; grow: number; frames?: (Box | undefined)[] }
 
@@ -50,6 +52,8 @@ export class TreeView {
   private key = '';
   private redraw = () => this.draw();
   build!: Build; marks: Marks = {};
+  /** Pictures of the jewels in the build's sockets, by passive. Drawn inside the socket's frame once the socket is taken. */
+  private jewels = new Map<number, string>(); private gems = new Map<string, HTMLImageElement>();
   constructor(private canvas: HTMLCanvasElement, private tree: Tree) {}
 
   set(build: Build, marks: Marks = {}) {
@@ -59,6 +63,13 @@ export class TreeView {
     for (const id of [...build.nodes, ...this.tree.roots(build)]) for (const to of this.tree.links.get(id) ?? [])
       if (!build.nodes.has(to) && this.tree.usable(to, build)) this.open.add(to);
     this.draw();
+  }
+  setJewels(art: Map<number, string>) { this.jewels = art; this.draw(); }
+  /** A jewel's picture, or nothing until it has loaded. One that fails to load is never drawn. */
+  private gem(src: string) {
+    let img = this.gems.get(src);
+    if (!img) { img = new Image(); img.onload = this.redraw; img.src = src; this.gems.set(src, img); }
+    return img.complete && img.naturalWidth ? img : undefined;
   }
   private rebuild() {
     const { nodes, edges, art, overrides, classes } = this.tree.data, b = this.build;
@@ -160,6 +171,9 @@ export class TreeView {
         const attr = s.n.k === 'attr' ? this.build.attrs.get(s.id) : undefined, icon = attr ? art!.icons[art!.attributes[attr]] : s.icon;
         if (icon) put(on || ahead ? lit : dim, icon, s.n.x, s.n.y, s.grow);
         if (frame) put(frames, frame, s.n.x, s.n.y);
+        // The socket's frame is filled in the middle, so the jewel goes on top of it.
+        const jewel = on && s.n.k === 'jewel' && this.jewels.has(s.id) ? this.gem(this.jewels.get(s.id)!) : undefined;
+        if (jewel) g.drawImage(jewel, s.n.x - JEWEL, s.n.y - JEWEL, JEWEL * 2, JEWEL * 2);
       }
     } else {
       for (const [key, p] of this.groups) { g.fillStyle = COLOR[key as keyof typeof COLOR] ?? COLOR.node; g.fill(p); }

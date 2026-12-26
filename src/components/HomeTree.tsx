@@ -5,6 +5,7 @@ import { Tree, type Build, type TreeData } from '../lib/tree';
 import { decodeBuild, encodeBuild } from '../lib/share';
 import { url } from '../lib/url';
 import { TreeView } from '../lib/treeView';
+import { useJewels } from '../lib/jewels';
 import type { SavedBuild, SavedCharacter } from '../lib/character';
 import { freshResists, type ResistState } from '../lib/resist';
 import { ResistBars } from './Shared';
@@ -24,6 +25,7 @@ export default function HomeTree({ starts }: { starts: Start[] }) {
   const me = useSaved<SavedCharacter>('character'), build = useSaved<SavedBuild>('build'), resists = useSaved<ResistState>('resistances');
   const canvas = useRef<HTMLCanvasElement>(null), text = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), view = useRef<TreeView | undefined>(undefined);
   const [cls, setCls] = useState<number | null>(null), [fresh, setFresh] = useState(false);
+  const jewels = useJewels();
   const loaded = me !== undefined && build !== undefined, mine = !!me && !fresh;
   /** Shows a box of the tree in the part of the canvas the text does not cover. */
   const frame = (xs: number[], ys: number[]) => {
@@ -68,6 +70,8 @@ export default function HomeTree({ starts }: { starts: Start[] }) {
     }
     return () => { watch.disconnect(); clearTimeout(next); };
   }, [tree, loaded, mine, me, build, cls]);
+  // The character's jewels sit in their sockets on its own tree. This runs after the tree is made, above.
+  useEffect(() => { view.current?.setJewels(new Map(mine && build?.b ? [...jewels].flatMap(([id, j]) => (j.art ? [[id, j.art] as [number, string]] : [])) : [])); });
   const picked = game.classes.find((c) => c.index === cls);
   /** Opens the planner on the class. Like the planner itself, takes the first ascendancy when none is named. */
   const link = (asc?: string) => {

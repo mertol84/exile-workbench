@@ -180,6 +180,7 @@ Ruby
   assert.deepEqual([readCharacter(held, tree).skills.slice(1), readCharacter(held, tree, new Set(['Ice Nova'])).skills.slice(1)], [plain, plain]);
   assert.deepEqual([c.gear.map((g) => g.slot), c.gear[0].name, c.gear[0].lines], [['Ring 1', 'Charm 1'], 'Doom & Loop', ['+25% to Fire Resistance', '+10% to all Elemental Resistances', 'Corrupted']]);
   assert.deepEqual([c.gear[0].level, c.gear[0].quality, c.gear[0].sockets, c.gear[0].runes, c.gear[0].req, c.gear[0].stated?.es, c.gear[1].quality, c.gear[1].runes], [80, 20, 2, ['Desert Rune'], 65, 120, undefined, undefined]);
+  assert.deepEqual([c.jewels.map((j) => j.node), c.gear[0].node], [[socket], undefined]);
   const rows = resistRows(c) as Record<string, object>;
   assert.deepEqual([rows['Ring 1'], rows.Other, rows.Jewels], [{ fire: 35, cold: 10, lightning: 10, chaos: 0 }, { fire: 0, cold: 7, lightning: 0, chaos: 0 }, { fire: 0, cold: 0, lightning: 0, chaos: 5 }]);
   const stats = ['Fire', 'Cold', 'Lightning', 'Chaos'].map((r) => `<PlayerStat stat="${r}Resist" value="75"/><PlayerStat stat="${r}ResistOverCap" value="5"/>`).join('');

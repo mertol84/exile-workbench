@@ -7,6 +7,8 @@ export interface Gear { slot: string; name: string; base: string; rarity: string
   /** Missing on characters connected before these were kept. */
   level?: number; kinds?: ('' | 'implicit' | 'rune')[];
   /** What the item card shows above the modifiers. `stated` holds defences when the code spells them out. */
+  /** For a jewel, the passive tree socket it sits in. Missing on characters connected before this was kept. */
+  node?: number;
   quality?: number; sockets?: number; runes?: string[]; req?: number; stated?: { ar?: number; ev?: number; es?: number } }
 export interface Character {
   cls: string; asc: string; level: number; life: number | null; build: Build; skipped: number;
@@ -126,7 +128,7 @@ export function readCharacter(xml: string, tree: Tree, meta?: ReadonlySet<string
   const bag = one(root, 'Items'), items = new Map(all(bag, 'Item').map((i) => [i.at.id, i])), itemSets = all(bag, 'ItemSet');
   const worn = itemSets.find((s) => s.at.id === bag?.at.activeItemSet) ?? itemSets[0];
   const gear = all(worn, 'Slot').flatMap((s) => { const i = items.get(s.at.itemId); return i && !/Swap|Socket/.test(s.at.name) ? [gearOf(s.at.name, i)] : []; });
-  const jewels = all(one(spec, 'Sockets'), 'Socket').flatMap((s) => { const i = items.get(s.at.itemId); return i && build.nodes.has(Number(s.at.nodeId)) ? [gearOf('Jewel', i)] : []; });
+  const jewels = all(one(spec, 'Sockets'), 'Socket').flatMap((s) => { const i = items.get(s.at.itemId); return i && build.nodes.has(Number(s.at.nodeId)) ? [{ ...gearOf('Jewel', i), node: Number(s.at.nodeId) }] : []; });
   const stat = (name: string) => Number(all(info, 'PlayerStat').find((s) => s.at.stat === name)?.at.value ?? NaN), life = stat('Life');
   const each = (f: (name: string) => number) => Object.fromEntries(RESISTS.map((r) => [r, f(r[0].toUpperCase() + r.slice(1) + 'Resist')])) as Record<Resist, number>;
   const sum = each((n) => stat(n) + (stat(n + 'OverCap') || 0)), max = each((n) => (stat(n + 'OverCap') > 0 ? stat(n) : Math.max(75, stat(n))));
