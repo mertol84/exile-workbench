@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import game from '../data/game.json';
 import { url } from '../lib/url';
 import { filesFor, groupFor, parseItem, type Item } from '../lib/item';
 import { checkItem, type Found } from '../lib/check';
 import type { ItemClass } from '../lib/mods';
+import { useStored } from '../lib/store';
 import ItemNext from './ItemNext';
 import ItemResult from './ItemResult';
 
@@ -27,7 +28,9 @@ Item Level: 79
 
 /** `brief` is the home page version, which opens on the example. */
 export default function ItemCheck({ brief = false }: { brief?: boolean }) {
-  const [text, setText] = useState(brief ? SAMPLE : ''), [found, setFound] = useState<Found>(null);
+  // Which of the two never changes for a component on the page, so the order of hooks is safe.
+  const [text, setText] = brief ? useState(SAMPLE) : useStored('item-check', ''), [found, setFound] = useState<Found>(null);
+  const [open, setOpen] = useState(false), [puts, setPuts] = useState(0), box = useRef<HTMLTextAreaElement>(null), entering = useRef(false);
   const { item, error } = useMemo((): { item?: Item; error?: string } => { if (!text.trim()) return {}; try { return { item: parseItem(text) }; } catch (e) { return { error: (e as Error).message }; } }, [text]);
   useEffect(() => {
     let live = true;
@@ -44,11 +47,23 @@ export default function ItemCheck({ brief = false }: { brief?: boolean }) {
     return () => { live = false; };
   }, [item]);
   const known = found && typeof found === 'object' ? found : null, checked = item ? checkItem(item, known) : [];
+  // Typing never resizes a box that still holds an item. Pasting does, as the text has then done its job.
+  const settled = !!item && !open, small = settled && !brief;
+  // Forget a height dragged by hand, and show the item's name rather than its last lines.
+  useLayoutEffect(() => { box.current!.style.height = ''; if (small) box.current!.scrollTop = 0; }, [small, puts]);
+  const put = (t: string) => { setText(t); setOpen(false); setPuts((n) => n + 1); };
+  const input = (e: InputEvent & { currentTarget: HTMLTextAreaElement }) => {
+    const t = e.currentTarget.value;
+    if (/paste|drop/i.test(e.inputType) || (e.data?.length ?? 0) > 20) put(t); else { setText(t); if (!settled) setOpen(true); }
+  };
   return (
-    <div class={brief ? 'split flip brief-item' : 'split flip'}>
-      <div class="stack">
-        <label class="field">Item text<textarea rows={16} value={text} onInput={(e) => setText(e.currentTarget.value)} /></label>
-        <div class="row"><button onClick={() => setText(SAMPLE)}>Try an example</button><button disabled={!text} onClick={() => setText('')}>Clear</button></div>
+    <div class={`split flip${brief ? ' brief-item' : ''}${small ? ' item-read' : ''}`}>
+      <div class="stack item-in">
+        <label class="field">Item text<textarea ref={box} rows={small ? 3 : 16} value={text} onInput={input}
+          onPaste={(e) => { if (/^\s*rarity:/im.test(e.clipboardData?.getData('text') ?? '')) e.currentTarget.select(); /* a whole item replaces the old one */ }}
+          onFocus={(e) => settled && e.currentTarget.select()} onMouseDown={(e) => { entering.current = document.activeElement !== e.currentTarget; }}
+          onClick={(e) => { const t = e.currentTarget; if (settled && entering.current && t.selectionStart === t.selectionEnd) t.select(); /* the click undid the selection */ }} /></label>
+        <div class="row">{item && !brief ? <button key="edit" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit text'}</button> : <button key="example" onClick={() => put(SAMPLE)}>Try an example</button>}<button disabled={!text} onClick={() => put('')}>Clear</button></div>
         {error && <p class="error" role="alert">{error}</p>}
       </div>
       <div class="stack" style="gap:1.75rem">
