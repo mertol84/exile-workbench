@@ -112,6 +112,8 @@ footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; bord
 .hits button { width: 100%; display: grid; gap: .1rem; padding: .55rem .7rem; text-align: left; background: none; }
 .hits button[aria-pressed=true] { background: var(--slate); color: var(--bone); }
 .brief-item textarea { height: 24rem; font-size: .875rem; }
+/* Item check: input */
+/* Item check: input end */
 .acts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem 2rem; }
 .acts ul { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .3rem; }
 .closing { justify-items: center; text-align: center; padding-block: 5.5rem; }
@@ -230,9 +232,13 @@ progress { width: 100%; height: .5rem; accent-color: var(--verdigris); }
 .chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .chart text { fill: var(--lichen); font-size: 13px; font-variant-numeric: tabular-nums; }
 
+/* Item check: next steps */
+/* Item check: next steps end */
 .split.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .tight th, .tight td { padding: .3rem .4rem; }
 .modline { padding: .6rem 0; border-bottom: 1px solid var(--ledge); }
+/* Item check: verdict */
+/* Item check: verdict end */
 .steps { margin: 0; padding-left: 1.2rem; display: grid; gap: .5rem; }
 .gemlist { max-height: 34rem; overflow: auto; display: grid; gap: .25rem; padding: 3px; }
 .gemlist button { width: 100%; display: flex; justify-content: space-between; gap: 1rem; text-align: left; background: var(--slate); }
