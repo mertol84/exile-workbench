@@ -42,6 +42,7 @@ export default function HomeTree({ starts }: { starts: Start[] }) {
     const v = (view.current ??= new TreeView(canvas.current, tree)), own = mine && build?.b ? decodeBuild(build.b, data) : null;
     const shown = mine ? game.classes.find((c) => c.name === me.cls)?.index : cls;
     const b: Build = own ? tree.prune(own) : { cls: shown ?? NO_CLASS, asc: null, nodes: new Set(), attrs: new Map() };
+    v.picture = mine; // the words sit in the middle when choosing a class
     v.set(b);
     const at = [...b.nodes].map((id) => tree.node(id)).filter((n) => !n.a);
     const place = () => {

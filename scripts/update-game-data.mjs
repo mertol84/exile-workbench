@@ -3,7 +3,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 
 const ROOT = new URL('../', import.meta.url), OUT = new URL('public/data/', ROOT);
-const TREE = 'https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/main/data.json';
+const EXPORT = 'https://raw.githubusercontent.com/grindinggear/poe2-skilltree-export/main/', TREE = EXPORT + 'data.json';
 const REPOE = 'https://repoe-fork.github.io/poe2/';
 const headers = { 'User-Agent': 'exile-workbench/0.1' };
 async function get(url, type = 'json') {
@@ -28,6 +28,37 @@ const classes = tree.classes.map((c, i) => ({
   ascendancies: c.ascendancies.filter((a) => a.name).map((a) => ({ id: a.id, name: a.name, overrides: a.overridePairs ?? {} })),
 })).filter((c) => c.ascendancies.length);
 const live = new Set(classes.flatMap((c) => c.ascendancies.map((a) => a.id)));
+
+// The game's own tree pictures, kept beside the data so the two always match. Each sheet comes with a list of where its pictures sit.
+const SHEETS = ['skills', 'skills-disabled', 'frame', 'group-background', 'mastery-effect-active', 'mastery-effect-disabled',
+  ...classes.map((c) => 'background-' + c.name.toLowerCase())];
+await mkdir(new URL('tree/', OUT), { recursive: true });
+const sheets = Object.fromEntries(await Promise.all(SHEETS.map(async (name) => {
+  const [list, picture] = await Promise.all([get(`${EXPORT}assets/${name}.json`), get(`${EXPORT}assets/${name}.webp`, 'arrayBuffer')]);
+  await writeFile(new URL(`tree/${name}.webp`, OUT), Buffer.from(picture));
+  return [name, list.frames];
+})));
+const box = (sheet, key) => { const f = sheets[sheet][key]?.frame; return f && [f.x, f.y, f.w, f.h]; };
+/** Where each passive's icon sits on the icon sheet. The dimmed sheet is laid out the same way. */
+const passiveIcons = [], iconAt = new Map();
+const icon = (kind, path) => {
+  const key = `${kind === 'keystone' || kind === 'notable' ? kind : 'normal'}Active:${path}`;
+  if (!iconAt.has(key)) { const at = box('skills', key); iconAt.set(key, at ? passiveIcons.push(at) - 1 : undefined); }
+  return iconAt.get(key);
+};
+const patterns = [], patternAt = new Map();
+const pattern = (path) => {
+  if (!patternAt.has(path)) { const at = box('mastery-effect-active', 'masteryEffectActive:' + path); patternAt.set(path, at ? patterns.push(at) - 1 : undefined); }
+  return patternAt.get(path);
+};
+// The export lays ascendancies out in a ring far outside the tree. The game shows the chosen one inside the circle in the middle,
+// with its start at the offset given for it, so each is moved there.
+const shift = {};
+for (const c of tree.classes) for (const a of c.ascendancies) {
+  const start = Object.values(tree.nodes).find((n) => n.isAscendancyStart && n.ascendancyId === a.id);
+  if (start) shift[a.id] = [-a.offsetX - start.x, -a.offsetY - start.y];
+}
+const moved = (n, x, y) => { const by = shift[n.ascendancyId] ?? [0, 0]; return [round(x + by[0]), round(y + by[1])]; };
 const nodes = {}, edges = [], seen = new Set();
 for (const [id, n] of Object.entries(tree.nodes)) {
   if (id === 'root' || (n.ascendancyId && !live.has(n.ascendancyId))) continue;
@@ -35,8 +66,9 @@ for (const [id, n] of Object.entries(tree.nodes)) {
     : n.isNotable ? 'notable' : n.isJewelSocket ? 'jewel' : n.isGenericAttribute ? 'attr' : 'small';
   const s = lines(n.stats);
   if (n.grantedSkill?.typeLine) s.push(`Grants skill: ${n.grantedSkill.typeLine}`);
+  const [x, y] = moved(n, n.x, n.y), i = k === 'mastery' ? pattern(n.activeEffectImage) : icon(k, n.icon);
   nodes[id] = {
-    x: round(n.x), y: round(n.y), n: clean(n.name), k, ...(s.length && { s }),
+    x, y, n: clean(n.name), k, ...(s.length && { s }), ...(i !== undefined && { i }), ...(n.isBlighted && { b: 1 }),
     ...(n.ascendancyId && { a: n.ascendancyId }), ...(n.classStartIndex && { c: n.classStartIndex }),
     ...(n.unlockConstraint && { u: { a: n.unlockConstraint.ascendancy, n: (n.unlockConstraint.nodes ?? []).map(Number) } }),
     ...(n.isMultipleChoiceOption && { o: Number(n.multipleChoiceParent) }), ...(n.isFree && { f: 1 }),
@@ -51,11 +83,23 @@ for (const id of Object.keys(nodes)) {
     seen.add(key);
     const arc = n.connections?.find((c) => c.to === to) ?? m.connections?.find((c) => c.to === id);
     const g = tree.groups[n.group];
-    edges.push(arc?.orbitX !== undefined ? [+id, +to, round(arc.orbitX), round(arc.orbitY)]
-      : n.group === m.group && n.orbit === m.orbit && n.orbit ? [+id, +to, round(g.x), round(g.y)] : [+id, +to]);
+    edges.push(arc?.orbitX !== undefined ? [+id, +to, ...moved(n, arc.orbitX, arc.orbitY)]
+      : n.group === m.group && n.orbit === m.orbit && n.orbit ? [+id, +to, ...moved(n, g.x, g.y)] : [+id, +to]);
   }
 }
-const overrides = Object.fromEntries(Object.entries(tree.skillOverrides).map(([id, o]) => [id, { n: clean(o.name), s: lines(o.stats) }]));
+// A replacement has no kind of its own, so its icon is looked up at each size.
+const overrides = Object.fromEntries(Object.entries(tree.skillOverrides).map(([id, o]) => {
+  const i = ['small', 'notable', 'keystone'].map((k) => icon(k, o.icon)).find((x) => x !== undefined);
+  return [id, { n: clean(o.name), s: lines(o.stats), ...(i !== undefined && { i }) }];
+}));
+const named = (sheet) => Object.fromEntries(Object.keys(sheets[sheet]).map((key) => [key.split(':')[1], box(sheet, key)]));
+const treeArt = {
+  icons: passiveIcons, patterns, frames: named('frame'), centre: named('group-background'),
+  // The picture for the class alone, then one for each of its ascendancies in the game's order, including those not out yet.
+  classes: Object.fromEntries(classes.map((c) => { const sheet = 'background-' + c.name.toLowerCase(), all = tree.classes[c.index].ascendancies;
+    return [c.index, { sheet, base: box(sheet, `class${c.name}:Class0`), ascendancies: Object.fromEntries(c.ascendancies.map((a) => [a.id, box(sheet, `class${c.name}:Class${all.findIndex((x) => x.id === a.id) + 1}`)])) }]; })),
+  attributes: Object.fromEntries(['Strength', 'Dexterity', 'Intelligence'].map((a) => [a, icon('small', `Art/2DArt/SkillIcons/passives/plus${a.toLowerCase()}.png`)])),
+};
 
 const CLASSES = ['Amulets', 'Rings', 'Belts', 'Helmets', 'Body Armours', 'Gloves', 'Boots', 'Bucklers', 'Targes', 'Crest Shields',
   'Tower Shields', 'Foci', 'Quivers', 'Bows', 'Crossbows', 'Quarterstaves', 'Spears', 'One Hand Maces', 'Two Hand Maces', 'One Hand Swords',
@@ -101,7 +145,7 @@ for (const b of Object.values(bases)) {
 for (const kinds of Object.values(gear)) for (const list of Object.values(kinds)) list.sort();
 const uniqueGems = [...new Map(gemList.map((g) => [g.t + g.n, g])).values()].sort((a, b) => a.n.localeCompare(b.n));
 await Promise.all([
-  save('tree.json', { classes, nodes, edges, overrides }), save('gems.json', uniqueGems), save('names.json', names), save('gear.json', gear),
+  save('tree.json', { classes, nodes, edges, overrides, art: treeArt }), save('gems.json', uniqueGems), save('names.json', names), save('gear.json', gear),
   writeFile(new URL('src/data/game.json', ROOT), JSON.stringify({ version, itemClasses, classes: classes.map((c) => ({ name: c.name, index: c.index, ascendancies: c.ascendancies.map((a) => a.name) })) }, null, 1) + '\n'),
 ]);
 // Reference data for the lookup tools.

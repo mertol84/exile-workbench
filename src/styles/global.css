@@ -176,7 +176,8 @@ button.slot[aria-pressed=true] { background: var(--ledge); color: var(--bone); b
 
 /* The tree on the left. On the right, the build's name and points stay put while its details scroll. */
 .planner { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; grid-template-rows: auto minmax(0, 1fr); height: calc(100vh - 3.6rem); min-height: 34rem; background: var(--slate); }
-.board { grid-area: 1 / 1 / 3 / 2; position: relative; background: #142021; overflow: hidden; }
+/* Near black, as in the game, so its icons and gold lines read as they do there. */
+.board { grid-area: 1 / 1 / 3 / 2; position: relative; background: radial-gradient(circle at 50% 45%, #171a1d, #090a0c 85%); overflow: hidden; }
 .sheet-head { grid-column: 2; display: grid; gap: 1rem; padding: 1.25rem 1.25rem 1rem; }
 .linked .sheet-head { grid-row: 1 / 3; align-content: start; overflow: auto; }
 .identity { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
@@ -206,10 +207,6 @@ select.title option { font: 400 1rem var(--body); color: var(--bone); background
 .hint { padding: .6rem .8rem; background: var(--slate); border-left: 3px solid var(--rare); }
 .hint .touch { display: none; }
 @media (pointer: coarse) { .hint .mouse { display: none; } .hint .touch { display: inline; } }
-.key { list-style: none; margin: 0; padding: .35rem .6rem; display: flex; flex-wrap: wrap; gap: .1rem 1rem; background: var(--deep); border-radius: 4px; color: var(--lichen); }
-.key li::before { content: ''; display: inline-block; width: .6rem; height: .6rem; margin-right: .4rem; border-radius: 50%; background: var(--dot); }
-.key .on { --dot: var(--rare); } .key .keystone { --dot: var(--blood); } .key .notable { --dot: var(--lichen); } .key .jewel { --dot: var(--magic); } .key .minor { --dot: #6d8a85; }
-.key .keystone::before { border-radius: 0; transform: rotate(45deg) scale(.85); }
 .budget { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 .budget dt { font-size: .875rem; color: var(--lichen); }
 .budget dd { margin: 0; font-variant-numeric: tabular-nums; }

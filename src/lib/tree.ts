@@ -2,9 +2,21 @@ export interface TreeNode {
   x: number; y: number; n: string; s?: string[]; a?: string; c?: number[]; o?: number; f?: 1;
   k: 'start' | 'ascstart' | 'mastery' | 'keystone' | 'notable' | 'jewel' | 'attr' | 'small';
   u?: { a?: string; n: number[] };
+  /** Which icon it shows, or for a mastery which pattern, as a place in the lists in TreeArt. */
+  i?: number;
+  /** A notable with the gilded frame the game gives a few of them. */
+  b?: 1;
+}
+/** Left, top, width and height of one picture on a sheet of them. */
+export type Box = [number, number, number, number];
+/** Where the game's own pictures sit on the sheets in /data/tree. They are drawn at half size, so each covers twice its width in tree units. */
+export interface TreeArt {
+  icons: Box[]; patterns: Box[]; frames: Record<string, Box>; centre: Record<string, Box>;
+  classes: Record<string, { sheet: string; base: Box; ascendancies: Record<string, Box> }>;
+  attributes: Record<Attribute, number>;
 }
 export interface TreeClass { index: number; name: string; overrides: Record<string, number>; ascendancies: { id: string; name: string; overrides: Record<string, number> }[] }
-export interface TreeData { classes: TreeClass[]; nodes: Record<string, TreeNode>; edges: number[][]; overrides: Record<string, { n: string; s: string[] }> }
+export interface TreeData { classes: TreeClass[]; nodes: Record<string, TreeNode>; edges: number[][]; overrides: Record<string, { n: string; s: string[]; i?: number }>; art?: TreeArt }
 export type Attribute = 'Strength' | 'Dexterity' | 'Intelligence';
 export const ATTRIBUTES: Attribute[] = ['Strength', 'Dexterity', 'Intelligence'];
 /** What a class mostly uses, by class name. Classes between two attributes get one of the pair. */
