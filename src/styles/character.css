@@ -1,0 +1,152 @@
+/* Connect character, resistances, support upgrades and gem finder. */
+
+/* Shared by the four pages */
+.ch-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+.ch-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1.25rem; }
+/* Red is too dim to read on the panel colour. */
+.ch-error { padding: .8rem 1rem; background: var(--basalt); border-left: 3px solid var(--blood); color: var(--blood); }
+
+/* Connect character */
+.ch-paste { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+.ch-paste textarea { font-size: .875rem; line-height: 1.4; }
+.ch-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; }
+.ch-steps li { position: relative; counter-increment: step; padding: .2rem 0 1.4rem 3.2rem; }
+.ch-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; width: 2rem; height: 2rem; border: 2px solid var(--verdigris); border-radius: 50%; }
+.ch-steps li:not(:last-child)::after { content: ''; position: absolute; left: calc(1rem - 1px); top: 2rem; bottom: 0; width: 2px; background: var(--ledge); }
+.ch-fills { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.25rem 2rem; }
+.ch-fills li { display: grid; align-content: start; }
+.ch-fills a { justify-self: start; padding: .2rem 0; font-weight: 600; }
+.ch-fills span::first-letter { text-transform: uppercase; }
+
+.ch-sheet { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-areas: 'who resists' 'stats stats'; gap: 1.75rem 3rem; padding: 1.75rem; background: var(--slate); border-radius: 2px 18px 2px 18px; }
+.ch-who { grid-area: who; display: grid; gap: .75rem; align-content: start; justify-items: start; }
+.ch-who h2 { font-size: clamp(2.5rem, 5vw, 3.75rem); line-height: .95; color: var(--rare); overflow-wrap: anywhere; }
+.ch-who h2 span { display: block; margin-bottom: .3rem; font-size: 1.5rem; line-height: 1; color: var(--bone); }
+.ch-who h2:focus { outline: none; }
+.ch-who h2:focus-visible { outline: 2px solid var(--rare); outline-offset: 4px; }
+.ch-who > .muted:first-letter { text-transform: uppercase; }
+.ch-flag { padding: .2rem .7rem; background: var(--rare); color: #10201e; font-weight: 600; border-radius: 2px 8px 2px 8px; }
+.ch-stats { grid-area: stats; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.ch-stats dt { font-size: .875rem; color: var(--lichen); }
+.ch-stats dd { margin: 0; }
+.ch-stats strong { font: 500 2.2rem/1.1 var(--display); }
+.ch-resists { grid-area: resists; display: grid; gap: 1rem; align-content: start; }
+.ch-notes { max-width: 45rem; }
+
+/* The in-game inventory, with the chosen item's modifiers beside it. */
+.gear-board { display: grid; gap: .5rem; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); grid-template-areas: 'w1 helm w2 .' 'w1 body w2 .' 'r1 amu r2 .' 'glov belt boot .'; grid-template-rows: repeat(var(--rows), auto) 1fr; }
+.gear-board > .slot { grid-area: var(--at); }
+.gear-detail { grid-column: 4; grid-row: 1 / span calc(var(--rows) + 1); align-self: start; position: sticky; top: 1rem; margin-left: 1rem; overflow-wrap: anywhere; }
+.skill-rows > li { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .5rem 1.5rem; align-items: baseline; padding: .75rem 0; border-bottom: 1px solid var(--ledge); }
+.skill-rows strong { font: 500 1.4rem/1.1 var(--display); }
+.skill-rows ul { display: flex; flex-wrap: wrap; gap: .4rem; }
+.skill-rows ul li { padding: .2rem .7rem; background: var(--slate); border-radius: 1rem; }
+
+@media (max-width: 56rem) {
+  .ch-page { gap: 2.5rem; }
+  .ch-head a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .ch-paste { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+  .ch-paste textarea { height: 7rem; }
+  .ch-page :is(button, .button) { min-height: 2.75rem; }
+  .ch-page .button { display: inline-flex; align-items: center; }
+  .ch-fills { gap: .75rem; } .ch-fills a { min-height: 2.75rem; display: inline-flex; align-items: end; }
+  .ch-sheet { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'who' 'stats' 'resists'; padding: 1.25rem; margin-inline: -.5rem; }
+  .ch-stats { gap: .9rem; align-items: end; } .ch-stats > :first-child:nth-last-child(3) { align-self: end; padding-bottom: 1.1rem; } .ch-stats strong { font-size: 1.7rem; }
+  /* One item per line, so names stay whole and the modifiers open under the item. */
+  .gear-board { display: flex; flex-direction: column; }
+  .gear-board > .slot { min-height: 3.25rem; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: .75rem; justify-items: start; align-items: baseline; font-size: 1rem; }
+  .gear-board > .slot > span:nth-child(3) { grid-column: 2; }
+  .gear-board > .slot.none { min-height: 0; padding-block: .3rem; display: block; }
+  .gear-detail { position: static; align-self: stretch; margin: -.5rem 0 .5rem; border-top: 0; border-left: 3px solid var(--rarity, var(--ledge)); border-radius: 0 0 2px 12px; padding: 1rem; }
+  .skill-rows > li { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Resistances: the answer first, then every source that adds up to it. */
+.rs-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 21rem); grid-template-areas: 'now hit' 'sources hit' 'sources paste'; grid-template-rows: auto auto 1fr; gap: 2.5rem; align-items: start; }
+.rs-now { grid-area: now; display: grid; gap: 1.5rem; }
+.rs-now h2 { font-size: clamp(2rem, 3.6vw, 2.75rem); color: var(--rare); }
+.rs-totals { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
+.rs-totals dt { color: var(--lichen); }
+.rs-totals dd { margin: 0; }
+.rs-totals strong { display: block; font: 500 3.6rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.rs-totals dd > span { display: block; }
+.rs-totals .bar { margin: .5rem 0; background: var(--deep); }
+.rs-hit { grid-area: hit; }
+.rs-hit .row > label { flex: 1 1 7rem; } .rs-hit .row input { width: 100%; }
+.rs-hit dl { margin: 0; display: grid; }
+.rs-hit dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-bottom: 1px solid var(--ledge); }
+.rs-hit dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rs-verdict { padding: .7rem .9rem; background: var(--basalt); border-left: 3px solid var(--verdigris); }
+.rs-verdict.bad { border-color: var(--blood); color: var(--blood); }
+.rs-sources { grid-area: sources; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.rs-paste { grid-area: paste; }
+.rs-line { display: grid; grid-template-columns: 11rem repeat(4, minmax(0, 1fr)); gap: .75rem; align-items: center; padding: .3rem 0; border-bottom: 1px solid var(--ledge); }
+.rs-line input { width: 100%; }
+.rs-line:not(.rs-top):focus-within { background: var(--slate); box-shadow: -.5rem 0 var(--slate), .5rem 0 var(--slate); }
+.rs-line.rs-gives input:not(:placeholder-shown) { border-color: #6d8a85; }
+/* The running total stays in view while you type. */
+.rs-top { position: sticky; top: 0; z-index: 1; padding: .6rem 0; background: var(--basalt); font-size: .875rem; color: var(--lichen); }
+.rs-top strong { font-size: 1rem; color: var(--bone); font-variant-numeric: tabular-nums; }
+.rs-top > span { padding-left: .7rem; border-left: 3px solid var(--tint); }
+.rs-top > span:first-child { padding: 0; border: 0; }
+.rs-top .res-fire { --tint: var(--fire); } .rs-top .res-cold { --tint: var(--cold); } .rs-top .res-lightning { --tint: var(--lightning); } .rs-top .res-chaos { --tint: var(--chaos); }
+@media (max-width: 75rem) { .rs-top strong { display: block; } }
+.rs-fixed { padding-left: .7rem; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 56rem) {
+  .rs-page { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'now' 'hit' 'sources' 'paste'; grid-template-rows: none; gap: 2.25rem; }
+  .rs-page :is(button, select, input, .button) { min-height: 2.75rem; }
+  .rs-totals { gap: .75rem; font-size: .875rem; } .rs-totals strong { font-size: clamp(1.8rem, 9vw, 2.6rem); }
+  .rs-line { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem .5rem; padding: .6rem 0; }
+  .rs-line > :first-child { grid-column: 1 / -1; }
+  .rs-line input { padding-inline: .5rem; }
+  .rs-top > span { padding-left: .4rem; font-size: .8rem; } .rs-top > span:first-child { display: none; } .rs-top strong { display: block; }
+}
+
+/* Support upgrades: what to replace first, then each skill with its open sockets. */
+.sp-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+.sp-first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.5rem 3rem; align-items: start; padding: 1.75rem; }
+.sp-first h2 { font-size: clamp(2rem, 3.6vw, 2.75rem); color: var(--rare); }
+.sp-swaps { list-style: none; margin: 0; padding: 0; }
+.sp-swaps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: baseline; padding: .6rem 0; border-bottom: 1px solid var(--ledge); }
+.sp-swaps li:first-child { padding-top: 0; } .sp-swaps li:last-child { border-bottom: 0; padding-bottom: 0; }
+.sp-swaps strong { color: var(--rare); font-weight: 600; }
+.sp-skill { display: grid; grid-template-columns: 13rem minmax(0, 1fr) minmax(0, 1.6fr); gap: 1rem 2.5rem; padding: 1.75rem 0; border-top: 1px solid var(--ledge); }
+.sp-skill h3 { font-size: 1.9rem; }
+.sp-skill h4 { margin: 0 0 .5rem; font-size: .875rem; font-weight: 500; color: var(--lichen); }
+.sp-skill li { padding: .2rem 0; }
+.sp-sockets { display: flex; gap: .35rem; margin: .6rem 0 .4rem; }
+.sp-sockets span { box-sizing: border-box; width: 1rem; height: 1rem; border: 2px solid var(--verdigris); border-radius: 50%; }
+.sp-sockets .on { background: var(--verdigris); }
+.sp-more { columns: 2; column-gap: 2rem; } .sp-more li { break-inside: avoid; }
+@media (max-width: 56rem) {
+  .sp-first { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; }
+  .sp-skill { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .sp-page .button { display: inline-flex; align-items: center; min-height: 2.75rem; }
+}
+@media (max-width: 22rem) { .sp-more { columns: 1; } }
+
+/* Gem finder: a narrow list to search, and the chosen gem beside it. */
+.gm-page { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.gm-find { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+.gm-find input { width: 100%; font-size: 1.125rem; padding: .65rem .8rem; }
+.gm-types button { flex: 1 1 auto; padding-inline: .5rem; }
+.gm-list { max-height: 32rem; overflow: auto; padding: 3px; }
+.gm-list button { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .5rem .7rem; text-align: left; background: none; border-radius: 4px; }
+.gm-list button:focus-visible { outline-offset: -2px; }
+.gm-list button[aria-pressed=true] { background: var(--ledge); color: var(--rare); }
+.gm-gem { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.75rem; scroll-margin-top: 1rem; }
+.gm-gem h2 { font-size: clamp(2.3rem, 5vw, 3.5rem); line-height: 1; color: var(--rare); overflow-wrap: anywhere; }
+.gm-gem h2:focus { outline: none; } .gm-gem h2:focus-visible { outline: 2px solid var(--rare); outline-offset: 4px; }
+.gm-links { columns: 15rem; column-gap: 1.5rem; }
+.gm-links li { break-inside: avoid; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding: .15rem 0; }
+.gm-links button { background: none; padding: .3rem .5rem; margin-left: calc(-.5rem - 1px); text-align: left; color: var(--verdigris); }
+.gm-links .gm-rank { margin: 0; min-width: 2.25rem; text-align: center; background: var(--ledge); color: var(--bone); }
+.gm-family { margin-right: .3rem; }
+@media (max-width: 56rem) {
+  .gm-page { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .gm-page button { min-height: 2.75rem; }
+  .gm-list { max-height: 14.5rem; border-block: 1px solid var(--ledge); }
+  .gm-gem { padding: 1.25rem; }
+  .gm-links .gm-rank { min-width: 2.75rem; }
+}
