@@ -33,10 +33,52 @@
 .ch-resists { grid-area: resists; display: grid; gap: 1rem; align-content: start; }
 .ch-notes { max-width: 45rem; }
 
-/* The in-game inventory, with the chosen item's modifiers beside it. */
-.gear-board { display: grid; gap: .5rem; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); grid-template-areas: 'w1 helm w2 .' 'w1 body w2 .' 'r1 amu r2 .' 'glov belt boot .'; grid-template-rows: repeat(var(--rows), auto) 1fr; }
-.gear-board > .slot { grid-area: var(--at); }
-.gear-detail { grid-column: 4; grid-row: 1 / span calc(var(--rows) + 1); align-self: start; position: sticky; top: 1rem; margin-left: 1rem; overflow-wrap: anywhere; }
+/* The in-game inventory: a doll of slots, the card of the item pointed at, and the cards pinned beside it. */
+.doll-view { position: relative; display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.doll { --gap: .45rem; container-type: inline-size; display: grid; gap: 1rem; padding: 1.25rem; background: radial-gradient(120% 80% at 50% 30%, #1d2f30, var(--deep)); border: 1px solid var(--ledge); border-radius: 2px 18px 2px 18px; }
+/* Sixteen units across: weapons and armour are four wide, rings and the amulet two, and every row is two tall. */
+.doll-grid { display: grid; gap: var(--gap); grid-template-columns: 4fr 2fr 4fr 2fr 4fr; grid-auto-rows: calc((100cqi - 4 * var(--gap)) / 8);
+  grid-template-areas: 'w1 . helm amu w2' 'w1 . helm . w2' 'w1 r1 body r2 w2' 'w1 . body . w2' 'glov . body . boot' 'glov . belt . boot'; }
+.doll-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+.doll-row > .doll-slot { width: calc((100cqi - 4 * var(--gap)) / 8); aspect-ratio: 1; }
+.doll-row > .doll-slot[aria-label^=Flask] { aspect-ratio: 2 / 3; }
+.doll-jewels { display: grid; gap: .4rem; justify-items: center; padding-top: .9rem; border-top: 1px solid var(--ledge); }
+.doll-slot { --tone: var(--rarity, var(--lichen)); position: relative; display: grid; place-items: center; min-width: 0; padding: 0; color: var(--tone); background: #101a1b; border: 1px solid color-mix(in srgb, var(--tone) 50%, var(--ledge)); border-radius: 2px 9px 2px 9px;
+  box-shadow: inset 0 0 1.4rem color-mix(in srgb, var(--tone) 14%, transparent); transition: background .12s, box-shadow .12s, border-color .12s; }
+.doll-slot .glyph { width: min(72%, 4.25rem); height: auto; max-height: 86%; }
+.doll-slot.none { color: #4f6866; border-style: dashed; border-color: var(--ledge); box-shadow: none; }
+.doll-slot.none .glyph { opacity: .55; }
+button.doll-slot:is(:hover, :focus-visible, .lit) { background: #17282a; border-color: var(--tone); box-shadow: inset 0 0 1.6rem color-mix(in srgb, var(--tone) 30%, transparent), 0 0 .9rem color-mix(in srgb, var(--tone) 28%, transparent); }
+button.doll-slot[aria-pressed=true] { background: color-mix(in srgb, var(--tone) 13%, #101a1b); color: var(--tone); border-color: var(--tone); }
+/* A pinned slot wears a small diamond in its corner. */
+button.doll-slot[aria-pressed=true]::after { content: ''; position: absolute; top: .3rem; right: .3rem; width: .45rem; height: .45rem; rotate: 45deg; background: var(--tone); }
+
+.card { --tone: var(--rarity, var(--lichen)); width: 20rem; max-width: 100%; text-align: center; overflow-wrap: anywhere; background: #0f191a; border: 1px solid color-mix(in srgb, var(--tone) 55%, var(--ledge)); border-radius: 2px 14px 2px 14px; overflow: hidden; }
+.card-head { position: relative; display: grid; gap: .1rem; padding: .7rem 2.2rem .65rem; background: linear-gradient(color-mix(in srgb, var(--tone) 26%, #0f191a), color-mix(in srgb, var(--tone) 9%, #0f191a)); border-bottom: 1px solid color-mix(in srgb, var(--tone) 55%, var(--ledge)); }
+.card-head h3 { font-size: 1.5rem; color: var(--tone); }
+.card-head p { max-width: none; color: var(--tone); }
+.card-head .card-slot { font-size: .8125rem; color: var(--lichen); }
+.card-body { display: grid; padding: .7rem 1rem .85rem; font-size: .9375rem; line-height: 1.4; }
+.card-body p { max-width: none; }
+.card-part + .card-part::before { content: ''; display: block; width: 72%; height: 1px; margin: .55rem auto; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tone) 70%, var(--ledge)), transparent); }
+.card-class { color: var(--lichen); }
+.card .changed, .card-mod { color: var(--magic); }
+.card-rune { color: var(--verdigris); }
+.card-mark { color: var(--blood); font-weight: 600; }
+.tint-fire { color: var(--fire); } .tint-cold { color: var(--cold); } .tint-lightning { color: var(--lightning); } .tint-chaos { color: var(--chaos); }
+.card-foot { max-width: none; padding: .3rem; font-size: .8125rem; color: var(--lichen); background: var(--deep); border-top: 1px solid var(--ledge); }
+.tip-card { position: absolute; z-index: 15; visibility: hidden; pointer-events: none; box-shadow: 0 .6rem 2rem #000a; animation: tip-in .12s ease-out; }
+@keyframes tip-in { from { opacity: 0; translate: 0 .25rem; } }
+.pinned { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.pinned .ch-head { align-items: center; min-height: 2.5rem; }
+.pinned-list { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.pinned-list .card.lit { box-shadow: 0 0 0 2px var(--tone); }
+.pinned-none { padding: 1.5rem; border: 1px dashed var(--ledge); border-radius: 2px 14px 2px 14px; max-width: none; }
+.unpin { position: absolute; top: .4rem; right: .4rem; padding: .15rem .45rem; font-size: .8125rem; background: none; color: var(--lichen); border-color: transparent; }
+.unpin:hover:enabled { color: var(--bone); border-color: var(--lichen); }
+.no-hover { display: none; }
+@media (hover: none) { .can-hover { display: none; } .no-hover { display: inline; } }
+@media (prefers-reduced-motion: reduce) { .tip-card { animation: none; } }
 .skill-rows > li { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .5rem 1.5rem; align-items: baseline; padding: .75rem 0; border-bottom: 1px solid var(--ledge); }
 .skill-rows strong { font: 500 1.4rem/1.1 var(--display); }
 .skill-rows ul { display: flex; flex-wrap: wrap; gap: .4rem; }
@@ -52,12 +94,11 @@
   .ch-fills { gap: .75rem; } .ch-fills a { min-height: 2.75rem; display: inline-flex; align-items: end; }
   .ch-sheet { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'who' 'stats' 'resists'; padding: 1.25rem; margin-inline: -.5rem; }
   .ch-stats { gap: .9rem; align-items: end; } .ch-stats > :first-child:nth-last-child(3) { align-self: end; padding-bottom: 1.1rem; } .ch-stats strong { font-size: 1.7rem; }
-  /* One item per line, so names stay whole and the modifiers open under the item. */
-  .gear-board { display: flex; flex-direction: column; }
-  .gear-board > .slot { min-height: 3.25rem; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: .75rem; justify-items: start; align-items: baseline; font-size: 1rem; }
-  .gear-board > .slot > span:nth-child(3) { grid-column: 2; }
-  .gear-board > .slot.none { min-height: 0; padding-block: .3rem; display: block; }
-  .gear-detail { position: static; align-self: stretch; margin: -.5rem 0 .5rem; border-top: 0; border-left: 3px solid var(--rarity, var(--ledge)); border-radius: 0 0 2px 12px; padding: 1rem; }
+  /* The doll comes first and the pinned cards follow, each as wide as the screen allows. */
+  .doll-view { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .doll { width: min(100%, 24rem); margin-inline: auto; padding: 1rem; }
+  .pinned-list .card { width: 100%; scroll-margin: 1rem; }
+  .unpin { min-width: 2.75rem; }
   .skill-rows > li { grid-template-columns: minmax(0, 1fr); }
 }
 

@@ -1,26 +1,94 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import '../styles/character.css';
 import type { Gear } from '../lib/pob';
+import type { ComponentChildren } from 'preact';
+import { baseFinder, cardOf, glyphOf, type BaseStats, type Card } from '../lib/card';
+import { useJson } from '../lib/useJson';
+import { ItemGlyph } from './ItemGlyph';
 
-const AREA: Record<string, string> = { 'Weapon 1': 'w1', Helmet: 'helm', 'Weapon 2': 'w2', 'Ring 1': 'r1', 'Body Armour': 'body', 'Ring 2': 'r2', Amulet: 'amu', Gloves: 'glov', Belt: 'belt', Boots: 'boot' };
+/** Where each slot sits on the doll, as in the in-game inventory. */
+const AREA: Record<string, string> = { 'Weapon 1': 'w1', Helmet: 'helm', Amulet: 'amu', 'Weapon 2': 'w2', 'Ring 1': 'r1', 'Body Armour': 'body', 'Ring 2': 'r2', Gloves: 'glov', Belt: 'belt', Boots: 'boot' };
 const LABEL: Record<string, string> = { 'Weapon 1': 'Main hand', 'Weapon 2': 'Off hand' };
-/** Equipped items in the same places as the in-game inventory. Choosing one shows its modifiers beside them, or right under the item on a phone. */
+const labelOf = (slot: string) => LABEL[slot] ?? slot;
+
+/** One item as the game shows it: name, numbers, then runes, implicits and modifiers. */
+export function ItemCard({ g, card, children }: { g: Gear; card: Card; children?: ComponentChildren }) {
+  const parts = [
+    ((card.cls && card.cls !== labelOf(g.slot)) || card.props.length > 0) && <>{card.cls && card.cls !== labelOf(g.slot) && <p class="card-class">{card.cls}</p>}{card.props.map((p) => <p key={p.label}><span class="muted">{p.label}: </span><span class={p.tint ? `tint-${p.tint}` : p.changed ? 'changed' : undefined}>{p.value}</span></p>)}</>,
+    (card.requires || g.level) && <>{card.requires && <p><span class="muted">Requires </span>{card.requires}</p>}{g.level && <p><span class="muted">Item Level: </span>{g.level}</p>}</>,
+    (card.runes.length > 0 || !!g.sockets) && <>{card.runes.map((l, i) => <p key={i} class="card-rune">{l}</p>)}{(g.runes?.length || g.sockets) && <p class="small muted">{g.runes?.length ? g.runes.join(', ') : `${g.sockets} ${g.sockets === 1 ? 'socket' : 'sockets'}`}</p>}</>,
+    card.implicits.length > 0 && card.implicits.map((l, i) => <p key={i} class="card-implicit">{l}</p>),
+    card.mods.length > 0 ? card.mods.map((l, i) => <p key={i} class="card-mod">{l}</p>) : !card.implicits.length && !card.runes.length && <p class="muted">No modifiers.</p>,
+    card.marks.length > 0 && card.marks.map((l) => <p key={l} class="card-mark">{l}</p>),
+  ].filter(Boolean);
+  return <>
+    <div class="card-head"><h3>{g.name}</h3>{g.base && <p>{g.base}</p>}{children}</div>
+    <div class="card-body">{parts.map((part, i) => <div key={i} class="card-part">{part}</div>)}</div>
+  </>;
+}
+
+/**
+ * Equipped items laid out as in the in-game inventory. Pointing at one, or moving to it with the keyboard, shows its
+ * card beside it. Choosing it pins the card, so several can be read side by side.
+ */
 export function Inventory({ gear, jewels }: { gear: Gear[]; jewels: Gear[] }) {
-  const rest = [...gear.filter((g) => !AREA[g.slot]), ...jewels];
-  const [pick, setPick] = useState<Gear | null>(null), shown = pick && (gear.includes(pick) || jewels.includes(pick)) ? pick : gear[0] ?? jewels[0];
-  // On a phone the text of the last item closes above the one just tapped. This keeps the tapped item still.
-  const tapped = useRef<{ el: HTMLElement; top: number } | null>(null);
-  useLayoutEffect(() => { const t = tapped.current; tapped.current = null; if (t) scrollBy({ top: t.el.getBoundingClientRect().top - t.top, behavior: 'instant' }); }, [pick]);
-  const cell = (slot: string, g: Gear | undefined, key: string, place: Record<string, string>) => [
-    g ? <button key={key} type="button" class={`slot rarity-${g.rarity}`} style={place} aria-pressed={shown === g} onClick={(e) => { tapped.current = { el: e.currentTarget, top: e.currentTarget.getBoundingClientRect().top }; setPick(g); }}><span class="small muted">{LABEL[slot] ?? slot}</span><strong>{g.name}</strong>{g.base && <span class="small">{g.base}</span>}</button>
-      : <div key={key} class="slot none" style={place}><span class="small muted">{LABEL[slot] ?? slot}, empty</span></div>,
-    g && shown === g && <div key="detail" class={`panel item gear-detail rarity-${g.rarity}`} role="group" aria-label={`${g.name}, modifiers`}><h3>{g.name}</h3><p class="muted">{[g.base, LABEL[slot] ?? slot].filter(Boolean).join(', ')}</p>
-      {g.lines.length ? <ul class="bare">{g.lines.map((l, n) => <li key={n} class={g.kinds?.[n] ? 'muted' : undefined}>{l}</li>)}</ul> : <p>No modifiers.</p>}
-      {g.kinds?.some(Boolean) && <p class="small muted">Grey lines are implicits, runes or enchantments.</p>}</div>,
-  ];
-  return <div class="gear-board" style={{ '--rows': String(4 + Math.ceil(rest.length / 3)) }}>
-    {Object.entries(AREA).map(([slot, area]) => cell(slot, gear.find((g) => g.slot === slot), slot, { '--at': area }))}
-    {rest.map((g, i) => cell(g.slot, g, `extra ${i}`, { '--at': `${5 + Math.floor(i / 3)} / ${1 + (i % 3)}` }))}
+  const { data: stats } = useJson<BaseStats>('/data/base-stats.json'), find = useMemo(() => stats && baseFinder(stats), [stats]);
+  const all = useMemo(() => [...gear, ...jewels], [gear, jewels]), cards = useMemo(() => new Map(all.map((g) => [g, cardOf(g, find)])), [all, find]);
+  const [kept, setKept] = useState<Gear[]>([]), pins = kept.filter((g) => all.includes(g));
+  const [over, setOver] = useState<{ g: Gear; el: HTMLElement } | null>(null), [lit, setLit] = useState<Gear | null>(null);
+  const tipId = useId(), root = useRef<HTMLDivElement>(null), tip = useRef<HTMLDivElement>(null), fresh = useRef<Gear | null>(null);
+  const hover = over && all.includes(over.g) && !pins.includes(over.g) ? over : null;
+
+  // The card goes to the right of its slot, or to the left when there is no room, and stays inside the window.
+  useLayoutEffect(() => {
+    const el = tip.current, box = root.current;
+    if (!hover || !el || !box) return;
+    const slot = hover.el.getBoundingClientRect(), home = box.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 12, edge = 8;
+    const wide = document.documentElement.clientWidth;
+    const left = slot.right + gap + w <= wide - edge ? slot.right + gap : slot.left - gap - w >= edge ? slot.left - gap - w : Math.max(edge, Math.min(wide - edge - w, slot.left));
+    const beside = left >= slot.right || left + w <= slot.left;
+    const top = beside ? Math.max(edge, Math.min(innerHeight - edge - h, slot.top)) : slot.bottom + gap;
+    el.style.left = `${left - home.left}px`; el.style.top = `${top - home.top}px`; el.style.visibility = 'visible';
+  }, [hover?.g, hover?.el, find]);
+  useEffect(() => {
+    if (!over) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOver(null); };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [over]);
+  // Without a pointer to hover with, the pinned card may open below the screen, so bring it into view.
+  useEffect(() => {
+    const g = fresh.current; fresh.current = null;
+    if (g && matchMedia('(hover: none)').matches) root.current?.querySelector(`[data-card="${all.indexOf(g)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  const toggle = (g: Gear) => { if (!pins.includes(g)) fresh.current = g; setKept(pins.includes(g) ? pins.filter((x) => x !== g) : [g, ...pins]); };
+
+  const slot = (name: string, g: Gear | undefined, key: string, area?: string) => {
+    const style = area ? { gridArea: area } : undefined;
+    if (!g) return <div key={key} class="doll-slot none" style={style} role="img" aria-label={`${labelOf(name)}, empty`}><ItemGlyph kind={glyphOf(name)} /></div>;
+    const on = pins.includes(g);
+    return <button key={key} type="button" class={`doll-slot rarity-${g.rarity}${lit === g ? ' lit' : ''}`} style={style} aria-pressed={on}
+      aria-label={`${labelOf(name)}: ${g.name}${g.base ? `, ${g.base}` : ''}`} aria-describedby={hover?.g === g ? tipId : undefined}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOver({ g, el: e.currentTarget }); }} onPointerLeave={() => setOver(null)}
+      onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setOver({ g, el: e.currentTarget }); }} onBlur={() => setOver(null)}
+      onClick={() => toggle(g)}><ItemGlyph kind={cards.get(g)!.glyph} /></button>;
+  };
+  const worn = gear.filter((g) => !AREA[g.slot]), order = (g: Gear) => (/^Flask 1/.test(g.slot) ? 0 : /^Charm/.test(g.slot) ? 1 : /^Flask/.test(g.slot) ? 2 : 3);
+  const extras = [...worn].sort((a, b) => order(a) - order(b));
+  return <div class="doll-view" ref={root}>
+    <div class="doll">
+      <div class="doll-grid">{Object.entries(AREA).map(([name, area]) => slot(name, gear.find((g) => g.slot === name), name, area))}</div>
+      {extras.length > 0 && <div class="doll-row">{extras.map((g, i) => slot(g.slot, g, `extra ${i}`))}</div>}
+      {jewels.length > 0 && <div class="doll-jewels"><span class="small muted">Jewels</span><div class="doll-row">{jewels.map((g, i) => slot(`Jewel ${i + 1}`, g, `jewel ${i}`))}</div></div>}
+    </div>
+    <div class="pinned">
+      <div class="ch-head"><h3>Pinned items</h3>
+        <div class="row">{pins.length < all.length && <button type="button" onClick={() => setKept(all)}>Pin all</button>}{pins.length > 0 && <button type="button" onClick={() => setKept([])}>Unpin all</button>}</div></div>
+      {pins.length ? <ul class="bare pinned-list">{pins.map((g) => <li key={all.indexOf(g)} data-card={all.indexOf(g)} class={`card rarity-${g.rarity}${over?.g === g ? ' lit' : ''}`} onMouseEnter={() => setLit(g)} onMouseLeave={() => setLit(null)}>
+        <ItemCard g={g} card={cards.get(g)!}><p class="card-slot">{labelOf(g.slot)}</p><button type="button" class="unpin" aria-label={`Unpin ${g.name}`} onClick={() => { setLit(null); toggle(g); }}>Unpin</button></ItemCard></li>)}</ul>
+        : <p class="muted pinned-none"><span class="can-hover">Point at an item to read it, and click it to pin it here. </span><span class="no-hover">Tap an item to pin it here. </span>Pin two or more to compare them.</p>}
+    </div>
+    {hover && <div key={all.indexOf(hover.g)} class={`card tip-card rarity-${hover.g.rarity}`} id={tipId} role="tooltip" ref={tip}><ItemCard g={hover.g} card={cards.get(hover.g)!}><p class="card-slot">{labelOf(hover.g.slot)}</p></ItemCard><p class="card-foot">Click to pin</p></div>}
   </div>;
 }
 /** Each skill with its supports beside it. Skills without supports share one line. */

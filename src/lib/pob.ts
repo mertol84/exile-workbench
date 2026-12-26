@@ -5,7 +5,9 @@ import { ATTRIBUTES, type Attribute, type Build, type Tree } from './tree.ts';
 export interface Xml { tag: string; at: Record<string, string>; kids: Xml[]; text: string }
 export interface Gear { slot: string; name: string; base: string; rarity: string; lines: string[]; res: Record<Resist, number>;
   /** Missing on characters connected before these were kept. */
-  level?: number; kinds?: ('' | 'implicit' | 'rune')[] }
+  level?: number; kinds?: ('' | 'implicit' | 'rune')[];
+  /** What the item card shows above the modifiers. `stated` holds defences when the code spells them out. */
+  quality?: number; sockets?: number; runes?: string[]; req?: number; stated?: { ar?: number; ev?: number; es?: number } }
 export interface Character {
   cls: string; asc: string; level: number; life: number | null; build: Build; skipped: number;
   skills: { n: string; s: string[] }[]; gear: Gear[]; jewels: Gear[]; passives: Record<Resist, number>; campaign: Record<Resist, number>;
@@ -78,8 +80,12 @@ function gearOf(slot: string, item: Xml): Gear {
       return String(/\./.test(a + b) ? Math.round(v * 100) / 100 : Math.round(v));
     })];
   });
+  const field = (name: string) => Number(raw.find((l) => l.toLowerCase().startsWith(name + ':'))?.split(':')[1]) || undefined;
+  const runes = raw.flatMap((l) => (/^rune: (?!none$)/i.test(l) ? [l.slice(5).trim()] : []));
+  const stated = { ar: field('armour'), ev: field('evasion'), es: field('energy shield') };
   return { slot, rarity, name: raw[at + 1] ?? 'Item', base: titled ? raw[at + 2] ?? '' : '', lines, kinds, res: resistsOf({ lines }),
-    level: Number(raw.find((l) => /^item level:/i.test(l))?.split(':')[1]) || undefined };
+    level: field('item level'), quality: field('quality'), req: field('levelreq'), sockets: raw.find((l) => /^sockets:/i.test(l))?.match(/\bS\b/g)?.length,
+    ...(runes.length && { runes }), ...((stated.ar || stated.ev || stated.es) && { stated }) };
 }
 
 export function readCharacter(xml: string, tree: Tree): Character {

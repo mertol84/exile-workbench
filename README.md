@@ -49,6 +49,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Respec plan covers the main tree only and does not show gold costs.
 - Loot filters cannot be loaded into the game from here. Filter check compares names with `public/data/names.json`, and the loot filter matches a character's gear with `public/data/gear.json`, so run `npm run data:game` after each patch. Alert sounds cannot be played on the page.
 - Uncut support gems share one filter rule, because it is not confirmed that filters can tell their levels apart.
+- Item cards on Connect character work out Armour, Evasion, Energy Shield, block and weapon damage from the base type, quality and the item's own modifiers, unless the code states them. They can be a point or two off the game, and items show line drawings because the game's art is not used.
 - Connect character reads Path of Building export codes. Direct sign-in needs a GGG API application, which GGG was not accepting in December 2026, and a server to hold its secret.
 - Rune finder takes "Armour" to mean helmets, body armour, gloves, boots, shields and foci, because the data does not spell it out.
 - Rune planner only counts plain resistance lines on armour, shields and foci. Conditional lines, maximum resistances and runes without a price are listed but not planned.

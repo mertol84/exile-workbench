@@ -150,6 +150,12 @@ Rarity: RARE
 Doom &amp; Loop
 Ruby Ring
 Item Level: 80
+Quality: 20
+Sockets: S S
+Rune: Desert Rune
+Rune: None
+LevelReq: 65
+Energy Shield: 120
 Implicits: 1
 {tags:fire}{range:0.5}+(20-30)% to Fire Resistance
 {rune}+10% to all Elemental Resistances
@@ -168,6 +174,7 @@ Ruby
   assert.deepEqual([c.build.nodes, c.build.attrs.get(attr)], [b.nodes, 'Dexterity']);
   assert.deepEqual(c.skills, [{ n: 'Ice Nova', s: ["Tasalio's Rhythm"] }]);
   assert.deepEqual([c.gear.map((g) => g.slot), c.gear[0].name, c.gear[0].lines], [['Ring 1', 'Charm 1'], 'Doom & Loop', ['+25% to Fire Resistance', '+10% to all Elemental Resistances', 'Corrupted']]);
+  assert.deepEqual([c.gear[0].level, c.gear[0].quality, c.gear[0].sockets, c.gear[0].runes, c.gear[0].req, c.gear[0].stated?.es, c.gear[1].quality, c.gear[1].runes], [80, 20, 2, ['Desert Rune'], 65, 120, undefined, undefined]);
   const rows = resistRows(c) as Record<string, object>;
   assert.deepEqual([rows['Ring 1'], rows.Other, rows.Jewels], [{ fire: 35, cold: 10, lightning: 10, chaos: 0 }, { fire: 0, cold: 7, lightning: 0, chaos: 0 }, { fire: 0, cold: 0, lightning: 0, chaos: 5 }]);
   const stats = ['Fire', 'Cold', 'Lightning', 'Chaos'].map((r) => `<PlayerStat stat="${r}Resist" value="75"/><PlayerStat stat="${r}ResistOverCap" value="5"/>`).join('');
