@@ -24,6 +24,17 @@ export function baseFinder(stats: BaseStats): FindBase {
   };
 }
 
+export interface Icons { /** Folder the pictures are loaded from. */ at: string; bases: Record<string, string>; uniques: Record<string, string> }
+/** The address of an item's picture: by name for uniques, otherwise by base. Undefined when the data has none. */
+export function iconFinder(icons: Icons): (g: Pick<Gear, 'name' | 'base' | 'rarity'>) => string | undefined {
+  const names = Object.keys(icons.bases).sort((a, b) => b.length - a.length);
+  return (g) => {
+    const text = ` ${g.base || g.name} `;
+    const path = (/unique|relic/.test(g.rarity) ? icons.uniques[g.name] : undefined) ?? icons.bases[g.base] ?? icons.bases[g.name] ?? icons.bases[names.find((n) => text.includes(` ${n} `)) ?? ''];
+    return path && `${icons.at}${path.split('/').map(encodeURIComponent).join('/')}.webp`;
+  };
+}
+
 const BY_CLASS: [RegExp, Glyph][] = [[/sword|dagger|claw/i, 'sword'], [/axe/i, 'axe'], [/mace|flail|sceptre/i, 'mace'], [/spear/i, 'spear'], [/sta(ff|ves)/i, 'staff'], [/wand/i, 'wand'],
   [/crossbow/i, 'crossbow'], [/bow/i, 'bow'], [/shield|targe|buckler/i, 'shield'], [/foc/i, 'focus'], [/quiver/i, 'quiver'], [/helmet/i, 'helmet'], [/body/i, 'body'], [/glove/i, 'gloves'],
   [/boot/i, 'boots'], [/belt/i, 'belt'], [/ring/i, 'ring'], [/amulet/i, 'amulet'], [/flask/i, 'flask'], [/charm/i, 'charm'], [/jewel/i, 'jewel']];

@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'pr
 import '../styles/character.css';
 import type { Gear } from '../lib/pob';
 import type { ComponentChildren } from 'preact';
-import { baseFinder, cardOf, glyphOf, type BaseStats, type Card } from '../lib/card';
+import { baseFinder, cardOf, glyphOf, iconFinder, type BaseStats, type Card, type Icons } from '../lib/card';
 import { useJson } from '../lib/useJson';
 import { ItemGlyph } from './ItemGlyph';
 
@@ -33,6 +33,9 @@ export function ItemCard({ g, card, children }: { g: Gear; card: Card; children?
  */
 export function Inventory({ gear, jewels }: { gear: Gear[]; jewels: Gear[] }) {
   const { data: stats } = useJson<BaseStats>('/data/base-stats.json'), find = useMemo(() => stats && baseFinder(stats), [stats]);
+  const { data: icons } = useJson<Icons>('/data/icons.json'), iconOf = useMemo(() => icons && iconFinder(icons), [icons]);
+  // Pictures that did not load fall back to the line drawing.
+  const [broken, setBroken] = useState<string[]>([]);
   const all = useMemo(() => [...gear, ...jewels], [gear, jewels]), cards = useMemo(() => new Map(all.map((g) => [g, cardOf(g, find)])), [all, find]);
   const [kept, setKept] = useState<Gear[]>([]), pins = kept.filter((g) => all.includes(g));
   const [over, setOver] = useState<{ g: Gear; el: HTMLElement } | null>(null), [lit, setLit] = useState<Gear | null>(null);
@@ -66,12 +69,12 @@ export function Inventory({ gear, jewels }: { gear: Gear[]; jewels: Gear[] }) {
   const slot = (name: string, g: Gear | undefined, key: string, area?: string) => {
     const style = area ? { gridArea: area } : undefined;
     if (!g) return <div key={key} class="doll-slot none" style={style} role="img" aria-label={`${labelOf(name)}, empty`}><ItemGlyph kind={glyphOf(name)} /></div>;
-    const on = pins.includes(g);
+    const on = pins.includes(g), src = iconOf?.(g), art = src && !broken.includes(src) ? src : undefined;
     return <button key={key} type="button" class={`doll-slot rarity-${g.rarity}${lit === g ? ' lit' : ''}`} style={style} aria-pressed={on}
       aria-label={`${labelOf(name)}: ${g.name}${g.base ? `, ${g.base}` : ''}`} aria-describedby={hover?.g === g ? tipId : undefined}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOver({ g, el: e.currentTarget }); }} onPointerLeave={() => setOver(null)}
       onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setOver({ g, el: e.currentTarget }); }} onBlur={() => setOver(null)}
-      onClick={() => toggle(g)}><ItemGlyph kind={cards.get(g)!.glyph} /></button>;
+      onClick={() => toggle(g)}>{art ? <img src={art} alt="" loading="lazy" draggable={false} onError={() => setBroken((b) => [...b, art])} /> : <ItemGlyph kind={cards.get(g)!.glyph} />}</button>;
   };
   const worn = gear.filter((g) => !AREA[g.slot]), order = (g: Gear) => (/^Flask 1/.test(g.slot) ? 0 : /^Charm/.test(g.slot) ? 1 : /^Flask/.test(g.slot) ? 2 : 3);
   const extras = [...worn].sort((a, b) => order(a) - order(b));

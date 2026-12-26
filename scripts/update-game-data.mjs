@@ -153,6 +153,14 @@ const classStats = Object.values(characters).filter((c) => playable.has(c.name))
   .sort((a, b) => a.n.localeCompare(b.n));
 const uniqueList = [...new Map(Object.values(uniques).filter((u) => u.name && !u.is_alternate_art).map((u) => [u.name, { n: u.name, c: u.item_class }])).values()]
   .sort((a, b) => a.n.localeCompare(b.n));
+// Where each base and unique item's picture is, as a path under `at` without its .webp ending, so item slots can show the game's art.
+const art = (v) => v?.dds_file?.match(/^Art\/2DItems\/(.+)\.dds$/)?.[1];
+const icons = { at: REPOE + 'Art/2DItems/', bases: {}, uniques: {} };
+for (const b of Object.values(bases)) {
+  if (!released(b) || !(['item', 'flask'].includes(b.domain) || b.item_class === 'Jewel') || /HiddenItem|FishingRod/.test(b.item_class) || !art(b.visual_identity)) continue;
+  icons.bases[b.name] ??= art(b.visual_identity);
+}
+for (const u of Object.values(uniques)) if (u.name && !u.is_alternate_art && art(u.visual_identity)) icons.uniques[u.name] ??= art(u.visual_identity);
 // What each currency, omen, fragment and other usable item does.
 const USES = { StackableCurrency: 'Currency', Omen: 'Omens', MapFragment: 'Fragments', Breachstone: 'Fragments', IncubatorStackable: 'Incubators', Incubator: 'Incubators', SoulCore: 'Socketables',
   UncutSkillGemStackable: 'Uncut gems', UncutReservationGemStackable: 'Uncut gems', UncutSupportGemStackable: 'Uncut gems', AtlasCurrency: 'Currency', DelveSocketableCurrency: 'Currency', DelveStackableSocketableCurrency: 'Currency' };
@@ -208,6 +216,6 @@ for (const g of Object.values(gems)) {
 }
 skillIndex.sort((a, b) => a.n.localeCompare(b.n));
 await Promise.all([...skillFiles, save('skills.json', skillIndex), save('runes.json', runes), save('base-stats.json', baseStats), save('areas.json', { campaign, maps }),
-  save('monsters.json', monsterLevels), save('glossary.json', glossary), save('classes.json', classStats), save('uniques.json', uniqueList), save('uses.json', uses)]);
+  save('monsters.json', monsterLevels), save('glossary.json', glossary), save('classes.json', classStats), save('uniques.json', uniqueList), save('uses.json', uses), save('icons.json', icons)]);
 console.log(`Reference: ${runes.length} socketables, ${Object.values(baseStats).flat().length} bases, ${campaign.length} campaign areas, ${maps.length} maps, ${glossary.length} terms, ${skillIndex.length} skills, ${uniqueList.length} uniques, ${uses.length} usable items`);
 console.log(`Game ${version}: ${Object.keys(nodes).length} passives, ${edges.length} links, ${itemClasses.length} item classes, ${uniqueGems.length} gems`);

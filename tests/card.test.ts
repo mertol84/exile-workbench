@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { baseFinder, cardOf, glyphOf, type BaseStats } from '../src/lib/card.ts';
+import { baseFinder, cardOf, glyphOf, iconFinder, type BaseStats } from '../src/lib/card.ts';
 import type { Gear } from '../src/lib/pob.ts';
 
 const stats: BaseStats = JSON.parse(readFileSync(new URL('../public/data/base-stats.json', import.meta.url), 'utf8')), find = baseFinder(stats);
@@ -36,4 +36,11 @@ test('item cards work out weapon damage', () => {
   assert.deepEqual([prop(sword, 'Attacks per Second')!.value, prop(sword, 'Critical Hit Chance')!.value], [(base.aps! * 1.1).toFixed(2), `${(base.cr! + 1.5).toFixed(2)}%`]);
   // Without base data the card still lists the lines.
   assert.deepEqual(cardOf(sword).props, [{ label: 'Quality', value: '+10%', changed: true }]);
+});
+
+test('item pictures are found by unique name, then by base', () => {
+  const icon = iconFinder({ at: 'https://art.example/', bases: { 'Tower Shield': 'Shields/Tower 1', 'Tawhoan Tower Shield': 'Shields/Tower9', 'Imperial Greathelm': 'Helmets/Str8' }, uniques: { Abyssus: 'Helmets/Uniques/Abyssus' } });
+  const of = (rarity: string, name: string, base = '') => icon({ rarity, name, base });
+  assert.deepEqual([of('unique', 'Abyssus', 'Imperial Greathelm'), of('unique', 'Unknown', 'Imperial Greathelm'), of('rare', 'Abyssus', 'Imperial Greathelm'), of('magic', 'Sturdy Tawhoan Tower Shield of the Fox'), of('magic', 'Old Tower Shield'), of('rare', 'Doom', 'Nothing')],
+    ['https://art.example/Helmets/Uniques/Abyssus.webp', 'https://art.example/Helmets/Str8.webp', 'https://art.example/Helmets/Str8.webp', 'https://art.example/Shields/Tower9.webp', 'https://art.example/Shields/Tower%201.webp', undefined]);
 });
