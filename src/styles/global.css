@@ -80,7 +80,7 @@ header.site { position: relative; z-index: 20; background: var(--slate); padding
 .tabs a:hover { color: var(--bone); }
 .tabs a[aria-current] { color: var(--rare); border-color: var(--rare); }
 footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; border-top: 1px solid var(--ledge); }
-footer > div { max-width: 78rem; margin: 0 auto; display: grid; gap: .3rem; }
+footer > div { max-width: 75.5rem; margin: 0 auto; display: grid; gap: .3rem; }
 footer p { max-width: none; }
 footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-bottom: .6rem; font-size: 1rem; }
 .backup-count { font: 500 clamp(2.1rem, 4vw, 2.9rem)/1 var(--display); color: var(--rare); }
@@ -347,5 +347,5 @@ input[type=range] { width: min(100%, 16rem); padding: 0; accent-color: var(--ver
   .site nav details:nth-last-child(-n+2) .menu { left: auto; right: 0; }
 }
 /* The narrowest phones: the five group names fit one row without their arrows. */
-@media (max-width: 24rem) { .site nav summary::after, .badge .more { display: none; } .site nav { justify-content: flex-start; gap: .25rem .9rem; } }
+@media (max-width: 24rem) { .site nav summary::after, .badge .more { display: none; } .badge { max-width: 38vw; } .site nav { justify-content: flex-start; gap: .25rem .9rem; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
