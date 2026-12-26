@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useSaved } from '../lib/store';
 import type { SavedCharacter } from '../lib/character';
+import { peek, take } from '../lib/handoff';
 import { parseItem, resistsOf, type Item } from '../lib/item';
 import { allResists, freshResists, type ResistState } from '../lib/resist';
 import { diffLines, modLines, slotFor } from '../lib/swap';
@@ -11,9 +12,24 @@ const GEAR: Record<string, string> = { 'Main hand': 'Weapon 1', 'Off hand': 'Wea
 export default function Upgrade() {
   const me = useSaved<SavedCharacter>('character'), resists = useSaved<ResistState>('resistances');
   const [text, setText] = useState(''), [chosen, setChosen] = useState('');
+  const [sent, setSent] = useState(''); // name of an item brought from Item check
   const { item, error } = useMemo((): { item?: Item; error?: string } => { if (!text.trim()) return {}; try { return { item: parseItem(text) }; } catch (e) { return { error: (e as Error).message }; } }, [text]);
+  // Without a character the item stays kept, so it is still there after connecting one.
+  useEffect(() => {
+    if (me === undefined) return;
+    const from = me ? take('upgrade') : peek('upgrade');
+    if (from) { setSent(from.name); if (me) { setText(from.text); setChosen(''); } }
+  }, [me]);
+  // Going back from Connect character can show this page as it was left, so read what was saved since.
+  useEffect(() => {
+    const shown = (e: PageTransitionEvent) => { if (e.persisted) for (const detail of ['character', 'resistances']) dispatchEvent(new CustomEvent('saved', { detail })); };
+    addEventListener('pageshow', shown);
+    return () => removeEventListener('pageshow', shown);
+  }, []);
   if (me === undefined || resists === undefined) return <p class="muted">Loading your gear…</p>;
-  if (!me) return <NeedCharacter>Connect your character to compare new items with what you have equipped.</NeedCharacter>;
+  if (!me) return <div class="stack">
+    {sent && <div class="notice sent" role="status"><p>{sent} is kept in this tab. Connect your character, then come back to Upgrade check to compare it.</p><button onClick={() => { take('upgrade'); setSent(''); }}>Forget item</button></div>}
+    <NeedCharacter>Connect your character to compare new items with what you have equipped.</NeedCharacter></div>;
   const slot = chosen || (item ? slotFor(item.cls) : 'Main hand'), worn = me.gear.find((g) => g.slot === (GEAR[slot] ?? slot));
   const rows = item ? diffLines(worn?.lines.filter((l) => /\d/.test(l)) ?? [], modLines(item)) : [];
   const state = { ...freshResists(), ...resists }, now = allResists(state), next = item ? allResists({ ...state, rows: { ...state.rows, [slot]: resistsOf({ lines: modLines(item) }) } }) : now;
@@ -22,8 +38,9 @@ export default function Upgrade() {
   return (
     <div class="split flip">
       <div class="stack">
-        <label class="field">New item<textarea rows={14} value={text} onInput={(e) => { setText(e.currentTarget.value); setChosen(''); }} placeholder="Hover the item in game, press Ctrl+C, and paste it here" /></label>
-        <div class="row"><label class="field">Compare with<select value={slot} onChange={(e) => setChosen(e.currentTarget.value)}>{SLOTS.map((s) => <option key={s}>{s}</option>)}</select></label><button disabled={!text} onClick={() => setText('')}>Clear</button></div>
+        {sent && <div class="notice sent" role="status"><p>{sent} was filled in from Item check.</p><button onClick={() => { setText(''); setSent(''); }}>Clear item</button></div>}
+        <label class="field">New item<textarea rows={14} value={text} onInput={(e) => { setText(e.currentTarget.value); setChosen(''); setSent(''); }} placeholder="Hover the item in game, press Ctrl+C, and paste it here" /></label>
+        <div class="row"><label class="field">Compare with<select value={slot} onChange={(e) => setChosen(e.currentTarget.value)}>{SLOTS.map((s) => <option key={s}>{s}</option>)}</select></label><button disabled={!text} onClick={() => { setText(''); setSent(''); }}>Clear</button></div>
         {error && <p class="error" role="alert">{error}</p>}
         <div class={`panel item rarity-${worn?.rarity ?? 'normal'}`}><p class="small muted">Equipped now</p>{worn ? <><h3>{worn.name}</h3><p class="muted">{worn.base}</p><ul class="bare small">{worn.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></> : <p>Nothing in this slot.</p>}</div>
       </div>

@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import game from '../data/game.json';
+import { arrival, fit, take, type ToCrafting } from '../lib/handoff';
 import { useJson } from '../lib/useJson';
 import { limitFor, type ItemClass } from '../lib/mods';
 
 export default function Crafting() {
   const [file, setFile] = useState('rings.json'), [base, setBase] = useState(''), [ilvl, setIlvl] = useState(82), [q, setQ] = useState('');
   const [item, setItem] = useState<string[]>([]);
+  const [sent, setSent] = useState<ToCrafting | null>(null), [note, setNote] = useState('');
   const { data, error } = useJson<ItemClass>(`/data/mods/${file}`);
   const bases = useMemo(() => (data?.groups.flatMap((g, i) => g.bases.map((n) => ({ n, i }))) ?? []).sort((a, b) => a.n.localeCompare(b.n)), [data]);
   const current = bases.find((b) => b.n === base) ?? bases[0];
@@ -14,7 +16,17 @@ export default function Crafting() {
   const limit = limitFor(file), mods = data?.mods ?? {};
   const taken = new Set(item.flatMap((id) => mods[id]?.g ?? []));
   const count = (affix: string) => item.filter((id) => affixOf(id) === affix).length;
-  const reset = (f: () => void) => { f(); setItem([]); };
+  const reset = (f: () => void) => { f(); setItem([]); setSent(null); setNote(''); };
+  useEffect(() => {
+    const from = take('crafting');
+    if (from) { setFile(from.file); setBase(from.base); if (from.level) setIlvl(from.level); setSent(from); }
+  }, []);
+  // An item from Item check waits for its data, then goes through the same limits as adding by hand.
+  useEffect(() => {
+    if (!sent || !group) return;
+    const ids = fit(sent.ids, group, mods, ilvl, limit);
+    setItem(ids); setNote(arrival(sent, ids.length)); setSent(null);
+  }, [sent, group]);
   const Side = ({ affix }: { affix: 'prefix' | 'suffix' }) => {
     const full = limit !== null && count(affix) >= limit;
     const families = group!.families.filter((f) => f.affix === affix && f.tiers.some((id) => mods[id].t.toLowerCase().includes(q.trim().toLowerCase())));
@@ -29,6 +41,7 @@ export default function Crafting() {
   return (
     <div class="split">
       <div class="stack">
+        {note && <div class="notice sent" role="status"><p>{note}</p><button onClick={() => reset(() => { setFile('rings.json'); setBase(''); setIlvl(82); })}>Clear item</button></div>}
         <div class="row">
           <label class="field">Item type<select value={file} onChange={(e) => reset(() => { setFile(e.currentTarget.value); setBase(''); })}>{game.itemClasses.map((c) => <option key={c.file} value={c.file}>{c.name}</option>)}</select></label>
           <label class="field">Base<select value={current?.n} onChange={(e) => reset(() => setBase(e.currentTarget.value))}>{bases.map((b) => <option key={b.n + b.i}>{b.n}</option>)}</select></label>

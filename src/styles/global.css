@@ -112,6 +112,20 @@ footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; bord
 .hits button { width: 100%; display: grid; gap: .1rem; padding: .55rem .7rem; text-align: left; background: none; }
 .hits button[aria-pressed=true] { background: var(--slate); color: var(--bone); }
 .brief-item textarea { height: 24rem; font-size: .875rem; }
+/* Item check: input */
+.item-in textarea { border-color: #6d8a85; }
+/* Once an item is read its text shrinks and the buttons move up beside the label, so the result shows. */
+.item-read .item-in { grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .75rem; align-items: end; }
+.item-read .item-in > label { display: contents; }
+.item-read .item-in textarea { grid-area: 2 / 1 / auto / -1; }
+.item-read .item-in > .row { grid-area: 1 / 2; }
+@media (min-width: 56.01rem) { .split.flip.item-read { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); } }
+/* On a phone the header gives up some space too, so the verdict is on the first screen. */
+@media (max-width: 56rem) {
+  .split.item-read { gap: 1rem; }
+  body:has(.item-read) .intro { padding-bottom: 1.25rem; margin-bottom: 1.25rem; }
+}
+/* Item check: input end */
 .acts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem 2rem; }
 .acts ul { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .3rem; }
 .closing { justify-items: center; text-align: center; padding-block: 5.5rem; }
@@ -242,9 +256,41 @@ input[type=range] { width: min(100%, 16rem); padding: 0; accent-color: var(--ver
 .chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .chart text { fill: var(--lichen); font-size: 13px; font-variant-numeric: tabular-nums; }
 
+/* Item check: next steps */
+.item-next { gap: .75rem; }
+.notice.sent { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; justify-content: space-between; }
+.notice.sent p { flex: 1 1 14rem; }
+@media (max-width: 56rem) { .item-next .button, .notice.sent button { min-height: 2.75rem; } .item-next .button { display: inline-flex; align-items: center; } }
+/* Item check: next steps end */
 .split.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .tight th, .tight td { padding: .3rem .4rem; }
 .modline { padding: .6rem 0; border-bottom: 1px solid var(--ledge); }
+/* Item check: verdict */
+.checked { border-top: 3px solid var(--rarity, var(--ledge)); gap: 1.4rem; }
+.checked h4 { margin: 0; font-weight: 600; }
+.checked .count { margin-left: .5rem; font: 400 .875rem var(--body); color: var(--lichen); }
+.checked .notice { background: var(--basalt); }
+/* Red is too dim to read on the panel colour. */
+.checked .error { padding: .8rem 1rem; background: var(--basalt); }
+.checked .modline:last-child { border-bottom: 0; }
+.judged { font: 500 1.9rem/1.1 var(--display); }
+.judged.strong { color: var(--verdigris); }
+.graded { display: flex; justify-content: space-between; align-items: start; gap: 1rem; overflow-wrap: anywhere; }
+.grade { flex: none; padding: 0 .5rem; border: 1px solid var(--lichen); border-radius: 2px 8px 2px 8px; color: var(--lichen); font-size: .875rem; font-weight: 500; text-transform: capitalize; }
+.grade.middling { border-color: var(--verdigris); color: var(--verdigris); }
+.grade.strong { border-color: var(--verdigris); background: var(--verdigris); color: #10201e; font-weight: 600; }
+/* One block per tier, lowest first. */
+.tiers { display: flex; gap: 3px; margin: .4rem 0; }
+.tiers span { flex: 1; height: .5rem; background: var(--deep); border-radius: 1px; }
+.tiers .on { background: var(--verdigris); } .tiers.weak .on { background: var(--lichen); }
+.tiers .shut { background: none; border: 1px dashed #6d8a85; }
+/* Tall enough to tap. */
+.slots > summary { font: inherit; padding: .65rem 0; }
+.slots[open] > summary { margin: 0; }
+.slots dl { margin: 0 0 .75rem; display: grid; gap: 1rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.slots dt { color: var(--lichen); font-weight: 600; } .slots dd { margin: 0; padding: .2rem 0; }
+@media (max-width: 56rem) { .checked { padding: 1.1rem; } }
+/* Item check: verdict end */
 .steps { margin: 0; padding-left: 1.2rem; display: grid; gap: .5rem; }
 .gemlist { max-height: 34rem; overflow: auto; display: grid; gap: .25rem; padding: 3px; }
 .gemlist button { width: 100%; display: flex; justify-content: space-between; gap: 1rem; text-align: left; background: var(--slate); }
