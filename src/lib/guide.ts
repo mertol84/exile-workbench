@@ -2,8 +2,10 @@
 // Guides arrive from links and files written by strangers, so everything read here is checked and cut to size.
 import { resistsOf } from './item.ts';
 import type { Gear } from './pob.ts';
+import { nested } from './share.ts';
 
-export interface Skill { n: string; s: string[] }
+/** in: the gem this skill is socketed in, such as Cast on Critical. */
+export interface Skill { n: string; s: string[]; in?: string }
 /** The build at one point in the game. `b` is the passives, written the way the planner's links write them. */
 export interface Stage { name: string; level: number; b: string; skills: Skill[]; gear: Gear[]; jewels: Gear[]; notes: string }
 export interface Section { title: string; body: string }
@@ -54,7 +56,7 @@ function cleanGear(raw: any): Gear | null {
     ...(runes.length && { runes }), ...((stated.ar || stated.ev || stated.es) && { stated: JSON.parse(JSON.stringify(stated)) }),
   };
 }
-const cleanSkill = (raw: any): Skill | null => (raw && typeof raw === 'object' && text(raw.n, MAX.name).trim() ? { n: text(raw.n, MAX.name).trim(), s: words(raw.s, MAX.supports, MAX.name) } : null);
+const cleanSkill = (raw: any): Skill | null => (raw && typeof raw === 'object' && text(raw.n, MAX.name).trim() ? { n: text(raw.n, MAX.name).trim(), s: words(raw.s, MAX.supports, MAX.name), ...(text(raw.in, MAX.name).trim() && { in: text(raw.in, MAX.name).trim() }) } : null);
 function cleanStage(raw: any): Stage | null {
   if (!raw || typeof raw !== 'object') return null;
   const b = text(raw.b, 6000);
@@ -115,12 +117,17 @@ export function readGuideFile(file: string): Guide {
 /** A name for the downloaded file. */
 export const fileName = (g: Guide) => `${g.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'build'}.guide.json`;
 
-/** Skills as text an author can edit: one skill per line, with its supports after a colon. */
-export const skillsText = (skills: Skill[]) => skills.map((s) => (s.s.length ? `${s.n}: ${s.s.join(', ')}` : s.n)).join('\n');
-export const parseSkills = (typed: string): Skill[] => typed.split('\n').map((l) => {
-  const at = l.indexOf(':');
-  return { n: (at < 0 ? l : l.slice(0, at)).trim().slice(0, MAX.name), s: at < 0 ? [] : l.slice(at + 1).split(',').map((x) => x.trim().slice(0, MAX.name)).filter(Boolean).slice(0, MAX.supports) };
-}).filter((s) => s.n).slice(0, MAX.skills);
+/** Skills as text an author can edit: one skill per line, with its supports after a colon. A line that starts with ">" is a skill socketed in the one above. */
+export const skillsText = (skills: Skill[]) => nested(skills).map((s) => (s.in ? '> ' : '') + (s.s.length ? `${s.n}: ${s.s.join(', ')}` : s.n)).join('\n');
+export function parseSkills(typed: string): Skill[] {
+  let top = '';
+  return typed.split('\n').flatMap((raw): Skill[] => {
+    const held = /^\s*>/.test(raw), l = raw.replace(/^\s*>/, ''), at = l.indexOf(':'), n = (at < 0 ? l : l.slice(0, at)).trim().slice(0, MAX.name);
+    if (!n) return [];
+    if (!held) top = n;
+    return [{ n, s: at < 0 ? [] : l.slice(at + 1).split(',').map((x) => x.trim().slice(0, MAX.name)).filter(Boolean).slice(0, MAX.supports), ...(held && top && { in: top }) }];
+  }).slice(0, MAX.skills);
+}
 /** One entry per line. */
 export const parseLines = (typed: string, max = MAX.points) => typed.split('\n').map((l) => l.replace(/^[-*•]\s*/, '').trim().slice(0, MAX.point)).filter(Boolean).slice(0, max);
 

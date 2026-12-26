@@ -6,6 +6,7 @@ import { Tree, type Build, type TreeData } from '../lib/tree';
 import { decodeBuild } from '../lib/share';
 import type { Gear } from '../lib/pob';
 import { readOther, type Other } from '../lib/other';
+import { holders } from '../lib/holders';
 import { compareBuilds } from '../lib/compare';
 import { url } from '../lib/url';
 import type { SavedBuild, SavedCharacter } from '../lib/character';
@@ -32,7 +33,7 @@ export default function Compare() {
   if (!mine || !sets) return <NoBuild tree={tree}>Connect a character, or start a build in the <a href={url('/planner')}>planner</a>, to compare it with another build.</NoBuild>;
   const read = async (e: Event) => {
     e.preventDefault(); setError(''); setAll(false); setPicked(null); setOver(null); setPart('passives');
-    try { setOther(await readOther(code, tree)); } catch (x) { setError((x as Error).message); }
+    try { setOther(await readOther(code, tree, await holders())); } catch (x) { setError((x as Error).message); }
   };
   const title = (b: Build) => { const c = tree.cls(b.cls); return c.ascendancies.find((a) => a.id === b.asc)?.name ?? c.name; };
   const spent = (b: Build) => { const p = tree.points(b); return `${points(p.passive)} in passives, ${p.ascendancy} in the ascendancy`; };

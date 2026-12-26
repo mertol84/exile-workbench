@@ -5,6 +5,7 @@ import { useSaved } from '../lib/store';
 import { Tree, type Build, type TreeData } from '../lib/tree';
 import { decodeBuild } from '../lib/share';
 import { readOther, type Other } from '../lib/other';
+import { holders } from '../lib/holders';
 import { respec } from '../lib/respec';
 import { url } from '../lib/url';
 import type { SavedBuild } from '../lib/character';
@@ -27,7 +28,7 @@ export default function Respec() {
   if (!mine?.nodes.size) return <NoBuild tree={tree}>Connect a character, or take some passives in the <a href={url('/planner')}>planner</a>, to plan a respec from them.</NoBuild>;
   const read = async (e: Event) => {
     e.preventDefault(); setError(''); setOther(null); setDone([]); setOver(null);
-    try { setOther(await readOther(code, tree)); } catch (x) { setError((x as Error).message); }
+    try { setOther(await readOther(code, tree, await holders())); } catch (x) { setError((x as Error).message); }
   };
   const title = (b: Build) => { const c = tree.cls(b.cls); return c.ascendancies.find((a) => a.id === b.asc)?.name ?? c.name; };
   const list = (ids: number[], from: 'refund' | 'take') => {

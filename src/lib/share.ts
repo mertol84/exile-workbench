@@ -28,3 +28,22 @@ export function decodeBuild(text: string, data: TreeData): Build | null {
     return { cls: cls.index, asc: cls.ascendancies[d[2] - 1]?.id ?? null, nodes, attrs };
   } catch { return null; }
 }
+
+/** in: the gem this skill is socketed in, such as Cast on Critical. */
+export interface LinkSkill { n: string; s: string[]; in?: string }
+/** Each skill followed by the ones socketed in it. A skill whose holder is not in the list stands on its own. */
+const alone = <T extends LinkSkill>({ in: _, ...rest }: T) => rest as T;
+export function nested<T extends LinkSkill>(skills: T[]): T[] {
+  const holder = (s: T) => (s.in ? skills.find((x) => x !== s && !x.in && x.n === s.in) : undefined);
+  return skills.filter((s) => !holder(s)).flatMap((s) => [s.in ? alone(s) : s, ...skills.filter((x) => holder(x) === s)]);
+}
+/** Skills as a link carries them: "Skill_Support_Support~Skill". A skill socketed in the one before it starts with "_". */
+export const skillsParam = (skills: LinkSkill[]) => nested(skills.filter((s) => s.n)).map((s) => [...(s.in ? [''] : []), s.n, ...s.s.filter(Boolean)].join('_')).join('~');
+export function readSkillsParam(text: string | null, max = Infinity, supports = Infinity): LinkSkill[] {
+  let top = '';
+  return (text ?? '').split('~').filter(Boolean).slice(0, max).map((g) => {
+    const [n, ...s] = g.split('_');
+    if (n || !s[0]) { top = n; return { n, s: s.slice(0, supports) }; }
+    return { n: s[0], s: s.slice(1, supports + 1), ...(top && { in: top }) };
+  });
+}

@@ -2,17 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useJson } from '../lib/useJson';
 import { copy, save, useSaved, useStored } from '../lib/store';
 import { ATTRIBUTES, Tree, type Attribute, type Build, type TreeData } from '../lib/tree';
-import { decodeBuild, encodeBuild } from '../lib/share';
+import { decodeBuild, encodeBuild, readSkillsParam, skillsParam } from '../lib/share';
 import { TreeView } from '../lib/treeView';
 import { MAX_POINTS } from '../lib/order';
+import { useJewels } from '../lib/jewels';
 
 interface Gem { n: string; t: 'active' | 'support' | 'spirit'; r: string[] }
-interface Skill { n: string; s: string[] }
+interface Skill { n: string; s: string[]; in?: string }
 interface Saved { b: string; skills: Skill[]; notes: string }
 const parseHash = (hash: string): Partial<Saved> | null => {
   const p = new URLSearchParams(hash.slice(1));
   if (!p.has('b')) return null;
-  const skills = (p.get('s') ?? '').split('~').filter(Boolean).slice(0, 12).map((g) => { const [n, ...s] = g.split('_'); return { n, s: s.slice(0, 5) }; });
+  const skills = readSkillsParam(p.get('s'), 12, 5);
   return { b: p.get('b')!, skills, notes: (p.get('n') ?? '').slice(0, 2000) };
 };
 
@@ -115,6 +116,9 @@ export default function Planner() {
     c.addEventListener('wheel', (e) => { e.preventDefault(); v.zoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   }, [tree, shown]);
   useEffect(() => { if (shown) view.current?.set(shown, { path: path ? new Set(path) : undefined, found: new Set(picked === null ? found : [...found, picked]), hover }); }, [shown, path, found, hover, picked]);
+  // The connected character's jewels sit in their sockets, but not in a build opened from someone's link.
+  const jewels = useJewels(), socketed = (id: number | null) => (id !== null && !linked && shown?.nodes.has(id) ? jewels.get(id)?.jewel : undefined);
+  useEffect(() => { view.current?.setJewels(new Map(linked ? [] : [...jewels].flatMap(([id, j]) => (j.art ? [[id, j.art] as [number, string]] : [])))); }, [jewels, !!linked, tree, !!shown]);
   const cls = shown?.cls;
   useEffect(() => { if (view.current) home(); }, [cls]);
   useEffect(() => setChosen(null), [build?.cls]);
@@ -168,7 +172,7 @@ export default function Planner() {
   const share = async () => {
     if (!build || !data) return;
     const p = new URLSearchParams({ b: encodeBuild(build, data) });
-    const skills = saved.skills.filter((s) => s.n).map((s) => [s.n, ...s.s.filter(Boolean)].join('_')).join('~');
+    const skills = skillsParam(saved.skills);
     if (skills) p.set('s', skills);
     if (saved.notes) p.set('n', saved.notes);
     const url = `${location.origin}${location.pathname}#${p}`;
@@ -187,6 +191,7 @@ export default function Planner() {
     const lost = taken ? shown.nodes.size - tree.remove(picked, shown).nodes.size : 0;
     return <div class="picked" ref={card} tabIndex={-1} role="group" aria-label={i.n}>
       <h2>{i.n}</h2>{i.s.map((s) => <p key={s} class="small">{s}</p>)}
+      {socketed(picked) && <div class={`socketed rarity-${socketed(picked)!.rarity}`}><strong>{socketed(picked)!.name}</strong>{socketed(picked)!.lines.map((l, n) => <p key={n} class="small">{l}</p>)}</div>}
       {taken && isAttr && !linked && <div class="chips" role="group" aria-label="Attribute this passive gives">{ATTRIBUTES.map((a) => <button key={a} aria-pressed={shown.attrs.get(picked) === a} onClick={() => change({ ...shown, attrs: new Map(shown.attrs).set(picked, a) })}>{a}</button>)}</div>}
       {!taken && !cost && <p class="small muted">Locked until the passives that unlock it are taken.</p>}
       <div class="row">{!linked && (taken ? <button onClick={() => click(picked)}>{lost > 1 ? `Remove, with ${lost - 1} that ${lost === 2 ? 'depends' : 'depend'} on it` : 'Remove'}</button>
@@ -233,7 +238,7 @@ export default function Planner() {
           {!linked && !shown.nodes.size && picked === null && query.length < 3 && <p class="hint"><span class="mouse">Click a passive to take it and the route to it. Drag to move, scroll to zoom.</span><span class="touch">Tap a passive to see what it costs. Drag to move, pinch to zoom.</span></p>}</div>}
         {chosenCard()}
         {tip && tip.n && <div class="tip" style={{ left: `${Math.max(8, Math.min(mouse[0] + 16, width - 330))}px`, ...(mouse[1] > height / 2 ? { bottom: `${height - mouse[1] + 14}px` } : { top: `${mouse[1] + 16}px` }) }}>
-          <strong>{tip.n}</strong>{tip.s.map((s) => <div key={s}>{s}</div>)}{path && path.length > 0 && <div class="muted">Costs {price(hover!)}</div>}</div>}
+          <strong>{tip.n}</strong>{tip.s.map((s) => <div key={s}>{s}</div>)}{socketed(hover) && <div class={`socketed rarity-${socketed(hover)!.rarity}`}><strong>{socketed(hover)!.name}</strong>{socketed(hover)!.lines.map((l, n) => <div key={n}>{l}</div>)}</div>}{path && path.length > 0 && <div class="muted">Costs {price(hover!)}</div>}</div>}
         {(error || !shown) && <p class={error ? 'error' : 'muted'} style="position:absolute;inset:50% 0 auto;text-align:center;max-width:none">{error ?? 'Loading the passive tree…'}</p>}
       </div>
       {!linked && <aside class="side" aria-label="Build details">{build && tree && data && <>
@@ -250,7 +255,8 @@ export default function Planner() {
             <datalist id="supports">{gems.filter((g) => g.t === 'support').map((g) => <option key={g.n} value={g.n} />)}</datalist>
             {!saved.skills.length && !lostSkill && <p class="muted">List the skills this build uses and the supports in each. They travel with the link.</p>}
             {saved.skills.map((sk, i) => { const edit = (c: Partial<Skill>) => setSkills(saved.skills.map((x, n) => (n === i ? { ...x, ...c } : x))); const tips = gems.find((g) => g.t !== 'support' && g.n === sk.n)?.r.filter((r) => !sk.s.includes(r)).slice(0, 6) ?? [];
-              return <div key={i} class="skill"><div class="row" style="flex-wrap:nowrap"><input list="skills" aria-label={`Skill ${i + 1}`} placeholder="Skill" style="flex:1" value={sk.n} onInput={(e) => edit({ n: e.currentTarget.value })} /><button class="plain" aria-label={`Remove ${sk.n || `skill ${i + 1}`}`} onClick={() => removeSkill(i)}>Remove</button></div>
+              const inside = sk.in && saved.skills.some((x) => x !== sk && !x.in && x.n === sk.in);
+              return <div key={i} class={inside ? 'skill held' : 'skill'}>{inside && <p class="small muted">Socketed in {sk.in}</p>}<div class="row" style="flex-wrap:nowrap"><input list="skills" aria-label={`Skill ${i + 1}`} placeholder="Skill" style="flex:1" value={sk.n} onInput={(e) => edit({ n: e.currentTarget.value })} /><button class="plain" aria-label={`Remove ${sk.n || `skill ${i + 1}`}`} onClick={() => removeSkill(i)}>Remove</button></div>
                 {[...sk.s, ...(sk.s.length < 5 ? [''] : [])].map((s, n) => <input key={n} list="supports" aria-label={`Support ${n + 1} for skill ${i + 1}`} placeholder="Add support" value={s} onChange={(e) => { const next = [...sk.s]; next[n] = e.currentTarget.value; edit({ s: next.filter(Boolean) }); }} />)}
                 {tips.length > 0 && sk.s.length < 5 && <div class="chips small"><span class="muted">Recommended in game:</span>{tips.map((t) => <button key={t} class="plain" onClick={() => edit({ s: [...sk.s, t] })}>{t}</button>)}</div>}</div>; })}
             {lostSkill && <p class="small" role="status">Removed {lostSkill.n || 'a skill'}. <button class="plain" onClick={back}>Undo</button></p>}

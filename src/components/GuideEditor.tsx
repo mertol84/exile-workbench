@@ -8,6 +8,7 @@ import { REPO } from '../data/site';
 import { Tree, type TreeData } from '../lib/tree';
 import { decodeBuild, encodeBuild } from '../lib/share';
 import { decodeCode, readCharacter } from '../lib/pob';
+import { holders } from '../lib/holders';
 import type { SavedBuild, SavedCharacter } from '../lib/character';
 import { NumberInput } from './Shared';
 import { cleanGuide, describe, emptyGuide, fileName, guideFile, MAX, missing, packGuide, parseLines, parseSkills, RATINGS, readGuideFile, safeLink, SECTION_IDEAS, skillsText, STAGE_IDEAS, TAGS, type Guide, type Section, type Stage } from '../lib/guide';
@@ -47,7 +48,7 @@ export default function GuideEditor({ patch }: { patch: string }) {
   const build = (s: Pick<Stage, 'b'>) => { const b = data && tree && s.b ? decodeBuild(s.b, data) : null; return b && tree!.prune(b); };
   const title = (s: Pick<Stage, 'b'>) => { const b = build(s), c = b && tree!.cls(b.cls); return c ? c.ascendancies.find((a) => a.id === b!.asc)?.name ?? c.name : ''; };
   const read = async (text: string): Promise<Built> => {
-    const c = readCharacter(await decodeCode(text), tree!);
+    const c = readCharacter(await decodeCode(text), tree!, await holders());
     return { level: c.level, b: encodeBuild(c.build, data!), skills: c.skills.slice(0, MAX.skills), gear: c.gear.slice(0, MAX.items), jewels: c.jewels.slice(0, MAX.items) };
   };
   /** New stages go in by level, so the guide reads from the first hours to the finished build. */
@@ -135,7 +136,7 @@ export default function GuideEditor({ patch }: { patch: string }) {
               <div class="group" role="group" aria-label={`Order of ${what}`}>{mover(i, g.stages.length, what, (by) => { setFresh(null); setStages(move(g.stages, i, by)); })}</div>
             </div>
             <p class="small muted">{[title(s), pts && `${pts.passive} passive points`, pts && pts.ascendancy > 0 && `${pts.ascendancy} ascendancy points`, `${s.gear.length} ${s.gear.length === 1 ? 'item' : 'items'}`, s.jewels.length > 0 && `${s.jewels.length} ${s.jewels.length === 1 ? 'jewel' : 'jewels'}`].filter(Boolean).join(', ')}.</p>
-            <Typed rows={Math.max(3, s.skills.length + 1)} label="Skills, one per line, with supports after a colon" placeholder="Lightning Spear: Volt, Primal Armament" value={s.skills} set={(skills) => editStage(i, { skills })} parse={parseSkills} show={skillsText} />
+            <Typed rows={Math.max(3, s.skills.length + 1)} label="Skills, one per line, with supports after a colon. Start a line with > for a skill socketed in the one above, such as a spell in Cast on Critical" placeholder="Lightning Spear: Volt, Primal Armament" value={s.skills} set={(skills) => editStage(i, { skills })} parse={parseSkills} show={skillsText} />
             <label class="field">What changes at this stage, and why<textarea rows={4} maxLength={MAX.notes} value={s.notes} onInput={(e) => editStage(i, { notes: e.currentTarget.value })} /><span>{FORMAT}</span></label>
             {fresh?.i === i ? <form class="stack" style="gap:.6rem" onSubmit={update}>
               <label class="field">New Path of Building code for {what}<textarea rows={3} spellcheck={false} autocomplete="off" value={fresh.code} onInput={(e) => setFresh({ i, code: e.currentTarget.value, error: '' })} /></label>

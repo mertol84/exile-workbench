@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blocks, cleanGuide, describe, emptyGuide, fileName, guideFile, missing, packGuide, parseLines, parseSkills, readGuideFile, safeLink, skillsText, unpackGuide, videoId, type Guide } from '../src/lib/guide.ts';
+import { readSkillsParam, skillsParam } from '../src/lib/share.ts';
 
 const ring = { slot: 'Ring 1', name: 'Doom Loop', base: 'Ruby Ring', rarity: 'rare', lines: ['+30% to Fire Resistance', '+12% to Cold Resistance'], kinds: ['implicit', ''] as ('' | 'implicit' | 'rune')[], res: { fire: 30, cold: 12, lightning: 0, chaos: 0 }, level: 70 };
 const guide: Guide = { ...emptyGuide('1.0'), title: 'Lightning Spear: Zero to Endgame!', author: 'Ana', link: 'https://example.com/ana', video: 'https://youtu.be/abcdefghijk', summary: 'Fast.', tags: ['Budget'], ratings: { clear: 5, boss: 3 },
@@ -42,6 +43,13 @@ test('skills and lists typed as text', () => {
   const typed = 'Lightning Spear: Volt, Primal Armament\nHerald of Thunder';
   assert.equal(skillsText(guide.stages[0].skills), typed);
   assert.deepEqual(parseSkills(` ${typed} \n\n: nothing\nSpark:  a,, b ,c,d,e,f`), [...guide.stages[0].skills, { n: 'Spark', s: ['a', 'b', 'c', 'd', 'e'] }]);
+  // A skill socketed in another is written under it with ">", and moves there when it was listed elsewhere.
+  const held = [{ n: 'Comet', s: ['Echo'], in: 'Cast on Critical' }, { n: 'Spark', s: [] }, { n: 'Cast on Critical', s: ['Fluke'] }, { n: 'Arc', s: [], in: 'Gone' }];
+  assert.equal(skillsText(held), 'Spark\nCast on Critical: Fluke\n> Comet: Echo\nArc');
+  assert.deepEqual(parseSkills('> Lost\nSpark\nCast on Critical: Fluke\n > Comet: Echo'), [{ n: 'Lost', s: [] }, { n: 'Spark', s: [] }, { n: 'Cast on Critical', s: ['Fluke'] }, { n: 'Comet', s: ['Echo'], in: 'Cast on Critical' }]);
+  assert.deepEqual(cleanGuide({ stages: [{ skills: [{ n: 'Comet', s: [], in: ' Cast on Critical ' }, { n: 'Arc', s: [], in: 5 }] }] })!.stages[0].skills, [{ n: 'Comet', s: [], in: 'Cast on Critical' }, { n: 'Arc', s: [] }]);
+  assert.equal(skillsParam(held), 'Spark~Cast on Critical_Fluke~_Comet_Echo~Arc');
+  assert.deepEqual(readSkillsParam('_Lost~Spark~Cast on Critical_Fluke~_Comet_Echo_b_c', 12, 2), [{ n: 'Lost', s: [] }, { n: 'Spark', s: [] }, { n: 'Cast on Critical', s: ['Fluke'] }, { n: 'Comet', s: ['Echo', 'b'], in: 'Cast on Critical' }]);
   assert.deepEqual(parseLines('- Fast\n\n* Cheap \nTanky'), ['Fast', 'Cheap', 'Tanky']);
 });
 test('written text becomes paragraphs, headings and lists', () => {
