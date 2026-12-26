@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Affixes';
+---
+<Layout title="Affix names" description="Look up what the name of a Path of Exile 2 magic item says about its modifiers and tiers.">
+  <div class="intro"><h1>Affix names</h1><p class="muted">Type the name of a magic item to see which modifiers it has and how good their tiers are.</p></div>
+  <Tool client:load />
+</Layout>

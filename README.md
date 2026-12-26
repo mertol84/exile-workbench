@@ -2,11 +2,11 @@
 
 Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
-- Character: connect character, build planner, passive finder, compare builds, respec plan, ascendancies, gem finder, support upgrades, resistances
-- Items: gear review, upgrade check, item check, crafting, modifier finder, item level guide, weapon DPS, stash search
-- Loot: loot filter, filter check, pickup guide
-- Trade: currency prices, market movers, price history, league prices, watchlist, exchange calculator, currency table, rank prices, stash value, craft budget
-- Progress: campaign checklist, levelling order, waystone check, farming tracker, savings goal, temple planner, backup
+- Character: connect character, build planner, passive finder, compare builds, respec plan, ascendancies, gem finder, support upgrades, resistances, stat totals
+- Items: gear review, upgrade check, item check, crafting, modifier finder, affix names, item level guide, weapon DPS, stash search
+- Loot: loot filter, filter check, pickup guide, party split
+- Trade: currency prices, market movers, price range, price history, league prices, watchlist, exchange calculator, currency table, rank prices, stash value, craft budget
+- Progress: campaign checklist, levelling order, waystone check, farming tracker, savings goal, wealth log, temple planner, backup
 
 ## Run it
 
@@ -44,6 +44,8 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Resistances leaves out Armour, because sources disagree on the 1.0 formula.
 - Temple rules for 1.0 are not confirmed, so tiers are set by hand.
 - Rank prices only compares prices. Reforging recipes for 1.0 are not confirmed, so players enter how many items a combine takes.
+- Stat totals adds up the lines written on gear and passives. It does not work out final values such as total Life, and it guesses which modifiers only change their own item from their wording and slot.
+- Affix names reads magic item names. Rare item names say nothing about their modifiers.
 - Respec plan covers the main tree only and does not show gold costs.
 - Loot filters cannot be loaded into the game from here. Filter check compares names with `public/data/names.json`, and the loot filter matches a character's gear with `public/data/gear.json`, so run `npm run data:game` after each patch. Alert sounds cannot be played on the page.
 - Uncut support gems share one filter rule, because it is not confirmed that filters can tell their levels apart.

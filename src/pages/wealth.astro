@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Wealth';
+---
+<Layout title="Wealth log" description="Record what your Path of Exile 2 currency is worth and watch it change over a league.">
+  <div class="intro"><h1>Wealth log</h1><p class="muted">Record what you have from time to time and see how it grows over the league.</p></div>
+  <Tool client:load />
+</Layout>
