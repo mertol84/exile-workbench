@@ -54,7 +54,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Rune finder takes "Armour" to mean helmets, body armour, gloves, boots, shields and foci, because the data does not spell it out.
 - Rune planner only counts plain resistance lines on armour, shields and foci. Conditional lines, maximum resistances and runes without a price are listed but not planned.
 - Requirements check uses each base's requirements. Modifiers that change requirements are flagged, not worked out, attributes are an estimate the player can correct, and skill gem requirements are not checked.
-- Skill details shows numbers for the gem alone. Quality lines show X instead of a number, because the scale of the quality values in the data is not confirmed.
+- Skill details shows numbers for the gem alone. Quality lines show the bonus at 20% quality.
 - Unique list has names and item classes only, with no modifiers or prices.
 - Monster stats shows base values for a normal monster. It does not work out hit chance, evade chance or damage reduction, because the 1.0 formulas are not confirmed.
 - Currency guide uses the game's own descriptions, which do not say which modifier an essence or similar item adds. The data also holds items left over from the first game; items without a price are hidden until asked for.

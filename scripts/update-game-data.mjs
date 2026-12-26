@@ -105,8 +105,8 @@ await Promise.all([
   writeFile(new URL('src/data/game.json', ROOT), JSON.stringify({ version, itemClasses, classes: classes.map((c) => ({ name: c.name, index: c.index, ascendancies: c.ascendancies.map((a) => a.name) })) }, null, 1) + '\n'),
 ]);
 // Reference data for the lookup tools.
-const [augments, areas, monsters, keywords, characters, skills, uniques] = await Promise.all(
-  ['augments', 'world_areas', 'default_monster_stats', 'keywords', 'characters', 'skills', 'uniques'].map((f) => get(`${REPOE}${f}.min.json`)));
+const [augments, areas, monsters, keywords, characters, skills, uniques, handlers] = await Promise.all(
+  ['augments', 'world_areas', 'default_monster_stats', 'keywords', 'characters', 'skills', 'uniques', 'stat_value_handlers'].map((f) => get(`${REPOE}${f}.min.json`)));
 const released = (b) => b?.release_state === 'released' && b.name && !/^\[|DNT|UNUSED/.test(b.name);
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const texts = (o) => Object.values(o ?? {}).flatMap((t) => clean(t).split('\n')).filter(Boolean);
@@ -160,6 +160,18 @@ const uses = [...new Map(Object.values(bases).filter((b) => released(b) && USES[
   .map((b) => [b.name, { n: b.name, c: USES[b.item_class], d: clean(b.properties.description).replace(/\s*\n\s*/g, ' '), ...(b.properties.stack_size && { s: b.properties.stack_size }) }])).values()]
   .sort((a, b) => a.n.localeCompare(b.n));
 
+// Quality lines as they read at 20% quality. The data holds thousandths per 1% of quality, so 20% is the value divided by 50.
+// A name after a slash, such as milliseconds_to_seconds, says how the game shows the number. Lines missing a value are left out.
+function qualityLines(q) {
+  let ok = true;
+  const text = clean(q.stat).replace(/\{([^}]*)\}/g, (_, key) => {
+    const [id, how] = key.split('/'), raw = q.stats?.[id], h = how ? handlers[how] : {};
+    if (typeof raw !== 'number' || !h || h.values) { ok = false; return ''; }
+    const v = ((raw / 50) * (h.multiplier ?? 1) + (h.addend ?? 0)) / (h.divisor ?? 1), places = h.precision ?? 2;
+    return h.fixed ? v.toFixed(places) : String(round(v * 10 ** places) / 10 ** places);
+  }).replace(/\+-/g, '-');
+  return ok ? text.split('\n').filter(Boolean) : [];
+}
 // One file per skill gem with its numbers at every level. Lines that never change are in "fixed".
 await rm(new URL('skills/', OUT), { recursive: true, force: true });
 await mkdir(new URL('skills/', OUT), { recursive: true });
@@ -183,7 +195,7 @@ for (const g of Object.values(gems)) {
       ...(s.cast_time && { cast: s.cast_time / 1000 }), ...(st.cooldown && { cd: st.cooldown / 1000 }), ...(st.costs && Object.keys(st.costs).length && { cost: st.costs }),
       ...(st.reservations && Object.keys(st.reservations).length && { res: st.reservations }), ...(st.attack_speed_multiplier !== undefined && { spd: 100 + st.attack_speed_multiplier }),
       sets: s.stat_sets.map((ss, i) => ({ label: clean(Array.isArray(ss.label) ? ss.label[0] : ss.label ?? '') || (i ? `Part ${i + 1}` : ''), ...(ss.static.crit_chance && { crit: ss.static.crit_chance / 100 }),
-        fixed: texts(ss.static.stat_text), quality: (ss.static.quality_stats ?? []).map((q) => clean(q.stat).replace(/\{([^}]*)\}/g, (_, id) => String((q.stats?.[id] ?? 0) / (/final_chance_%|%_chance/.test(id) ? 100 : 1)))) })),
+        fixed: texts(ss.static.stat_text), quality: (ss.static.quality_stats ?? []).flatMap(qualityLines) })),
       levels,
     };
   }).filter((s) => Object.keys(s.levels).length);

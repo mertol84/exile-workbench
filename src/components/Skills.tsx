@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useJson } from '../lib/useJson';
 import { useSaved } from '../lib/store';
 import type { SavedBuild } from '../lib/character';
-import { changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, qualityText, type SkillFile, type SkillPart, type SkillRef } from '../lib/skillInfo';
+import { changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, type SkillFile, type SkillPart, type SkillRef } from '../lib/skillInfo';
 
 const EXAMPLE = 'spark', USUAL = 20;
 export default function Skills() {
@@ -39,7 +39,7 @@ export default function Skills() {
             {levels.length > 1 ? <label class="field" style="justify-items:start">Gem level {at}<input type="range" min={levels[0]} max={levels[levels.length - 1]} value={at} onInput={(e) => setLevel(Number(e.currentTarget.value))} /></label>
               : <p>This skill only has numbers for level {at}.</p>}
             {file.data.parts.map((p, i) => <Part key={`${skill.f}-${i}`} p={p} level={at} title={file.data!.parts.length > 1 ? partName(p.n) || skill.n : ''} />)}
-            <p class="small muted">Numbers are for the gem alone, without supports, passives or gear. An X in a quality line stands for a number the data does not give reliably. Levels above {USUAL} usually need bonuses to gem levels.</p></>}
+            <p class="small muted">Numbers are for the gem alone, without supports, passives or gear. Levels above {USUAL} usually need bonuses to gem levels.</p></>}
         </section>}
       </div>
       <p class="sr" role="status">{pick && file.data ? `Showing ${file.data.n}, level ${at}` : ''}</p>
@@ -66,7 +66,7 @@ function Part({ p, level, title }: { p: SkillPart; level: number; title: string 
         {s.label && sets.length > 1 && <h4 style="margin:0;font-weight:600">{s.label}</h4>}
         <ul class="bare">{s.crit && <li>Critical hit chance {s.crit}%</li>}{s.lines.map((l, n) => <li key={n}>{l}</li>)}</ul></div>)}
       {!sets.length && !info.length && !p.text && <p class="muted">The game data has no numbers for this part.</p>}
-      {quality.length > 0 && <div class="stack" style="gap:.3rem"><h4 style="margin:0;font-weight:600">Improved by quality</h4><ul class="bare">{quality.map((l) => <li key={l}>{qualityText(l)}</li>)}</ul></div>}
+      {quality.length > 0 && <div class="stack" style="gap:.3rem"><h4 style="margin:0;font-weight:600">At 20% quality</h4><ul class="bare">{quality.map((l) => <li key={l}>{l}</li>)}</ul></div>}
       {columns.length > 0 ? <details><summary style="font:inherit">What changes with each level</summary>
         <div class="scroll"><table class="tight"><thead><tr><th>Level</th>{columns.map((c, i) => <th key={i} style="min-width:7rem">{c.head}</th>)}</tr></thead>
           <tbody>{rows.map((lv) => <tr key={lv} aria-current={lv === at ? 'true' : undefined} class={lv === at ? 'differs' : undefined}><th scope="row">{lv}</th>{columns.map((c, i) => <td key={i}>{c.cells.get(lv) ?? '–'}</td>)}</tr>)}</tbody></table></div>

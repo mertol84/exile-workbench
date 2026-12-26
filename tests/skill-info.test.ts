@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { amounts, changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, qualityText, type SkillFile, type SkillRef } from '../src/lib/skillInfo.ts';
+import { amounts, changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, type SkillFile, type SkillRef } from '../src/lib/skillInfo.ts';
 
 const load = (f: string) => JSON.parse(readFileSync(new URL('../public/data/' + f, import.meta.url), 'utf8'));
 const all: SkillRef[] = load('skills.json'), open = (f: string): SkillFile => load(`skills/${f}.json`);
@@ -26,7 +26,6 @@ test('columns for lines that change', () => {
 test('labels and names', () => {
   assert.deepEqual(['SecondaryExplosion', 'ProjectileHideDescription', 'BoltsNoDescription', '', 'Part 2', 'MinionInfo', 'DSFirstImpact', 'AoE'].map(labelOf), ['Secondary explosion', 'Projectile', 'Bolts', '', 'Part 2', '', 'DS first impact', 'Area']);
   assert.deepEqual([partName('Command: {0} '), partName('Spark')], ['Command', 'Spark']);
-  assert.equal(qualityText('+5% chance to fire 2 more'), '+X% chance to fire X more');
 });
 test('every skill file can be shown', () => {
   let most = 0;

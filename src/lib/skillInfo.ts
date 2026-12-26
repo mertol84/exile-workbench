@@ -34,8 +34,6 @@ export function labelOf(label: string) {
 }
 /** "Command: {0}" has a gap for a name the data does not have. */
 export const partName = (n: string) => n.replace(/:?\s*\{\d+\}\s*$/, '').trim();
-/** Numbers in quality lines do not have the right scale in the data, so only the wording is kept. */
-export const qualityText = (line: string) => line.replace(/\d+(?:\.\d+)?/g, 'X');
 
 export interface Column { set: number; head: string; cells: Map<number, string> }
 const NUM = /\d+(?:,\d{3})*(?:\.\d+)?/g;
