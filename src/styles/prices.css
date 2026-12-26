@@ -1,0 +1,139 @@
+/* The pages that read currency exchange prices: prices, movers, history, leagues and ranks. */
+
+/* Controls. One row on a wide screen, two columns on a phone. */
+.px-find { display: flex; flex-wrap: wrap; gap: 1rem .9rem; align-items: end; }
+.px-find .field, .px-choice { min-width: 0; }
+.px-find :is(input, select), .px-find button, .px-choice button { min-height: 2.75rem; }
+.px-find .px-search { flex: 1 1 18rem; }
+.px-choice { display: grid; gap: .25rem; font-size: .875rem; color: var(--lichen); }
+.px-choice button { font-size: 1rem; }
+.stack.px-page { gap: 1.25rem; }
+.px-wait { min-height: 24rem; }
+
+/* One item: its name, its price and the week behind it. */
+.px-title { font-size: 2.6rem; color: var(--rare); overflow-wrap: anywhere; }
+.px-quote { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.px-quote .px-title + p { margin-top: -.3rem; }
+.px-price strong { font: 500 2.9rem/1 var(--display); }
+.px-quote .px-week { margin: .75rem 0 .35rem; }
+
+/* The week as a line. Prices stand at the heights they mark. */
+.px-week { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem .9rem; font-size: .875rem; color: var(--lichen); }
+.px-plot { position: relative; height: 7rem; border-block: 1px solid var(--ledge); }
+.px-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.px-plot path { fill: none; stroke: var(--verdigris); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.px-dot, .px-then { width: .65rem; height: .65rem; border-radius: 50%; background: var(--bone); }
+.px-then { background: var(--deep); border: 2px solid var(--rare); }
+.px-plot > span { position: absolute; translate: -50% -50%; }
+.px-ends { display: flex; flex-direction: column; justify-content: space-between; margin-block: -.6rem; }
+.px-days { grid-column: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .75rem; }
+.px-key { display: flex; align-items: center; gap: .35rem; } .px-key .px-dot { margin-left: .5rem; }
+
+/* Prices: the chosen item stays beside the list. On a phone it opens under its own row. */
+.px-lookup { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 2rem; align-items: start; }
+.px-lookup > aside { order: 1; }
+.px-list tbody tr { cursor: pointer; }
+.px-list td:first-child { padding: 0; }
+.px-list tr.on { background: var(--slate); box-shadow: inset 3px 0 var(--rare); }
+button.px-name { display: block; width: 100%; min-height: 2.75rem; padding: .5rem .6rem; text-align: left; background: none; border: 0; border-radius: 0; }
+button.px-name:focus-visible { outline-offset: -2px; }
+.px-list .on button.px-name { color: var(--rare); }
+.px-inline { display: none; }
+.px-more { justify-self: start; min-height: 2.75rem; }
+
+/* The finding in one line, with what it rests on beside it. */
+.px-finding { display: grid; gap: .6rem 2.5rem; margin-block: .5rem; }
+.px-lead { font: 500 1.9rem/1.1 var(--display); text-wrap: balance; }
+.px-lead strong { font-weight: 500; font-size: 1.55em; color: var(--rare); }
+
+/* Movers: both directions side by side, or one at a time on a phone. */
+.px-sides { display: none; }
+.px-both { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; align-items: start; }
+.px-side .px-title { font-size: 2rem; }
+.px-moves td:nth-child(2) { width: 7.5rem; }
+/* Rises grow from the left edge and falls from the right. */
+.px-size { display: flex; height: .4rem; margin-top: .3rem; background: var(--deep); }
+.px-size > span { background: currentColor; }
+.down .px-size { justify-content: flex-end; }
+
+/* History */
+.px-pair .field { flex: 1 1 12rem; }
+.px-find.px-pair { align-items: start; }
+.px-pair .px-swap { margin-top: 1.55rem; }
+.stack.px-history { gap: 1.5rem; }
+.px-facts { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding-block: .9rem; border-block: 1px solid var(--ledge); }
+.px-facts dt { font-size: .875rem; color: var(--lichen); }
+.px-facts dd { margin: 0; text-align: left; font: 500 1.7rem/1.1 var(--display); }
+summary.px-open { font: inherit; padding: .65rem 0; }
+
+/* Leagues: the two names are the question, and also how it is changed. */
+.px-versus { display: flex; flex-wrap: wrap; gap: .75rem 3rem; align-items: end; }
+.px-versus label { display: grid; justify-items: start; gap: .1rem; min-width: 0; font-size: .875rem; color: var(--lichen); }
+.px-versus select.title { min-height: 2.75rem; }
+.px-versus select.title.asc { font-size: 2rem; }
+.px-shares { display: grid; gap: .6rem; padding-block: .5rem; }
+.px-shares dl { margin: 0; display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; }
+.px-shares dl > div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: .5rem; }
+.px-shares dd { margin: 0; font: 500 2.2rem/1 var(--display); }
+.px-shares .less dd { color: var(--verdigris); } .px-shares .more dd { color: var(--rare); }
+.px-share { display: flex; gap: 2px; height: .75rem; overflow: hidden; border-radius: 1px 6px 1px 6px; }
+.px-share > span { flex: 0 1 0; min-width: 3px; background: #6d8a85; }
+.px-share > .less { background: var(--verdigris); } .px-share > .more { background: var(--rare); }
+
+/* A bar that leaves the middle line to the left when cheaper and to the right when dearer. */
+.px-gap { display: grid; grid-template-columns: minmax(2.75rem, 1fr) 8.75rem; gap: .9rem; align-items: center; }
+.px-lean { position: relative; height: .6rem; background: var(--deep); }
+.px-lean::before { content: ''; position: absolute; z-index: 1; left: 50%; top: -.25rem; bottom: -.25rem; width: 2px; translate: -50% 0; background: var(--lichen); }
+.px-lean > span { position: absolute; top: 0; bottom: 0; background: var(--rare); }
+.px-lean > .less { background: var(--verdigris); }
+.px-leagues th { vertical-align: bottom; white-space: normal; } .px-leagues th.num { width: 10rem; } .px-leagues th:first-child { width: 32%; }
+
+/* Ranks: each pair is two things you could buy, one above the other. */
+.px-head { display: grid; gap: .25rem; margin-top: 1rem; }
+.px-head h2 .muted { font: 400 1rem var(--body); }
+.px-ranks td:first-child { width: 42%; }
+.px-buy { display: flex; justify-content: space-between; gap: 1rem; padding: .1rem 0; color: var(--lichen); }
+.px-buy.best { color: var(--bone); font-weight: 600; }
+
+@media (max-width: 56rem) {
+  .px-find { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .px-find > .px-search, .px-find > .px-choice { grid-column: 1 / -1; }
+  .px-find :is(input, select) { width: 100%; }
+  .px-choice .group button { flex: 1 1 auto; padding-inline: .5rem; }
+  .px-lookup { grid-template-columns: minmax(0, 1fr); }
+  .px-lookup > aside, .px-list .px-wide { display: none; }
+  .px-list tr.px-inline { display: table-row; cursor: auto; background: var(--slate); box-shadow: inset 3px 0 var(--rare); }
+  .px-list tr.px-inline td { padding: .25rem .9rem 1.1rem; }
+  .px-list tr.on td { border-bottom: 0; }
+  .px-list :is(th, td):not(:first-child) { padding-inline: .4rem; }
+  .px-list th { white-space: normal; vertical-align: bottom; }
+  .px-both { grid-template-columns: minmax(0, 1fr); }
+  .px-choice.px-sides { display: grid; }
+  .px-choice.px-sides > span, .px-side.px-off, .px-side > h2, .px-moves .px-wide { display: none; }
+  .px-moves td:nth-child(2) { width: 5.5rem; }
+  .px-moves :is(th, td) { padding-inline: .4rem; }
+  .px-find .px-swap { grid-column: 1 / -1; margin: 0; }
+  .px-pair > .field:first-child, .px-three > .px-choice + .field { grid-column: 1 / -1; }
+  .px-lead { font-size: 1.6rem; }
+  .px-versus { display: grid; gap: .5rem; }
+  .px-versus select.title, .px-versus select.title.asc { font-size: 1.7rem; min-height: 2.75rem !important; }
+  .px-shares dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: .5rem; }
+  .px-shares dl > div { flex-direction: column-reverse; gap: .1rem; }
+}
+/* Each row becomes a block: the answer under the name, then the figures behind it with their own labels. */
+@media (max-width: 44rem) {
+  .px-key { order: 1; flex-basis: 100%; white-space: nowrap; }
+  .px-moves td:nth-child(2) { width: 4.5rem; }
+  .px-moves td.num { white-space: normal; }
+  .px-find .group button { padding-inline: .3rem; }
+  .px-cards, .px-cards tbody { display: block; }
+  .px-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .px-cards tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem 1rem; padding: .9rem 0; border-bottom: 1px solid var(--ledge); }
+  .px-cards tbody td { padding: 0; border: 0; text-align: left; white-space: normal; }
+  .px-cards.px-ranks td:nth-child(-n+2) { grid-column: 1 / -1; }
+  .px-cards td[data-label] { display: flex; flex-direction: column; justify-content: space-between; }
+  .px-leagues .px-gap { grid-template-columns: 2.75rem minmax(0, 1fr); gap: .6rem; }
+  .px-cards.px-ranks td:first-child { width: auto; }
+  .px-leagues td:first-child { font-weight: 600; }
+  .px-cards td[data-label]::before { content: attr(data-label); font-size: .875rem; font-weight: 400; color: var(--lichen); }
+}
