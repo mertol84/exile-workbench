@@ -82,23 +82,39 @@ footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; bord
 
 .hero { --edge: max(1.25rem, calc(50% - 37.75rem)); position: relative; min-height: clamp(34rem, 80vh, 50rem); overflow: hidden; background: var(--deep); display: grid; align-items: center; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* The tree fades out behind the text. */
-.hero::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--deep) calc(var(--edge) + 34rem), transparent calc(var(--edge) + 42rem)); pointer-events: none; }
+/* The connected character's tree fades out behind the text. */
+.hero:not(.hollow)::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--deep) calc(var(--edge) + 34rem), transparent calc(var(--edge) + 42rem)); pointer-events: none; }
 .hero-text { position: relative; z-index: 2; margin-left: var(--edge); width: min(34rem, calc(100% - 2.5rem)); display: grid; gap: 1rem; padding: 1.5rem 0; }
-.known .hero-text.loading { visibility: hidden; }
-.connect { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; }
-/* Room for two lines, so picking a class does not move the buttons. */
-.next { min-height: 5.8rem; align-content: start; }
+/* The tree up close. --unit is the length of 1,000 tree units, so the class buttons land on their starts. */
+.hollow { --unit: clamp(10.75rem, 20vh, 13rem); min-height: max(38rem, calc(100vh - 3.6rem)); justify-items: center; }
+.hollow > :not(canvas) { grid-area: 1 / 1; }
+.known .hollow.loading > * { visibility: hidden; }
+.ring { position: relative; width: calc(var(--unit) * 2); height: calc(var(--unit) * 2); pointer-events: none; }
+.start { position: absolute; translate: -50% -50%; display: grid; gap: .3rem; pointer-events: auto; }
+.start.flat { grid-auto-flow: column; }
+.start button { padding: .4rem .8rem; box-shadow: 0 0 0 5px var(--deep); }
+.middle { position: relative; z-index: 1; width: calc(var(--unit) * 1.8); display: grid; gap: .9rem; justify-items: center; text-align: center; }
+.middle h1 { font-size: calc(var(--unit) * .29); }
+.middle p { text-wrap: balance; }
+.middle .chips { justify-content: center; }
+.middle.chosen { visibility: hidden; }
+.pick { display: grid; gap: .8rem; justify-items: center; } .choice:empty { display: none; }
+.class-name { font: 500 calc(var(--unit) * .3)/1 var(--display); color: var(--rare); }
 .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .chips button { padding: .35rem .7rem; }
-.chips .button { display: inline-flex; align-items: center; }
-.home { max-width: 78rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; display: grid; gap: 3.5rem; }
-.featured { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
-.featured li { position: relative; display: grid; gap: .4rem; align-content: start; border: 1px solid transparent; }
-.featured li:hover { border-color: var(--verdigris); }
-.featured h3 { font-size: 1.6rem; }
-.featured a { text-decoration: none; }
-.featured a::after { content: ''; position: absolute; inset: 0; }
+.chips .button { display: inline-flex; align-items: center; padding: .35rem .7rem; }
+.home { max-width: 78rem; margin: 0 auto; padding: 4rem 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.home h4 { margin: 0; font-weight: 600; }
+.deep { background: var(--deep); }
+.tree-search { max-width: 90rem; margin: 0 auto; padding: 4rem 1.25rem 4rem max(1.25rem, calc(50vw - 37.75rem)); display: grid; grid-template-columns: 24rem minmax(0, 1fr); gap: 3rem; align-items: center; }
+.tree-search canvas { width: 100%; height: min(50rem, 90vh); }
+.hits { max-height: 21rem; overflow: auto; padding: 3px; }
+.hits button { width: 100%; display: grid; gap: .1rem; padding: .55rem .7rem; text-align: left; background: none; }
+.hits button[aria-pressed=true] { background: var(--slate); color: var(--bone); }
+.brief-item textarea { height: 24rem; font-size: .875rem; }
+.acts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem 2rem; }
+.acts ul { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .3rem; }
+.closing { justify-items: center; text-align: center; padding-block: 5.5rem; }
 /* Each group of tools is a path on the tree. Pointing at a tool lights its passive. */
 .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 2rem; }
 .paths h3 { font-size: 1.6rem; padding-left: 2rem; position: relative; }
@@ -216,13 +232,29 @@ progress { width: 100%; height: .5rem; accent-color: var(--verdigris); }
   .intro::after { display: none; }
   .hero { min-height: 0; }
   .hero::before { display: none; }
-  .hero canvas { position: static; height: 13rem; }
+  .hero:not(.hollow) canvas { position: static; height: 13rem; }
   .hero-text { margin-left: 1.25rem; padding-top: .5rem; }
-  .next { min-height: 0; } .next:empty { display: none; }
+  /* Too narrow for the headline in the hollow, so it goes above the ring. The chosen class still fits. */
+  .hollow { --unit: clamp(6.2rem, 28vw, 11rem); min-height: 0; }
+  .hollow > .middle:not(.choice) { grid-area: 1 / 1; }
+  .hollow > .ring, .pick { grid-area: 2 / 1; }
+  .choice { display: contents; }
+  .pick { position: relative; z-index: 1; }
+  .pick .button.main { padding-inline: .7rem; }
+  .pick.more { grid-area: 3 / 1; width: 100%; padding: 1.25rem; background: var(--deep); text-align: center; }
+  .middle.chosen { visibility: visible; }
+  .middle:not(.choice) { width: 100%; justify-items: start; text-align: left; padding: 1.75rem 1.25rem 1.25rem; background: var(--deep); }
+  .middle h1 { font-size: 2.7rem; } .class-name { font-size: 2.4rem; }
+  .ring { margin: calc(var(--unit) * .49 + 5rem) 0; }
+  .start button { min-height: 2.75rem; padding: .3rem .6rem; }
+  .tree-search { grid-template-columns: minmax(0, 1fr); padding: 3rem 1.25rem; gap: 1.5rem; }
+  .tree-search canvas { height: calc(100vw - 2.5rem); max-height: 40rem; order: -1; }
+  .hits { max-height: 17rem; }
+  .acts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 1rem; }
+  .home { padding-block: 3rem; }
   .chips button, .chips .button { min-height: 2.75rem; }
   .brief .trend { display: none; }
   .brief th { white-space: normal; vertical-align: bottom; } .brief :is(th, td) { padding-inline: .35rem; }
-  .featured .panel { padding: 1rem 1.1rem; }
   .paths { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 2rem 1rem; }
   .paths a { min-height: 2.75rem; }
   .site nav { width: 100%; gap: .25rem 1rem; }
