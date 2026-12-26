@@ -39,3 +39,11 @@ export function wholeRatio(rate: number, max: number): [number, number] | null {
   }
   return best;
 }
+
+/** Price change in percent since the saved hour closest to `back` hours ago, biggest move first. */
+export function movers<T extends { p: number; v: number; h: (number | null)[] }>(items: T[], hours: number[], back: number, minTraded: number) {
+  const goal = hours[hours.length - 1] - back * 3600;
+  const at = hours.reduce((best, h, i) => (Math.abs(h - goal) < Math.abs(hours[best] - goal) ? i : best), 0);
+  return items.flatMap((item) => { const was = item.h[at]; return was && item.v >= minTraded ? [{ item, was, change: (item.p / was - 1) * 100 }] : []; })
+    .sort((a, b) => Math.abs(Math.log(b.item.p / b.was)) - Math.abs(Math.log(a.item.p / a.was)));
+}

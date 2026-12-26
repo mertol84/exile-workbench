@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Prices } from '../lib/prices';
 import { show } from '../lib/prices';
+import type { ComponentChildren } from 'preact';
+import { url } from '../lib/url';
+import { allResists, type ResistState } from '../lib/resist';
 import { valueOf, type Counts } from '../lib/economy';
 
 /** Number box that keeps what is typed, such as "0." or "-", until it is a number. Empty counts as 0. */
@@ -47,4 +50,12 @@ export function Basket({ p, counts, set, empty }: { p: Prices; counts: Counts; s
     {p.data && missing.length > 0 && <p class="small error">Not in the total because nobody traded {missing.length === 1 ? 'it' : 'them'} in this league in the latest hour: {missing.join(', ')}.</p>}
   </div>;
 }
+/** Four bars filled towards each cap. */
+export function ResistBars({ state }: { state: ResistState }) {
+  return <dl class="resists">{allResists(state).map((o) => <div key={o.r} class={`res-${o.r}`}>
+    <dt>{o.r[0].toUpperCase() + o.r.slice(1)}</dt>
+    <dd><span class="bar"><span style={{ width: `${Math.max(0, Math.min(100, (o.actual / o.cap) * 100 || 0))}%` }} /></span><strong class={o.actual < 0 ? 'error' : undefined}>{o.actual}%</strong></dd></div>)}</dl>;
+}
+/** Shown by tools that need a character when there is none. */
+export const NeedCharacter = ({ children }: { children: ComponentChildren }) => <div class="panel stack empty"><p>{children}</p><p><a class="button main" href={url('/character')}>Connect character</a></p></div>;
 export { show };

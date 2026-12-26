@@ -113,8 +113,22 @@ export class Tree {
     }
     return { passive, ascendancy };
   }
+  /** The step before each passive on its shortest route from the build, or undefined for the first step. One search covers the whole tree. */
+  reach(b: Build): Map<number, number | undefined> {
+    const from = new Map<number, number | undefined>(), taken = new Set([...b.nodes, ...this.roots(b)]);
+    let edge = [...taken];
+    while (edge.length) {
+      const next: number[] = [];
+      for (const id of edge) for (const to of this.links.get(id) ?? []) {
+        if (taken.has(to) || from.has(to) || !this.usable(to, b)) continue;
+        from.set(to, taken.has(id) ? undefined : id); next.push(to);
+      }
+      edge = next;
+    }
+    return from;
+  }
   /** Adds up matching stats. "More" and "less" multiply, so those stay as separate lines. */
-  totals(b: Build): string[] {
+  tally(b: Build) {
     const sums = new Map<string, number>(), counts = new Map<string, number>();
     for (const id of b.nodes) for (const line of this.info(id, b).s) {
       const nums = line.match(/\d+(?:\.\d+)?/g);
@@ -123,6 +137,10 @@ export class Tree {
         sums.set(key, (sums.get(key) ?? 0) + Number(nums[0]));
       } else counts.set(line, (counts.get(line) ?? 0) + 1);
     }
+    return { sums, counts };
+  }
+  totals(b: Build): string[] {
+    const { sums, counts } = this.tally(b);
     return [...[...sums].map(([k, v]) => k.replace('#', String(Math.round(v * 100) / 100))), ...[...counts].map(([k, n]) => (n > 1 ? `${k} (${n} times)` : k))]
       .sort((a, b) => a.replace(/^[+\-\d.%\s]+/, '').localeCompare(b.replace(/^[+\-\d.%\s]+/, '')));
   }

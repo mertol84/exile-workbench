@@ -2,12 +2,12 @@ import { useState } from 'preact/hooks';
 import { show, usePrices } from '../lib/prices';
 import { LeaguePicker } from './Shared';
 
-const LABEL: Record<string, string> = {
+export const LABEL: Record<string, string> = {
   StackableCurrency: 'Currency', SoulCore: 'Runes and soul cores', 'Support Skill Gem': 'Support gems', Omen: 'Omens', UncutSkillGemStackable: 'Uncut skill gems',
   UncutReservationGemStackable: 'Uncut spirit gems', UncutSupportGemStackable: 'Uncut support gems', VaultKey: 'Vault keys', PinnacleKeyStackable: 'Pinnacle keys', MapFragment: 'Fragments',
 };
 
-function Spark({ h }: { h: (number | null)[] }) {
+export function Spark({ h }: { h: (number | null)[] }) {
   const pts = h.map((v, i) => [i, v] as const).filter((p): p is readonly [number, number] => p[1] !== null);
   if (pts.length < 2) return <span class="muted small">Too few trades</span>;
   const lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));

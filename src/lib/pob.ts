@@ -3,10 +3,14 @@ import { resistsOf, RESISTS, type Resist } from './item.ts';
 import { ATTRIBUTES, type Attribute, type Build, type Tree } from './tree.ts';
 
 export interface Xml { tag: string; at: Record<string, string>; kids: Xml[]; text: string }
-export interface Gear { slot: string; name: string; base: string; rarity: string; lines: string[]; res: Record<Resist, number> }
+export interface Gear { slot: string; name: string; base: string; rarity: string; lines: string[]; res: Record<Resist, number>;
+  /** Missing on characters connected before these were kept. */
+  level?: number; kinds?: ('' | 'implicit' | 'rune')[] }
 export interface Character {
   cls: string; asc: string; level: number; life: number | null; build: Build; skipped: number;
-  skills: { n: string; s: string[] }[]; gear: Gear[]; jewels: Gear[]; passives: Record<Resist, number>;
+  skills: { n: string; s: string[] }[]; gear: Gear[]; jewels: Gear[]; passives: Record<Resist, number>; campaign: Record<Resist, number>;
+  /** Resistances before the cap, and the caps, as Path of Building works them out. Null when the code has none. */
+  totals: { sum: Record<Resist, number>; max: Record<Resist, number> } | null;
 }
 const MAX = 20_000_000; // characters of XML; real builds are far smaller
 const NOT_CODE = 'This is not a Path of Building code. In Path of Building, open Import/Export Build, choose Generate, then Copy.';
@@ -58,18 +62,24 @@ function gearOf(slot: string, item: Xml): Gear {
   const at = raw.findIndex((l) => /^rarity:/i.test(l)), rarity = raw[at]?.slice(7).trim().toLowerCase() ?? '';
   const titled = rarity === 'rare' || rarity === 'unique' || rarity === 'relic';
   const variant = item.at.variant ?? raw.find((l) => /^selected variant:/i.test(l))?.split(':')[1].trim();
+  let implicits = Number(raw.find((l) => /^implicits:/i.test(l))?.split(':')[1] ?? 0), past = false;
+  const kinds: NonNullable<Gear['kinds']> = [];
   const lines = raw.slice(at + (titled ? 3 : 2)).flatMap((l) => {
+    if (/^implicits:/i.test(l)) { past = true; return []; }
     const tags = l.match(/^(?:\{[^}]*\})*/)![0], text = l.slice(tags.length);
+    const early = past && implicits-- > 0; // the first modifiers after "Implicits: n" are implicits, runes and enchantments
     const only = tags.match(/\{variant:([\d,]+)\}/)?.[1].split(',');
     if (tags.includes('{disabled}') || (only && variant && !only.includes(variant))) return [];
     if (!tags && /^[A-Z][\w /]*: ?/.test(text)) return []; // properties such as "Item Level: 80"
+    kinds.push(/\{(rune|enchant)\}/.test(tags) ? 'rune' : early ? 'implicit' : '');
     const range = Number(tags.match(/\{range:([\d.]+)/)?.[1] ?? 0.5);
     return [text.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (_, a, b) => {
       const v = Number(a) + (Number(b) - Number(a)) * range;
       return String(/\./.test(a + b) ? Math.round(v * 100) / 100 : Math.round(v));
     })];
   });
-  return { slot, rarity, name: raw[at + 1] ?? 'Item', base: titled ? raw[at + 2] ?? '' : '', lines, res: resistsOf({ lines }) };
+  return { slot, rarity, name: raw[at + 1] ?? 'Item', base: titled ? raw[at + 2] ?? '' : '', lines, kinds, res: resistsOf({ lines }),
+    level: Number(raw.find((l) => /^item level:/i.test(l))?.split(':')[1]) || undefined };
 }
 
 export function readCharacter(xml: string, tree: Tree): Character {
@@ -87,7 +97,11 @@ export function readCharacter(xml: string, tree: Tree): Character {
   ([picks.strNodes, picks.dexNodes, picks.intNodes]).forEach((list, i) => { for (const id of ids(list)) attrs.set(id, ATTRIBUTES[i]); });
   // Starting points and masteries cost nothing, and the planner does not store them.
   const spent = [...nodes].filter((id) => !['start', 'ascstart', 'mastery'].includes(tree.node(id)?.k));
-  const build = tree.prune({ cls: cls.index, asc: asc?.id ?? null, nodes: new Set(spent), attrs });
+  // Permanent campaign rewards are stored as free passives that nothing on the tree connects to.
+  const reward = (id: number) => !!tree.node(id)?.f && !tree.links.has(id);
+  const swaps = new Map(all(over, 'VariantOverride').map((v) => [Number(v.at.nodeId), Number(v.at.effectId)]));
+  const rewards = spent.filter(reward).flatMap((id) => { const to = swaps.get(id); return (to === undefined ? undefined : tree.node(to)?.s ?? tree.data.overrides[to]?.s) ?? tree.node(id).s ?? []; });
+  const build = tree.prune({ cls: cls.index, asc: asc?.id ?? null, nodes: new Set(spent.filter((id) => !reward(id))), attrs });
 
   const sk = one(root, 'Skills'), sets = all(sk, 'SkillSet');
   const groups = all(sets.find((s) => s.at.id === sk?.at.activeSkillSet) ?? sets[0] ?? sk, 'Skill');
@@ -102,10 +116,13 @@ export function readCharacter(xml: string, tree: Tree): Character {
   const worn = itemSets.find((s) => s.at.id === bag?.at.activeItemSet) ?? itemSets[0];
   const gear = all(worn, 'Slot').flatMap((s) => { const i = items.get(s.at.itemId); return i && !/Swap|Socket/.test(s.at.name) ? [gearOf(s.at.name, i)] : []; });
   const jewels = all(one(spec, 'Sockets'), 'Socket').flatMap((s) => { const i = items.get(s.at.itemId); return i && build.nodes.has(Number(s.at.nodeId)) ? [gearOf('Jewel', i)] : []; });
-  const life = Number(all(info, 'PlayerStat').find((s) => s.at.stat === 'Life')?.at.value);
+  const stat = (name: string) => Number(all(info, 'PlayerStat').find((s) => s.at.stat === name)?.at.value ?? NaN), life = stat('Life');
+  const each = (f: (name: string) => number) => Object.fromEntries(RESISTS.map((r) => [r, f(r[0].toUpperCase() + r.slice(1) + 'Resist')])) as Record<Resist, number>;
+  const sum = each((n) => stat(n) + (stat(n + 'OverCap') || 0)), max = each((n) => (stat(n + 'OverCap') > 0 ? stat(n) : Math.max(75, stat(n))));
   return {
     cls: cls.name, asc: asc?.name ?? '', level: Number(info!.at.level) || 1, life: life > 0 ? Math.round(life) : null,
-    build, skipped: spent.length - build.nodes.size, skills, gear, jewels,
+    build, skipped: spent.filter((id) => !reward(id)).length - build.nodes.size,
+    campaign: resistsOf({ lines: rewards }), totals: RESISTS.every((r) => Number.isFinite(sum[r])) ? { sum, max } : null, skills, gear, jewels,
     passives: resistsOf({ lines: [...build.nodes].flatMap((id) => tree.info(id, build).s) }),
   };
 }
@@ -116,9 +133,12 @@ const FILLED = ['Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'R
 export function resistRows(c: Character) {
   const sum = (list: Record<Resist, number>[]) => Object.fromEntries(RESISTS.map((r) => [r, list.reduce((n, x) => n + x[r], 0)])) as Record<Resist, number>;
   const slotOf = (g: Gear) => SLOT[g.slot] ?? g.slot;
-  return {
+  const rows = {
     ...Object.fromEntries(FILLED.map((slot) => [slot, sum(c.gear.filter((g) => slotOf(g) === slot).map((g) => g.res))])),
-    Jewels: sum(c.jewels.map((j) => j.res)), Passives: sum([c.passives]),
+    Jewels: sum(c.jewels.map((j) => j.res)), Passives: sum([c.passives]), 'Campaign bonuses': sum([c.campaign]),
     Other: sum(c.gear.filter((g) => !FILLED.includes(slotOf(g))).map((g) => g.res)),
   };
+  // Effects that lines alone do not show, such as stronger rings, are the gap to Path of Building's endgame totals.
+  if (c.totals) { const have = sum(Object.values(rows)); for (const r of RESISTS) rows.Other[r] += c.totals.sum[r] - have[r] + (r === 'chaos' ? 0 : 60); }
+  return rows;
 }

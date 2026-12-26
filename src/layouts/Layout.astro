@@ -4,10 +4,12 @@ import '@fontsource-variable/commissioner/index.css';
 import '../styles/global.css';
 import { SITE, GROUPS } from '../data/site';
 import { url } from '../lib/url';
+import Badge from '../components/Badge';
 import game from '../data/game.json';
 interface Props { title?: string; description: string; wide?: boolean }
 const { title, description, wide } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '');
+const group = GROUPS.find((g) => g.tools.some((t) => path === url(t.href)));
 const full = title ? `${title} | ${SITE}` : `${SITE}: Path of Exile 2 tools`;
 ---
 <!doctype html>
@@ -19,7 +21,7 @@ const full = title ? `${title} | ${SITE}` : `${SITE}: Path of Exile 2 tools`;
     <meta name="description" content={description} />
     <meta property="og:title" content={full} />
     <meta property="og:description" content={description} />
-    <meta name="theme-color" content="#263738" />
+    <meta name="theme-color" content="#142021" />
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
   </head>
@@ -34,13 +36,17 @@ const full = title ? `${title} | ${SITE}` : `${SITE}: Path of Exile 2 tools`;
           </details>
         ))}
       </nav>
+      <Badge client:load />
     </header>
+    {group && !wide && <nav class="tabs" aria-label={group.name}><div>{group.tools.map((t) => <a href={url(t.href)} aria-current={path === url(t.href) ? 'page' : undefined}>{t.name}</a>)}</div></nav>}
     <main class={wide ? 'wide' : undefined}><slot /></main>
     <footer>
       <p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
       <p>Game data from version {game.version}, using the official passive tree export and RePoE. Path of Exile 2 content belongs to Grinding Gear Games.</p>
     </footer>
     <script>
+      const tab = document.querySelector<HTMLElement>('.tabs [aria-current]');
+      if (tab) tab.closest<HTMLElement>('.tabs')!.scrollLeft = tab.offsetLeft - 40;
       const menus = [...document.querySelectorAll<HTMLDetailsElement>('.site nav details')];
       document.addEventListener('click', (e) => menus.forEach((m) => { if (!m.contains(e.target as Node)) m.open = false; }));
       document.addEventListener('keydown', (e) => {

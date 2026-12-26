@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Passives';
+---
+<Layout title="Passive finder" description="Search Path of Exile 2 passives by stat and see how many points each is from your build.">
+  <div class="intro"><h1>Passive finder</h1><p class="muted">Find the closest source of any stat from where your build is now.</p></div>
+  <Tool client:load />
+</Layout>

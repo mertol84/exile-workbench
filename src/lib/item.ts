@@ -45,14 +45,16 @@ export function filesFor(item: Item, classes: { name: string; file: string }[]) 
   return (exact.length ? exact : classes.filter((c) => /shield/.test(name) && /shield|targe|buckler/i.test(c.name))).map((c) => c.file);
 }
 /** Magic items carry the base inside their name, so take the longest base name found. */
-export function groupFor(item: Item, data: ItemClass) {
+export function groupFor(item: { base: string }, data: ItemClass) {
   let best: { base: string; group: ItemClass['groups'][number] } | undefined;
   for (const group of data.groups) for (const base of group.bases)
     if (` ${item.base} `.includes(` ${base} `) && base.length > (best?.base.length ?? 0)) best = { base, group };
   return best;
 }
 
-const wording = (lines: string[]) => lines.map((l) => template(l.replace(ROLLED, '$1')).toLowerCase()).sort().join('\n');
+/** A line with its numbers blanked, for matching against the data. */
+export const wordingOf = (line: string) => template(line.replace(ROLLED, '$1')).toLowerCase();
+const wording = (lines: string[]) => lines.map(wordingOf).sort().join('\n');
 /** Finds the modifier in the data: its tier (1 is best), how many tiers there are, and the best one this item level allows. */
 export function findMod(mod: ItemMod, group: ItemClass['groups'][number], data: ItemClass, level: number | null) {
   const want = wording(mod.lines);

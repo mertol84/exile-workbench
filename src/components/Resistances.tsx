@@ -1,22 +1,19 @@
 import { useState } from 'preact/hooks';
 import { useStored } from '../lib/store';
 import { parseItem, RESISTS, resistsOf, type Resist } from '../lib/item';
-import { HARD_CAP, resistance, STAGES } from '../lib/resist';
-import { NumberInput, show } from './Shared';
+import { allResists, freshResists as fresh, HARD_CAP, SLOTS, STAGES, type Row } from '../lib/resist';
+import { NumberInput, ResistBars, show } from './Shared';
 
-const SLOTS = ['Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2', 'Main hand', 'Off hand', 'Jewels', 'Passives', 'Campaign bonuses', 'Other'];
 const PASTE = 10; // the first slots hold one item each
 const NAME: Record<Resist, string> = { fire: 'Fire', cold: 'Cold', lightning: 'Lightning', chaos: 'Chaos' };
-type Row = Record<Resist, number>;
 const none = (): Row => ({ fire: 0, cold: 0, lightning: 0, chaos: 0 });
-const fresh = () => ({ stage: 6, life: 2000, hit: 1000, max: { fire: 75, cold: 75, lightning: 75, chaos: 75 } as Row, rows: {} as Record<string, Row> });
 
 export default function Resistances() {
   const [s, setS] = useStored('resistances', fresh()), [slot, setSlot] = useState(SLOTS[0]), [note, setNote] = useState('');
   const edit = (c: Partial<typeof s>) => setS((old) => ({ ...old, ...c }));
   const put = (name: string, row: Row) => setS((old) => ({ ...old, rows: { ...old.rows, [name]: row } }));
   const paste = (text: string) => { try { const item = parseItem(text); put(slot, resistsOf(item)); setNote(`${slot} set from ${item.name}.`); } catch (e) { setNote((e as Error).message); } };
-  const out = RESISTS.map((r) => ({ r, ...resistance(SLOTS.reduce((n, x) => n + (s.rows[x]?.[r] ?? 0), 0), r === 'chaos' ? 0 : STAGES[s.stage][1], s.max[r]) }));
+  const out = allResists(s);
   return (
     <div class="split">
       <div class="stack">
@@ -29,6 +26,7 @@ export default function Resistances() {
       </div>
       <aside class="panel stack sticky">
         <h2>Your resistances</h2>
+        <ResistBars state={s} />
         <table class="tight"><thead><tr><th></th><th class="num">Now</th><th class="num">To cap</th><th class="num">Hit deals</th></tr></thead>
           <tbody aria-live="polite">{out.map((o) => { const dmg = s.hit * o.taken; return <tr key={o.r}><td>{NAME[o.r]}</td><td class="num"><strong class={o.actual < 0 ? 'error' : undefined}>{o.actual}%</strong></td><td class="num">{o.missing ? `${o.missing}% short` : o.spare ? `${o.spare}% over` : 'Capped'}</td><td class="num"><span class={s.life && dmg >= s.life ? 'error' : undefined}>{show(dmg)}</span></td></tr>; })}</tbody></table>
         <div class="row"><label class="field">Enemy hit<NumberInput min={0} style="width:7rem" value={s.hit} set={(hit) => edit({ hit })} /></label><label class="field">Your life<NumberInput min={0} style="width:7rem" value={s.life} set={(life) => edit({ life })} /></label></div>

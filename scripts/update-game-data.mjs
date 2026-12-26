@@ -11,8 +11,8 @@ async function get(url, type = 'json') {
   if (!r.ok) throw new Error(`${url} returned ${r.status}`);
   return r[type]();
 }
-// "[Hit|Hits] deal [Fire] damage" -> "Hits deal Fire damage"
-const clean = (s) => (s ?? '').replace(/\[([^\]|]*)\|([^\]]*)\]/g, '$2').replace(/\[([^\]]*)\]/g, '$1');
+// "<underline>{Name}" -> "Name", and "[Hit|Hits] deal [Fire] damage" -> "Hits deal Fire damage"
+const clean = (s) => (s ?? '').replace(/<[a-z]+>\{([^}]*)\}/g, '$1').replace(/\[([^\]|]*)\|([^\]]*)\]/g, '$2').replace(/\[([^\]]*)\]/g, '$1');
 const lines = (stats) => stats.flatMap((s) => clean(s).split('\n'));
 const round = Math.round;
 

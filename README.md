@@ -2,10 +2,10 @@
 
 Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
-- Character: connect character, build planner, gem finder, resistances, campaign checklist
-- Items: item check, crafting, weapon DPS, stash search
-- Trade: currency prices, exchange calculator, stash value, craft budget
-- Endgame: farming tracker, temple planner
+- Character: connect character, build planner, passive finder, compare builds, gem finder, resistances
+- Items: gear review, item check, crafting, weapon DPS, stash search
+- Trade: currency prices, market movers, exchange calculator, stash value, craft budget
+- Progress: campaign checklist, waystone check, farming tracker, temple planner
 
 ## Run it
 
@@ -37,6 +37,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 ## Data limits
 
 - Modifier weights are not public, so crafting shows no odds.
+- Gear review estimates tiers from the numbers, because Path of Building codes do not name modifiers.
 - Item check needs text copied with Ctrl+Alt+C, in English.
 - Resistances leaves out Armour, because sources disagree on the 1.0 formula.
 - Temple rules for 1.0 are not confirmed, so tiers are set by hand.

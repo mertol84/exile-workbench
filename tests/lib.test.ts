@@ -116,7 +116,7 @@ test('resistance lines that should not count', () => {
   assert.deepEqual(r('+12% to Fire and Cold Resistances'), { fire: 12, cold: 12, lightning: 0, chaos: 0 });
   for (const l of ['+5% to Maximum Lightning Resistance', 'Minions have +20% to Chaos Resistance']) assert.deepEqual(r(l), { fire: 0, cold: 0, lightning: 0, chaos: 0 });
 });
-import { resistance } from '../src/lib/resist.ts';
+import { allResists, freshResists, resistance } from '../src/lib/resist.ts';
 test('resistance totals', () => {
   assert.deepEqual(resistance(120, -60, 75), { total: 60, actual: 60, missing: 15, spare: 0, taken: 0.4 });
   assert.deepEqual(resistance(160, -60, 95), { total: 100, actual: 90, missing: 0, spare: 10, taken: 1 - 0.9 });
@@ -139,9 +139,10 @@ test('path of building codes', async () => {
   b = tree.add(all.find((id) => data.nodes[id].k === 'jewel' && tree.path(id, b))!, b);
   const socket = [...b.nodes].find((id) => data.nodes[id].k === 'jewel')!, attr = [...b.nodes].find((id) => data.nodes[id].k === 'attr')!;
   const extra = all.find((id) => !b.nodes.has(id) && tree.path(id, b)?.length === 1)!;
+  const gift = all.find((id) => data.nodes[id].f && !tree.links.has(id))!;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <PathOfBuilding2><Build level="92" className="Monk" ascendClassName="${asc.name}"><PlayerStat stat="Life" value="2345.6"/></Build>
-<Tree activeSpec="2"><Spec nodes="1"/><Spec nodes="${[...tree.roots(b), ...b.nodes, extra, 999999].join(',')}" ascendancyInternalId="${asc.id}">
+<Tree activeSpec="2"><Spec nodes="1"/><Spec nodes="${[...tree.roots(b), ...b.nodes, extra, gift, 999999].join(',')}" ascendancyInternalId="${asc.id}">
 <WeaponSet2 nodes="${extra}"/><Sockets><Socket nodeId="${socket}" itemId="3"/></Sockets><Overrides><AttributeOverride strNodes="" dexNodes="${attr}" intNodes=""/></Overrides></Spec></Tree>
 <Skills activeSkillSet="2"><SkillSet id="1"/><SkillSet id="2"><Skill enabled="true"><Gem nameSpec="Ice Nova" gemId="Metadata/Items/Gems/SkillGemIceNova" enabled="true"/><Gem nameSpec="Tasalio&apos;s Rhythm" gemId="Metadata/Items/Gem/SupportGemX" enabled="true"/></Skill><Skill enabled="false"><Gem nameSpec="Off"/></Skill></SkillSet></Skills>
 <Items activeItemSet="1"><Item id="1">
@@ -169,7 +170,41 @@ Ruby
   assert.deepEqual([c.gear.map((g) => g.slot), c.gear[0].name, c.gear[0].lines], [['Ring 1', 'Charm 1'], 'Doom & Loop', ['+25% to Fire Resistance', '+10% to all Elemental Resistances', 'Corrupted']]);
   const rows = resistRows(c) as Record<string, object>;
   assert.deepEqual([rows['Ring 1'], rows.Other, rows.Jewels], [{ fire: 35, cold: 10, lightning: 10, chaos: 0 }, { fire: 0, cold: 7, lightning: 0, chaos: 0 }, { fire: 0, cold: 0, lightning: 0, chaos: 5 }]);
+  const stats = ['Fire', 'Cold', 'Lightning', 'Chaos'].map((r) => `<PlayerStat stat="${r}Resist" value="75"/><PlayerStat stat="${r}ResistOverCap" value="5"/>`).join('');
+  const full = readCharacter(xml.replace('<PlayerStat', stats + '<PlayerStat'), tree);
+  assert.deepEqual(allResists({ ...freshResists(), rows: resistRows(full) }).map((r) => r.total), [80, 80, 80, 80]);
   await assert.rejects(decodeCode('https://pobb.in/abc'), /link/);
   await assert.rejects(decodeCode('hello'), /not a Path of Building/);
   assert.throws(() => readCharacter('<PathOfBuilding></PathOfBuilding>', tree), /Path of Exile 1/);
+});
+import { estimate, strength } from '../src/lib/review.ts';
+import { compareBuilds } from '../src/lib/compare.ts';
+import { movers } from '../src/lib/economy.ts';
+test('estimated tiers match the data for every single-line ring modifier', () => {
+  const data = load('mods/rings.json'), group = data.groups[0];
+  for (const f of group.families) f.tiers.forEach((id: string, i: number) => {
+    const t: string = data.mods[id].t;
+    if (t.includes('\n')) return;
+    const e = estimate(t.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, '$2'), group, data);
+    if (e) assert.ok(Math.abs(e.tier - (f.tiers.length - i)) <= 1, `${id}: ${e.tier}`);
+  });
+  const e = estimate('+33% to Fire Resistance', group, data, 60)!;
+  assert.deepEqual([e.tier, e.of, e.best], [3, 8, null]);
+  assert.equal(estimate('+12% to Fire Resistance', group, data, 60)!.best, '+(31-35)% to Fire Resistance');
+  assert.deepEqual([strength({ tier: 1, of: 8, best: '' }), strength({ tier: 8, of: 8, best: '' })], [100, 0]);
+  assert.equal(estimate('Nothing like this 5', group, data), null);
+});
+test('reach agrees with path, and builds compare', () => {
+  const data: TreeData = load('tree.json'), tree = new Tree(data), c = data.classes[0];
+  const a: Build = { cls: c.index, asc: c.ascendancies[0].id, nodes: new Set(), attrs: new Map() }, from = tree.reach(a);
+  const steps = (id: number) => { let n = 0; for (let at: number | undefined = id; at !== undefined; at = from.get(at)) n++; return n; };
+  const ids = [...from.keys()];
+  for (let i = 0; i < ids.length; i += 97) assert.equal(steps(ids[i]), tree.path(ids[i], a)!.length);
+  const target = ids.find((id) => data.nodes[id].k === 'notable' && !data.nodes[id].a)!, b = tree.add(target, a), d = compareBuilds(tree, a, b);
+  assert.ok(d.shared === 0 && d.onlyA.length === 0 && d.onlyB.some((n) => n.id === target) && d.stats.every((s) => s.a === 0 && s.b > 0));
+  assert.equal(compareBuilds(tree, b, b).stats.length, 0);
+});
+test('market movers', () => {
+  const H = 3600, items = [{ n: 'up', p: 20, v: 10, h: [5, 10, 20] }, { n: 'down', p: 1, v: 10, h: [9, 4, 1] }, { n: 'thin', p: 9, v: 1, h: [1, 1, 9] }, { n: 'new', p: 9, v: 99, h: [null, null, 9] }];
+  assert.deepEqual(movers(items, [0, 24 * H, 48 * H], 24, 5).map((m) => [m.item.n, Math.round(m.change)]), [['down', -75], ['up', 100]]);
 });

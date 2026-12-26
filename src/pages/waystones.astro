@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Waystones';
+---
+<Layout title="Waystone check" description="Mark waystone modifiers your Path of Exile 2 build cannot handle, then paste waystones to check them.">
+  <div class="intro"><h1>Waystone check</h1><p class="muted">Spot modifiers your build cannot handle before you open the map.</p></div>
+  <Tool client:load />
+</Layout>

@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/GearReview';
+---
+<Layout title="Gear review" description="Rank the modifiers on your equipped Path of Exile 2 gear and find what to upgrade first.">
+  <div class="intro"><h1>Gear review</h1><p class="muted">Find out which equipped pieces to replace first.</p></div>
+  <Tool client:load />
+</Layout>

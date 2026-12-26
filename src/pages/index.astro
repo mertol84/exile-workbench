@@ -8,11 +8,13 @@ import { GROUPS } from '../data/site';
 <Layout wide description="Path of Exile 2 tools in one place: build planner, item check, crafting, currency prices, resistances, farming tracker and more.">
   <HomeTree client:load />
   <div class="home">
-    {GROUPS.map((g) => (
-      <section class="stack"><h2>{g.name}</h2><div class="toollist">
-        {g.tools.map((t) => <div><a href={url(t.href)}>{t.name}</a><p class="muted">{t.blurb}</p></div>)}
-      </div></section>
-    ))}
+    <div class="paths">
+      {GROUPS.map((g) => (
+        <section><h2>{g.name}</h2><ul>
+          {g.tools.map((t) => <li><a href={url(t.href)}>{t.name}</a><p class="muted">{t.blurb}</p></li>)}
+        </ul></section>
+      ))}
+    </div>
     <section class="stack"><h2>Most traded right now</h2><Prices brief client:visible /><p><a href={url('/prices')}>See all prices</a></p></section>
   </div>
 </Layout>
