@@ -29,8 +29,8 @@ export default function Runes() {
       {rows.length > 0 && <div class="scroll"><table>
         <thead><tr><th>Name</th><th>What it does</th><th class="num">Price</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.n} style="vertical-align:top">
-          <td style="min-width:10rem"><strong>{r.n}</strong><span class="small muted" style="display:block">{[KIND[r.k], r.l && `level ${r.l}`].filter(Boolean).join(', ')}</span>{r.m && <span class="small differs" style="display:block">{limitText(r.m)}</span>}</td>
-          <td style="min-width:16rem"><ul class="bare stack" style="gap:.6rem">{r.o.map((o) => <li key={o.slot}><span class="small muted">{slotName(o.slot)}</span>
+          <td style="min-width:min(10rem,22vw);overflow-wrap:anywhere"><strong>{r.n}</strong><span class="small muted" style="display:block">{[KIND[r.k], r.l && `level ${r.l}`].filter(Boolean).join(', ')}</span>{r.m && <span class="small differs" style="display:block">{limitText(r.m)}</span>}</td>
+          <td style="min-width:min(16rem,30vw)"><ul class="bare stack" style="gap:.6rem">{r.o.map((o) => <li key={o.slot}><span class="small muted">{slotName(o.slot)}</span>
             {joined(o.s).map((l, i) => <div key={i}>{l}</div>)}
             {o.b && joined(o.b).map((l, i) => <div key={i} class="suffix"><span class="small">Bonded: </span>{l}</div>)}</li>)}</ul></td>
           <td class="num">{p.prices.has(r.n) ? p.money(p.prices.get(r.n)!) : <span class="muted">{p.data ? 'No price' : p.error ? 'Unknown' : '…'}</span>}</td></tr>)}</tbody></table></div>}

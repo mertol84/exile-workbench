@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { amounts, changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, qualityNote, type SkillFile, type SkillRef } from '../src/lib/skillInfo.ts';
+import { amounts, changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, mend, qualityNote, tidy, type SkillFile, type SkillRef } from '../src/lib/skillInfo.ts';
 
 const load = (f: string) => JSON.parse(readFileSync(new URL('../public/data/' + f, import.meta.url), 'utf8'));
 const all: SkillRef[] = load('skills.json'), open = (f: string): SkillFile => load(`skills/${f}.json`);
@@ -42,4 +42,10 @@ test('doubted quality numbers carry a note', () => {
   const lines = open('cast-on-block').parts.flatMap((p) => p.sets.flatMap((s) => s.quality));
   assert.equal(lines.filter(qualityNote).length, 1);
   assert.equal(qualityNote('30% increased Projectile Speed'), undefined);
+});
+test('lines the data breaks in two are joined', () => {
+  assert.deepEqual(mend(['While Dual Wielding, both weapons Hit separately with 30%', 'less damage', 'Limit 1 vine growth area', 'Vines grow for 8 second duration']),
+    ['While Dual Wielding, both weapons Hit separately with 30% less damage', 'Limit 1 vine growth area', 'Vines grow for 8 second duration']);
+  assert.deepEqual(mend(['Gains 10 Energy per Power of enemies you Freeze with', 'Hits from Skills']), ['Gains 10 Energy per Power of enemies you Freeze with Hits from Skills']);
+  assert.ok(tidy(open('boneshatter')).parts[0].sets.some((s) => s.fixed.some((l) => /with 30% less damage$/.test(l))));
 });

@@ -30,7 +30,7 @@ export default function Bases() {
           <label class="field">Highest level required<NumberInput min={0} max={100} value={level} set={(n) => setLevel(Math.round(n))} /></label>
           <label class="field" style="flex:1 1 12rem">Name or implicit<input type="search" value={search} onInput={(e) => setSearch(e.currentTarget.value)} /></label>
         </div>
-        <label class="row" style="align-items:center;gap:.6rem"><input type="checkbox" checked={forged} onChange={(e) => setForged(e.currentTarget.checked)} />Include Runeforged and Runemastered bases</label>
+        <label class="row" style="align-items:center;gap:.6rem;flex-wrap:nowrap"><input type="checkbox" checked={forged} onChange={(e) => setForged(e.currentTarget.checked)} />Include Runeforged and Runemastered bases</label>
         <p role="status"><strong>{rows.length}</strong> of {pool.length} bases{level ? ` you can wear by level ${level}` : ''}</p>
       </section>
       {rows.length ? <div class="scroll" tabIndex={0} role="group" aria-label={`Table of ${cls.toLowerCase()}`}><table class="bf-table">

@@ -36,7 +36,7 @@ export default function Drops() {
           <label class="field" style="flex:1 1 10rem">Item class<select value={cls} onChange={(e) => setCls(e.currentTarget.value)}><option value="">All classes</option>{Object.keys(stats.data).map((c) => <option key={c}>{c}</option>)}</select></label>
         </div>
         {place[0] === 'm' && <p class="small">Maps are listed at the level in the game data. If yours is higher, type the area level you see in game.</p>}
-        <label class="row" style="align-items:center;gap:.6rem"><input type="checkbox" checked={forged} onChange={(e) => setForged(e.currentTarget.checked)} />Include Runeforged and Runemastered bases</label>
+        <label class="row" style="align-items:center;gap:.6rem;flex-wrap:nowrap"><input type="checkbox" checked={forged} onChange={(e) => setForged(e.currentTarget.checked)} />Include Runeforged and Runemastered bases</label>
         <p role="status">{level ? <><strong>{fresh + earlier}</strong> {kind} can drop at area level {level}. {fresh ? `${fresh} of them first ${fresh === 1 ? 'appears' : 'appear'} ${span}.` : ''}</> : <span class="muted">Enter an area level to see what can drop.</span>}</p>
       </section>
       {level > 0 && <>

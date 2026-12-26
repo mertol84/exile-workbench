@@ -54,7 +54,7 @@ export default function RunePlanner() {
       <div class="row">
         <label class="field">Your level<NumberInput min={0} max={100} style="width:6.5rem" value={level} set={(n) => edit({ level: whole(100)(n) })} /></label>
         <LeaguePicker p={p} />
-        <label class="row" style="gap:.5rem;align-items:center;padding-bottom:.5rem"><input type="checkbox" checked={s.bonded} onChange={(e) => edit({ bonded: e.currentTarget.checked })} />I have Wisdom of the Maji, so bonded bonuses count</label>
+        <label class="row" style="gap:.5rem;align-items:center;padding-bottom:.5rem;flex-wrap:nowrap"><input type="checkbox" checked={s.bonded} onChange={(e) => edit({ bonded: e.currentTarget.checked })} />I have Wisdom of the Maji, so bonded bonuses count</label>
       </div>
       <PriceStatus p={p} />
       <section class="panel stack" aria-labelledby="rp-plan"><h2 id="rp-plan">Cheapest runes</h2>

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useJson } from '../lib/useJson';
 import { useSaved } from '../lib/store';
 import type { SavedBuild } from '../lib/character';
-import { changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, qualityNote, type SkillFile, type SkillPart, type SkillRef } from '../lib/skillInfo';
+import { changing, changingFacts, facts, labelOf, levelsOf, listSkills, nearest, partName, qualityNote, tidy, type SkillFile, type SkillPart, type SkillRef } from '../lib/skillInfo';
 
 const EXAMPLE = 'spark', USUAL = 20;
 export default function Skills() {
@@ -12,7 +12,7 @@ export default function Skills() {
   const list = useMemo(() => listSkills(data ?? []), [data]);
   const mine = [...new Set(build?.skills.map((s) => s.n) ?? [])].flatMap((n) => list.find((s) => s.n === n) ?? []);
   const shown = pick || (build === undefined ? '' : mine[0]?.f ?? EXAMPLE), skill = list.find((s) => s.f === shown);
-  const file = useJson<SkillFile>(skill ? `/data/skills/${skill.f}.json` : null);
+  const raw = useJson<SkillFile>(skill ? `/data/skills/${skill.f}.json` : null), file = useMemo(() => ({ ...raw, data: raw.data && tidy(raw.data) }), [raw]);
   // On a phone the details are below the list, so choosing a skill brings them into view.
   useEffect(() => {
     if (!pick) return;

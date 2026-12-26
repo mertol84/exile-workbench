@@ -5,6 +5,20 @@ export interface SkillSet { label: string; crit?: number; fixed: string[]; quali
 export interface SkillPart extends Omit<SkillLevel, 'sets'> { n: string; text?: string; types: string[]; cast?: number; sets: SkillSet[]; levels: Record<string, SkillLevel> }
 export interface SkillFile { n: string; t: string; parts: SkillPart[] }
 
+const JOINS = new Set('with of the a an to and or per for by on your when while if than their also each'.split(' '));
+/** The game data breaks long lines where the game wraps them. A piece that starts in lower case, or follows a line ending on a joining word, belongs to the line before. */
+export function mend(lines: string[]) {
+  const out: string[] = [];
+  for (const raw of lines) {
+    const l = raw.trim(), last = out[out.length - 1], word = last?.split(' ').pop()!.toLowerCase();
+    if (last !== undefined && (/^[a-z]/.test(l) || JOINS.has(word))) out[out.length - 1] = `${last} ${l}`; else out.push(l);
+  }
+  return out;
+}
+/** A skill file with every broken line put back together. */
+export const tidy = (f: SkillFile): SkillFile => ({ ...f, parts: f.parts.map((p) => ({ ...p, sets: p.sets.map((s) => ({ ...s, fixed: mend(s.fixed), quality: mend(s.quality) })),
+  levels: Object.fromEntries(Object.entries(p.levels).map(([lv, l]) => [lv, { ...l, ...(l.sets && { sets: l.sets.map(mend) }) }])) })) });
+
 /** Skills in the order they are listed. Two versions of one name are told apart, and unfinished ones are left out. */
 export function listSkills(all: SkillRef[]) {
   const seen = new Set<string>();
