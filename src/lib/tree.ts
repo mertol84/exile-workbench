@@ -7,6 +7,8 @@ export interface TreeClass { index: number; name: string; overrides: Record<stri
 export interface TreeData { classes: TreeClass[]; nodes: Record<string, TreeNode>; edges: number[][]; overrides: Record<string, { n: string; s: string[] }> }
 export type Attribute = 'Strength' | 'Dexterity' | 'Intelligence';
 export const ATTRIBUTES: Attribute[] = ['Strength', 'Dexterity', 'Intelligence'];
+/** What a class mostly uses, by class name. Classes between two attributes get one of the pair. */
+const MAIN: Record<string, Attribute> = { Witch: 'Intelligence', Sorceress: 'Intelligence', Ranger: 'Dexterity', Huntress: 'Dexterity', Shadow: 'Dexterity', Monk: 'Dexterity', Mercenary: 'Dexterity', Warrior: 'Strength', Duelist: 'Strength', Druid: 'Strength' };
 export interface Build { cls: number; asc: string | null; nodes: Set<number>; attrs: Map<number, Attribute> }
 
 export class Tree {
@@ -25,6 +27,7 @@ export class Tree {
   }
   node(id: number) { return this.data.nodes[id]; }
   cls(index: number) { return this.data.classes.find((c) => c.index === index)!; }
+  mainAttribute(index: number): Attribute { return MAIN[this.cls(index).name] ?? 'Strength'; }
   /** Ascendancy id used on the nodes for the selected ascendancy. */
   asc(b: Build) { return b.asc ? this.ascTree.get(b.asc) : undefined; }
   /** The class start and ascendancy start, which cost nothing. */
@@ -126,6 +129,13 @@ export class Tree {
       edge = next;
     }
     return from;
+  }
+  /** Points needed to reach each passive from the build, counted the way points() counts them. */
+  costs(b: Build): Map<number, number> {
+    const from = this.reach(b), out = new Map<number, number>();
+    // reach() lists passives nearest first, so the step before is always priced already.
+    for (const [id, before] of from) { const n = this.node(id); out.set(id, (before === undefined ? 0 : out.get(before)!) + (n.f || (n.a && n.o !== undefined) ? 0 : 1)); }
+    return out;
   }
   /** Adds up matching stats. "More" and "less" multiply, so those stay as separate lines. */
   tally(b: Build) {

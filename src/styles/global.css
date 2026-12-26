@@ -167,6 +167,12 @@ button.slot[aria-pressed=true] { background: var(--ledge); color: var(--bone); b
 .side { overflow: auto; padding: 1.25rem; background: var(--slate); display: grid; gap: 1.25rem; align-content: start; }
 .results { position: absolute; top: 3.6rem; left: .75rem; width: min(21rem, calc(100% - 1.5rem)); max-height: 60%; overflow: auto; background: var(--slate); border-radius: 4px; }
 .results button { display: block; width: 100%; padding: .5rem .75rem; border-radius: 0; }
+.result { display: flex; justify-content: space-between; gap: 1rem; }
+.result > :last-child { flex: none; font-size: .875rem; }
+.taken { color: var(--rare); }
+.picked { position: absolute; z-index: 3; right: .75rem; bottom: .75rem; width: min(23rem, calc(100% - 1.5rem)); max-height: 60%; overflow: auto; display: grid; gap: .6rem; padding: 1rem; background: var(--slate); border: 1px solid var(--ledge); border-radius: 2px 14px 2px 14px; }
+.picked h2 { font-size: 1.4rem; }
+.picked:focus { outline: none; } .picked:focus-visible { outline: 2px solid var(--rare); }
 details > summary { cursor: pointer; font: 500 1.4rem/1.2 var(--display); }
 details[open] > summary { margin-bottom: .6rem; }
 .skill { display: grid; gap: .4rem; padding-bottom: .9rem; border-bottom: 1px solid var(--ledge); }
@@ -200,6 +206,9 @@ progress { width: 100%; height: .5rem; accent-color: var(--verdigris); }
   .sticky { position: static; max-height: none; }
   .planner { grid-template-columns: minmax(0, 1fr); height: auto; }
   .board { height: 70vh; }
+  /* The question about a linked build comes before the tree, where it cannot be missed. */
+  .linked .side { order: -1; }
+  .picked button { min-height: 2.75rem; }
   header.site { flex-direction: column; align-items: flex-start; gap: .25rem; }
   .badge { position: absolute; right: 1rem; top: .55rem; margin: 0; padding: .25rem .6rem; font-size: .875rem; }
   .slot { padding: .5rem .6rem; font-size: .875rem; }
