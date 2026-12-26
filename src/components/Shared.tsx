@@ -20,8 +20,8 @@ export function LeaguePicker({ p }: { p: Prices }) {
   return <label class="field">League<select value={p.league} onChange={(e) => p.setLeague(e.currentTarget.value)}>{p.index?.leagues.map((l) => <option key={l.name}>{l.name}</option>)}</select></label>;
 }
 export function PriceStatus({ p }: { p: Prices }) {
-  if (p.error) return <p class="error">{p.error}</p>;
-  if (!p.index || !p.data) return <p class="muted small">Loading prices…</p>;
+  if (p.error) return <p class="error" role="alert">{p.error}</p>;
+  if (!p.index || !p.data) return <p class="muted small" role="status">Loading prices…</p>;
   return <p class="muted small">{p.league} league prices from {new Date(p.index.updated * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>;
 }
 /** Suggestions for every ItemInput on the page. Render once. */

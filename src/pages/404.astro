@@ -1,5 +1,15 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { url } from '../lib/url';
+import { GROUPS } from '../data/site';
 ---
-<Layout title="Page not found" description="This page does not exist."><div class="intro"><h1>This path is a dead end</h1><p>The page may have moved. Pick a tool above, or <a href={url('/')}>go to the start page</a>.</p></div></Layout>
+<Layout title="Page not found" description="This page does not exist.">
+  <div class="intro"><h1>This page does not exist</h1><p class="muted">The address may be mistyped, or the tool may have moved. Every tool is listed here, or <a href={url('/')}>go to the start page</a>.</p></div>
+  <div class="paths">
+    {GROUPS.map((g) => (
+      <section><h2>{g.name}</h2><ul>
+        {g.tools.map((t) => <li><a href={url(t.href)}>{t.name}</a></li>)}
+      </ul></section>
+    ))}
+  </div>
+</Layout>

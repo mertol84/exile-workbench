@@ -1,0 +1,161 @@
+/* Crafting, Modifier finder, Item level guide and Stash search. Every class starts with mf-. */
+
+/* The subject: item type above, base name large. Both are selects, as in the build planner. */
+.mf-name { display: grid; justify-items: start; min-width: 0; }
+.mf-name label { max-width: 100%; min-width: 0; display: flex; }
+.mf-name select.title:disabled { opacity: .6; }
+.mf-level { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--lichen); }
+.mf-level input { width: 6rem; color: var(--bone); font-variant-numeric: tabular-nums; }
+
+/* A modifier with its action on the right. */
+.mf-line { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.mf-line > button { flex: none; }
+.mf-text { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.mf-sub { display: block; }
+
+/* Crafting: the item on the left stays in view while the list scrolls. */
+.mf-bench { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.panel.mf-sheet { gap: 1.1rem; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+.mf-note.notice { background: var(--basalt); font-size: .875rem; }
+.mf-count { margin-bottom: .45rem; font: 600 1rem/1.4 var(--body); }
+.mf-count span { margin-left: .4rem; font-weight: 400; font-size: .875rem; color: var(--lichen); font-variant-numeric: tabular-nums; }
+.mf-slots { display: grid; gap: .4rem; }
+.mf-slot { align-items: center; padding: .4rem .4rem .4rem .75rem; background: var(--basalt); border-left: 3px solid currentColor; border-radius: 0 10px 0 0; }
+.mf-open { display: flex; gap: .4rem; }
+.mf-slots + .mf-open { margin-top: .4rem; }
+.mf-open span { flex: 1; padding: .3rem; text-align: center; font-size: .875rem; color: var(--lichen); border: 1px dashed #6d8a85; border-radius: 2px 10px 2px 10px; }
+.mf-warn strong { color: var(--rare); }
+.mf-clear { justify-self: start; }
+.mf-bar { display: grid; gap: .75rem; }
+.mf-bar input { width: 100%; }
+.group.mf-switch, .mf-phone { display: none; }
+.mf-pools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; }
+.mf-pool { padding-bottom: .35rem; border-bottom: 2px solid currentColor; }
+.mf-row { display: grid; gap: .15rem; }
+.mf-row > .mf-line > button { padding: .2rem .8rem; }
+.mf-pool + p { padding: .6rem 0; }
+.mf-row.in { padding-left: .75rem; background: linear-gradient(90deg, var(--slate), transparent); box-shadow: inset 3px 0 var(--verdigris); }
+.mf-row .tiers { margin: .2rem 0; }
+.mf-tiers > summary { font: 400 .875rem/1.5 var(--body); color: var(--lichen); }
+.mf-tiers[open] > summary { margin-bottom: .25rem; }
+.mf-more { margin-left: .75rem; color: var(--verdigris); }
+.mf-tiers > summary:hover .mf-more { text-decoration: underline; }
+.mf-tiers li { padding: .4rem 0 .4rem .9rem; border-left: 2px solid var(--ledge); align-items: center; }
+.plain.mf-here { color: var(--lichen); font-size: .875rem; cursor: default; }
+.mf-sheet:focus, .mf-about:focus { outline: none; }
+
+/* Item level guide: the slider's marks stand where a best tier opens. */
+.mf-big { font: 500 2.2rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.mf-range { margin-top: .6rem; }
+.mf-range input[type=range] { display: block; width: 100%; margin: 0; }
+.mf-ticks { position: relative; height: .6rem; margin: 0 .5rem; }
+.mf-ticks i { position: absolute; left: calc(var(--at) * 100%); top: 0; width: 2px; height: 100%; margin-left: -1px; background: var(--rare); }
+.mf-ticks .on { background: var(--verdigris); }
+.stack.mf-answer { gap: .6rem; padding-top: 1rem; border-top: 1px solid var(--ledge); }
+.stack.mf-ladder { gap: 2.5rem; }
+.mf-ladder h2:focus { outline: none; }
+.mf-steps { list-style: none; margin: 0; padding: 0; }
+.mf-answer p { text-wrap: balance; }
+.mf-step { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; gap: 1rem; padding: .8rem 0; border-top: 1px solid var(--ledge); align-items: start; }
+.mf-step .mf-gains { display: grid; gap: .25rem; padding-top: .3rem; }
+.mf-gains li { display: grid; gap: 0 1.5rem; overflow-wrap: anywhere; }
+.mf-gains.held li { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: baseline; }
+.mf-total { display: grid; justify-items: end; padding-top: .4rem; text-align: right; font-variant-numeric: tabular-nums; }
+.mf-total .plain { padding-right: 0; }
+
+/* Modifier finder: each result names its item types before it is opened. */
+.mf-find { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .75rem 1rem; align-items: end; }
+.mf-find input { width: 100%; }
+.mf-find .mf-query input { padding: .7rem .9rem; font-size: 1.15rem; }
+.mf-find select, .mf-kind button { min-height: 3.1rem; }
+.mf-kind { display: grid; gap: .25rem; font-size: .875rem; color: var(--lichen); }
+.mf-kind .group { font-size: 1rem; }
+.chips.mf-try { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
+.mf-hits { border-top: 1px solid var(--ledge); }
+.mf-hit > details > summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 1rem; gap: .1rem 2rem; align-items: baseline; padding: .9rem .25rem; font: inherit; list-style: none; }
+.mf-hit > details > summary::-webkit-details-marker { display: none; }
+.mf-hit > details > summary::after { content: ''; grid-area: 1 / 3; align-self: center; width: .5rem; height: .5rem; border: solid var(--lichen); border-width: 0 1.5px 1.5px 0; transform: translateY(-.1rem) rotate(45deg); }
+.mf-hit > details[open] > summary::after { transform: translateY(.1rem) rotate(225deg); }
+.mf-hit > details[open] > summary { margin: 0; }
+.mf-hit > details > summary:hover { background: #2637388c; }
+.mf-hit { border-bottom: 1px solid var(--ledge); }
+.mf-wording { font-size: 1.1rem; font-weight: 500; overflow-wrap: anywhere; }
+.mf-hit .mf-best { margin: 0 0 1.1rem; background: var(--slate); border-radius: 2px 14px 2px 14px; padding: .25rem 1.1rem; }
+.mf-best li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 6.5rem 4rem; gap: .1rem 1.5rem; padding: .65rem 0; align-items: baseline; overflow-wrap: anywhere; }
+.mf-best li + li { border-top: 1px solid var(--ledge); }
+.mf-best .mf-head { padding: .5rem 0 .4rem; color: var(--lichen); font-size: .875rem; }
+.mf-best mark { background: none; color: var(--rare); font-weight: 600; }
+.mf-all { justify-self: start; min-height: 2.75rem; }
+
+/* Stash search: the string and its Copy button stay in view while modifiers are chosen. */
+.mf-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.mf-search :is(button, input, select) { scroll-margin-top: 13rem; }
+.mf-result { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem 1rem; padding: 1.1rem 1.4rem 1.4rem; background: var(--slate); border-radius: 2px 18px 2px 18px; box-shadow: 0 0 0 1px var(--basalt), 0 .75rem 1rem -.5rem var(--basalt); }
+.mf-result h2 { grid-column: 1 / -1; }
+.output.mf-string { max-height: 8rem; overflow: auto; padding: .85rem 1rem; font-size: 1.25rem; line-height: 1.4; }
+.mf-copy { min-width: 8rem; font-size: 1.15rem; }
+.mf-about { display: grid; gap: 1rem; padding-bottom: 1.75rem; border-bottom: 1px solid var(--ledge); }
+.mf-rules { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; }
+.mf-must { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }
+.mf-picks { display: flex; flex-wrap: wrap; gap: .5rem; }
+.mf-pick { display: flex; gap: .75rem; align-items: center; text-align: left; background: var(--slate); border-left: 3px solid var(--verdigris); border-radius: 0 10px 0 0; }
+.mf-pick span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.mf-pick.avoid { border-left-color: var(--blood); }
+.mf-from { display: grid; grid-template-columns: auto minmax(0, 24rem) 1fr; gap: .75rem 2rem; align-items: end; padding-top: .5rem; }
+.mf-from input { width: 100%; }
+.mf-from > p { justify-self: end; }
+.mf-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: 0 2.5rem; align-items: start; border-top: 1px solid var(--ledge); }
+.mf-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 1rem; align-self: stretch; align-content: start; padding: .75rem 0 .75rem .75rem; border-bottom: 1px solid var(--ledge); box-shadow: inset 3px 0 var(--mark, transparent); }
+.mf-option.want { --mark: var(--verdigris); background: linear-gradient(90deg, var(--slate), transparent); }
+.mf-option.avoid { --mark: var(--blood); background: linear-gradient(90deg, var(--slate), transparent); }
+.mf-option .group { align-self: start; }
+.mf-option .group button { padding: .3rem .8rem; }
+.mf-avoid[aria-pressed=true] { background: var(--blood); }
+.mf-also { color: var(--rare); }
+.mf-min { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-size: .875rem; color: var(--lichen); }
+.mf-min input { width: 5rem; font-size: 1rem; }
+
+@media (min-width: 56.01rem) and (max-width: 70rem) { .mf-bench { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 1.75rem; } .mf-pools { gap: 1.5rem; } }
+@media (max-width: 56rem) {
+  .mf-bench { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .panel.mf-sheet { position: static; max-height: none; padding: 1.1rem; }
+  .mf-bench :is(button, input, summary), .mf-level input { min-height: 2.75rem; }
+  .mf-name select.title.title { min-height: 2.75rem !important; }
+  .mf-tiers > summary { padding: .7rem 0; line-height: 1.4; }
+  .mf-tiers[open] > summary { margin: 0; }
+  .mf-bench button { min-width: 2.75rem; scroll-margin-top: 4.75rem; }
+  /* One list at a time. The switch stays in view and counts what is on the item. */
+  .mf-bar { display: contents; }
+  .group.mf-switch { display: flex; position: sticky; top: 0; z-index: 5; margin: 0 -1.25rem; padding: .5rem 1.25rem; background: var(--basalt); }
+  .mf-switch button { flex: 1; padding-inline: .4rem; }
+  .mf-phone { display: inline; }
+  .mf-pools { display: block; }
+  .mf-search :is(button, input) { min-height: 2.75rem; }
+  .mf-result { margin: -1rem -1.25rem 0; padding: .8rem 1.25rem; gap: .6rem; border-radius: 0; }
+  .mf-result h2 { font-size: 1.4rem; }
+  .output.mf-string { font-size: 1rem; max-height: 6rem; padding: .6rem .75rem; }
+  .mf-copy { min-width: 5.5rem; font-size: 1rem; }
+  .mf-from { grid-template-columns: minmax(0, 1fr); }
+  .mf-from > p { justify-self: start; }
+  .mf-pick { width: 100%; justify-content: space-between; }
+  .mf-find { grid-template-columns: minmax(0, 1fr) auto; }
+  .mf-find .mf-query { grid-column: 1 / -1; }
+  .mf-find select { width: 100%; }
+  .mf-kind button { padding-inline: .6rem; }
+  .mf-hit > details > summary { grid-template-columns: minmax(0, 1fr) 1rem; gap: .1rem 1rem; }
+  .mf-hit > details > summary::after { grid-area: 1 / 2; }
+  .mf-hit > details > summary > span + span { grid-column: 1 / -1; }
+  .mf-best .mf-head { display: none; }
+  .mf-best li { grid-template-columns: auto minmax(0, 1fr); gap: .1rem 1rem; }
+  .mf-best li > :nth-child(-n+2) { grid-column: 1 / -1; }
+  .mf-range { margin-top: .25rem; }
+  .mf-step { grid-template-columns: 2.75rem minmax(0, 1fr); }
+  .mf-gains.held li { grid-template-columns: minmax(0, 1fr); }
+  .mf-step .mf-gains { gap: .5rem; }
+  .mf-total { grid-column: 2; padding: 0; display: flex; justify-content: space-between; align-items: center; }
+  .mf-pool, .mf-off { display: none; }
+}
+@media (max-width: 24rem) {
+  .mf-option { grid-template-columns: auto minmax(0, 1fr); }
+  .mf-option .mf-text { grid-column: 1 / -1; }
+  .mf-find { grid-template-columns: minmax(0, 1fr); } .mf-kind button { flex: 1; } }

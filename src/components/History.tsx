@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { usePrices } from '../lib/prices';
 import { rateHistory, summary } from '../lib/market';
 import { findName, ItemNames, LeaguePicker, PriceStatus, show } from './Shared';
+import '../styles/prices.css';
 
 type Point = { t: number; v: number };
 const H = 280, L = 64, R = 14, T = 14, B = 28;
@@ -35,14 +36,14 @@ export default function History() {
   const box = (label: string, v: string, set: (s: string) => void, ok: boolean) => <label class="field" style="flex:1 1 12rem">{label}<input list="traded" value={v} onInput={(e) => set(e.currentTarget.value)} />{p.data && v && !ok && <span class="error">No price for this name.</span>}</label>;
   return (
     <div class="stack" style="gap:1.75rem"><ItemNames p={p} />
-      <div class="row" style="align-items:start"><LeaguePicker p={p} />{box('Item', a, setA, !!na)}{box('Priced in', b, setB, !!nb)}<button style="margin-top:1.55rem" onClick={() => { setA(b); setB(a); }}>Swap</button></div>
+      <div class="px-find px-pair"><LeaguePicker p={p} />{box('Item', a, setA, !!na)}{box('Priced in', b, setB, !!nb)}<button class="px-swap" onClick={() => { setA(b); setB(a); }}>Swap</button></div>
       {x && y && (na === nb ? <p>Choose two different items.</p> : points.length < 2 || !s ? <p>These two did not trade in enough of the same hours this week to draw a history.</p> : <>
-        <section class="stack"><h2>One {na} in {nb}</h2>
+        <section class="stack px-history"><div class="px-quote"><h2 class="px-title">One {na}</h2><p class="px-price"><strong class="num">{show(s.now)}</strong> counted in {nb}</p>
+          <p>{Math.abs(s.against) < 1 ? 'The latest price is close to the average for the week.' : `The latest price is ${Math.abs(s.against).toFixed(0)}% ${s.against > 0 ? 'above' : 'below'} the average for the week.`}</p></div>
           <Chart points={points} from={hours[0]} to={hours[hours.length - 1]} unit={nb!} label={`Price of one ${na} in ${nb} over the past week, between ${show(s.low)} and ${show(s.high)}. Use the left and right arrow keys to read each point.`} /></section>
-        <section class="split flip"><table class="tight"><tbody>
-          <tr><td>Latest</td><td class="num"><strong>{show(s.now)}</strong></td></tr><tr><td>Average</td><td class="num">{show(s.average)}</td></tr><tr><td>Lowest</td><td class="num">{show(s.low)}</td></tr><tr><td>Highest</td><td class="num">{show(s.high)}</td></tr></tbody></table>
-          <div class="stack"><p>{Math.abs(s.against) < 1 ? 'The latest price is close to the average for the week.' : `The latest price is ${Math.abs(s.against).toFixed(0)}% ${s.against > 0 ? 'above' : 'below'} the average for the week.`}</p>
-            <details><summary style="font:inherit">Show every price</summary><div class="scroll"><table class="tight"><thead><tr><th>Hour</th><th class="num">Price</th></tr></thead><tbody>{[...points].reverse().map((q) => <tr key={q.t}><td>{hour(q.t)}</td><td class="num">{show(q.v)}</td></tr>)}</tbody></table></div></details></div></section></>)}
+        <section class="stack"><dl class="px-facts">{([['Lowest', s.low], ['Average', s.average], ['Highest', s.high]] as const).map(([name, v]) => <div key={name}><dt>{name}</dt><dd class="num">{show(v)}</dd></div>)}</dl>
+          <div class="stack">
+            <details><summary class="px-open">Show every price</summary><div class="scroll"><table class="tight"><thead><tr><th>Hour</th><th class="num">Price</th></tr></thead><tbody>{[...points].reverse().map((q) => <tr key={q.t}><td>{hour(q.t)}</td><td class="num">{show(q.v)}</td></tr>)}</tbody></table></div></details></div></section></>)}
       <PriceStatus p={p} />
       <p class="small muted">The history has one price every six hours, plus the latest hour. The price scale does not start at zero, so small moves can look large. Past prices do not tell you where it goes next.</p>
     </div>
