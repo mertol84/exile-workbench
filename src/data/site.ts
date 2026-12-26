@@ -34,3 +34,5 @@ export const GROUPS = [
     { href: '/temple', name: 'Temple', blurb: 'Sketch a Vaal Temple layout and check that every room connects to the entrance.' },
   ] },
 ];
+/** Shown first on the home page, in this order. */
+export const FEATURED = ['/planner', '/item', '/prices', '/gear', '/crafting', '/campaign'].map((href) => GROUPS.flatMap((g) => g.tools).find((t) => t.href === href)!);
