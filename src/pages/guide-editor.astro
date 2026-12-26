@@ -1,0 +1,9 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/GuideEditor';
+import game from '../data/game-version.json';
+---
+<Layout title="Guide editor" description="Write a Path of Exile 2 build guide: bring the build in from Path of Building, explain every stage, and share it as one link.">
+  <div class="intro"><h1>Guide editor</h1><p class="muted">Bring your build in, explain it stage by stage, and share a guide your viewers can read, explore and play.</p></div>
+  <Tool client:load patch={game.version} />
+</Layout>

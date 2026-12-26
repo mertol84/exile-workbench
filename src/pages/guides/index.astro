@@ -1,0 +1,36 @@
+---
+import { readFileSync } from 'node:fs';
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/guide.css';
+import { listGuides } from '../../lib/guides';
+import { decodeBuild } from '../../lib/share';
+import type { TreeData } from '../../lib/tree';
+import { url } from '../../lib/url';
+import { REPO } from '../../data/site';
+
+const data: TreeData = JSON.parse(readFileSync('public/data/tree.json', 'utf8'));
+const guides = listGuides().map(({ slug, guide }) => {
+  const b = decodeBuild(guide.stages.at(-1)?.b ?? '', data), cls = b && data.classes.find((c) => c.index === b.cls);
+  return { slug, guide, cls: cls?.name ?? '', asc: cls?.ascendancies.find((a) => a.id === b!.asc)?.name ?? '' };
+}).sort((a, b) => (a.cls || 'zz').localeCompare(b.cls || 'zz') || a.guide.title.localeCompare(b.guide.title));
+---
+<Layout title="Build guides" description="Path of Exile 2 build guides with the passive tree, skills and gear at every stage, written by the people who play them.">
+  <div class="intro"><h1>Build guides</h1><p class="muted">Each guide shows a build from its first levels to the finished character, and opens in the planner with one click.</p></div>
+  <div class="gd-list-page">
+    {guides.length > 0 ? <ul class="bare gd-list">
+      {guides.map(({ slug, guide, cls, asc }) => <li>
+        <a href={url(`/guides/${slug}`)}>
+          {cls && <span class="gd-card-class">{asc || cls}{asc && <span> {cls}</span>}</span>}
+          <h2>{guide.title}</h2>
+          {guide.summary.trim() && <p class="muted">{guide.summary}</p>}
+          <span class="small muted">{[guide.author && `By ${guide.author}`, guide.stages.length > 1 && `${guide.stages.length} stages`, guide.patch && `game version ${guide.patch}`, ...guide.tags].filter(Boolean).join(' · ')}</span>
+        </a>
+      </li>)}
+    </ul> : <p class="notice">No guides are listed yet. Yours could be the first.</p>}
+    <section class="gd-submit">
+      <div><h2>Get your guide listed</h2>
+        <p class="muted">Write it in the guide editor and download the guide file. Then add the file to the guides folder of this site's repository with a pull request. Once it is accepted, the guide gets a short address of its own, and its title shows when the link is shared.</p></div>
+      <div class="row"><a class="button main" href={url('/guide-editor')}>Write a guide</a><a class="button" href={`${REPO}/tree/main/src/data/guides`}>How to add the file</a></div>
+    </section>
+  </div>
+</Layout>
