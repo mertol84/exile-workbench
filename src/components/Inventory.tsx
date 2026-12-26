@@ -2,13 +2,15 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'pr
 import '../styles/character.css';
 import type { Gear } from '../lib/pob';
 import type { ComponentChildren } from 'preact';
-import { baseFinder, cardOf, glyphOf, iconFinder, type BaseStats, type Card, type Icons } from '../lib/card';
+import { baseFinder, cardOf, glyphOf, iconFinder, type BaseStats, type Card, type Glyph, type Icons } from '../lib/card';
 import { useJson } from '../lib/useJson';
 import { ItemGlyph } from './ItemGlyph';
 
 /** Where each slot sits on the doll, as in the in-game inventory. */
 const AREA: Record<string, string> = { 'Weapon 1': 'w1', Helmet: 'helm', Amulet: 'amu', 'Weapon 2': 'w2', 'Ring 1': 'r1', 'Body Armour': 'body', 'Ring 2': 'r2', Gloves: 'glov', Belt: 'belt', Boots: 'boot' };
 const LABEL: Record<string, string> = { 'Weapon 1': 'Main hand', 'Weapon 2': 'Off hand' };
+/** Items several cells tall in the game's inventory, which get a taller picture on their card. */
+const TALL: Glyph[] = ['sword', 'axe', 'mace', 'spear', 'staff', 'wand', 'bow', 'crossbow', 'shield', 'quiver', 'body'];
 const labelOf = (slot: string) => LABEL[slot] ?? slot;
 
 /** One item as the game shows it: name, numbers, then runes, implicits and modifiers. */
@@ -23,7 +25,7 @@ export function ItemCard({ g, card, art, onBroken, children }: { g: Gear; card: 
   ].filter(Boolean);
   return <>
     <div class="card-head"><h3>{g.name}</h3>{g.base && <p>{g.base}</p>}{children}</div>
-    {art && <div class="card-art"><img src={art} alt="" draggable={false} onError={onBroken} /></div>}
+    {art && <div class={TALL.includes(card.glyph) ? 'card-art tall' : 'card-art'}><img src={art} alt="" draggable={false} onError={onBroken} /></div>}
     <div class="card-body">{parts.map((part, i) => <div key={i} class="card-part">{part}</div>)}</div>
   </>;
 }
