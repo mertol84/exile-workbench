@@ -1,0 +1,8 @@
+node_modules
+dist
+.astro
+.cache
+.DS_Store
+.env
+# rebuilt hourly by the deploy workflow
+public/data/prices

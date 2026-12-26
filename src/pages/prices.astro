@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Prices';
+---
+<Layout title="Currency prices" description="Path of Exile 2 currency exchange prices with 7 days of history, updated from official trade data.">
+  <div class="intro"><h1>Currency prices</h1><p class="muted">What the currency exchange is really trading at, from official trade data.</p></div>
+  <Tool client:load />
+</Layout>

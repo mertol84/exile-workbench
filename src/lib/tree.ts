@@ -1,0 +1,129 @@
+export interface TreeNode {
+  x: number; y: number; n: string; s?: string[]; a?: string; c?: number[]; o?: number; f?: 1;
+  k: 'start' | 'ascstart' | 'mastery' | 'keystone' | 'notable' | 'jewel' | 'attr' | 'small';
+  u?: { a?: string; n: number[] };
+}
+export interface TreeClass { index: number; name: string; overrides: Record<string, number>; ascendancies: { id: string; name: string; overrides: Record<string, number> }[] }
+export interface TreeData { classes: TreeClass[]; nodes: Record<string, TreeNode>; edges: number[][]; overrides: Record<string, { n: string; s: string[] }> }
+export type Attribute = 'Strength' | 'Dexterity' | 'Intelligence';
+export const ATTRIBUTES: Attribute[] = ['Strength', 'Dexterity', 'Intelligence'];
+export interface Build { cls: number; asc: string | null; nodes: Set<number>; attrs: Map<number, Attribute> }
+
+export class Tree {
+  links = new Map<number, number[]>();
+  data: TreeData;
+  /** Variants such as Abyssal Lich have no nodes of their own: they reuse the tree of the ascendancy they are based on. */
+  private ascTree = new Map<string, string>();
+  constructor(data: TreeData) {
+    this.data = data;
+    const withNodes = new Set(Object.values(data.nodes).map((n) => n.a));
+    for (const c of data.classes) for (const a of c.ascendancies) this.ascTree.set(a.id, withNodes.has(a.id) ? a.id : a.id.replace(/\D+$/, ''));
+    for (const [a, b] of data.edges) {
+      this.links.set(a, [...(this.links.get(a) ?? []), b]);
+      this.links.set(b, [...(this.links.get(b) ?? []), a]);
+    }
+  }
+  node(id: number) { return this.data.nodes[id]; }
+  cls(index: number) { return this.data.classes.find((c) => c.index === index)!; }
+  /** Ascendancy id used on the nodes for the selected ascendancy. */
+  asc(b: Build) { return b.asc ? this.ascTree.get(b.asc) : undefined; }
+  /** The class start and ascendancy start, which cost nothing. */
+  roots(b: Build) {
+    return Object.entries(this.data.nodes)
+      .filter(([, n]) => n.c?.includes(b.cls) || (n.k === 'ascstart' && n.a === this.asc(b))).map(([id]) => Number(id));
+  }
+  visible(id: number, b: Build) {
+    const n = this.node(id);
+    if (!this.links.has(id) && n.k !== 'start') return false; // not reachable by spending points
+    return (!n.a || n.a === this.asc(b)) && (!n.u?.a || n.u.a === this.asc(b));
+  }
+  usable(id: number, b: Build) {
+    const n = this.node(id);
+    if (!this.visible(id, b) || n.k === 'mastery' || n.k === 'start' || n.k === 'ascstart') return false;
+    return !n.u || n.u.n.every((x) => b.nodes.has(x));
+  }
+  /** Name and stats, including class replacements and chosen attributes. */
+  info(id: number, b: Build): { n: string; s: string[] } {
+    const n = this.node(id), cls = this.cls(b.cls);
+    const swap = cls.ascendancies.find((a) => a.id === b.asc)?.overrides[id] ?? cls.overrides[id];
+    const attr = b.attrs.get(id);
+    if (n.k === 'attr' && attr) return { n: attr, s: [`+5 to ${attr}`] };
+    const o = swap === undefined ? undefined : this.data.overrides[swap] ?? this.data.nodes[swap];
+    return { n: o?.n ?? n.n, s: o?.s ?? n.s ?? [] };
+  }
+  /** Shortest set of new nodes that reaches the target, or null. */
+  path(target: number, b: Build): number[] | null {
+    if (!this.usable(target, b)) return null;
+    const from = new Map<number, number>();
+    let edge = [...b.nodes, ...this.roots(b)];
+    const seen = new Set(edge);
+    if (seen.has(target)) return [];
+    while (edge.length) {
+      const next: number[] = [];
+      for (const id of edge) for (const to of this.links.get(id) ?? []) {
+        if (seen.has(to) || !this.usable(to, b)) continue;
+        seen.add(to); from.set(to, id);
+        if (to === target) {
+          const out: number[] = [];
+          for (let at: number | undefined = to; at !== undefined && from.has(at); at = from.get(at)) out.unshift(at);
+          return out;
+        }
+        next.push(to);
+      }
+      edge = next;
+    }
+    return null;
+  }
+  add(target: number, b: Build): Build {
+    const path = this.path(target, b);
+    if (!path) return b;
+    const nodes = new Set(b.nodes);
+    for (const id of path) {
+      const parent = this.node(id).o;
+      if (parent !== undefined) for (const other of nodes) if (this.node(other).o === parent) nodes.delete(other); // one choice per group
+      nodes.add(id);
+    }
+    return this.prune({ ...b, nodes });
+  }
+  remove(id: number, b: Build): Build {
+    const nodes = new Set(b.nodes);
+    nodes.delete(id);
+    return this.prune({ ...b, nodes });
+  }
+  /** Drops anything no longer connected or unlocked. */
+  prune(b: Build): Build {
+    let nodes = new Set([...b.nodes].filter((id) => this.node(id)));
+    for (;;) {
+      const cur = { ...b, nodes };
+      const reached = new Set<number>(), stack = this.roots(cur), seen = new Set(stack);
+      while (stack.length) for (const to of this.links.get(stack.pop()!) ?? [])
+        if (nodes.has(to) && !seen.has(to) && this.usable(to, cur)) { seen.add(to); reached.add(to); stack.push(to); }
+      if (reached.size === nodes.size) {
+        return { ...b, nodes, attrs: new Map([...b.attrs].filter(([id]) => nodes.has(id))) };
+      }
+      nodes = reached;
+    }
+  }
+  points(b: Build) {
+    let passive = 0, ascendancy = 0;
+    for (const id of b.nodes) {
+      const n = this.node(id);
+      if (n.f) continue;
+      if (n.a) { if (n.o === undefined) ascendancy++; } else passive++;
+    }
+    return { passive, ascendancy };
+  }
+  /** Adds up matching stats. "More" and "less" multiply, so those stay as separate lines. */
+  totals(b: Build): string[] {
+    const sums = new Map<string, number>(), counts = new Map<string, number>();
+    for (const id of b.nodes) for (const line of this.info(id, b).s) {
+      const nums = line.match(/\d+(?:\.\d+)?/g);
+      if (nums?.length === 1 && !/\b(more|less)\b/i.test(line)) {
+        const key = line.replace(/\d+(?:\.\d+)?/, '#');
+        sums.set(key, (sums.get(key) ?? 0) + Number(nums[0]));
+      } else counts.set(line, (counts.get(line) ?? 0) + 1);
+    }
+    return [...[...sums].map(([k, v]) => k.replace('#', String(Math.round(v * 100) / 100))), ...[...counts].map(([k, n]) => (n > 1 ? `${k} (${n} times)` : k))]
+      .sort((a, b) => a.replace(/^[+\-\d.%\s]+/, '').localeCompare(b.replace(/^[+\-\d.%\s]+/, '')));
+  }
+}

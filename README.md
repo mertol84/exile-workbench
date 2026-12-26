@@ -1,0 +1,38 @@
+# Exile Workbench
+
+Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js: build planner, currency prices, crafting, stash search, weapon DPS, campaign checklist and temple planner.
+
+## Run it
+
+    npm install
+    npm run dev        # http://localhost:4321
+
+## Update the data
+
+    npm run data:game    # after each game patch
+    npm run data:prices  # hourly
+
+Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache` folder between price updates; without it the script downloads 7 days of history again (about 100 MB).
+
+## Check and publish
+
+    npm test
+    npx astro check
+    SITE_URL=https://your-domain.example npm run build   # output in dist/
+
+`.github/workflows/deploy.yml` publishes to GitHub Pages on every push to `main` and every hour with new prices. If the price download fails, the live site stays as it was. GitHub pauses scheduled runs after 60 days without repository activity; turn them back on in the Actions tab.
+
+## Where things are
+
+- `src/data/site.ts`: site name and tool list
+- `src/data/campaign.json`: campaign checklist, written by hand
+- `src/lib`: tool logic, tested in `tests`
+- `scripts`: data downloads
+
+## Data limits
+
+- Modifier weights are not public, so crafting shows no odds.
+- Temple rules for 1.0 are not confirmed, so tiers are set by hand.
+- Character import needs a GGG API application, and GGG was not accepting new ones in December 2026.
+
+Not affiliated with or endorsed by Grinding Gear Games.

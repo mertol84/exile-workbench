@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Dps';
+---
+<Layout title="Weapon DPS" description="Compare two Path of Exile 2 weapons by pasting their item text.">
+  <div class="intro"><h1>Weapon DPS</h1><p class="muted">Hover a weapon in game, press Ctrl+C, and paste it here.</p></div>
+  <Tool client:load />
+</Layout>

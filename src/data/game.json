@@ -1,0 +1,246 @@
+{
+ "version": "1.0.1.2.2",
+ "itemClasses": [
+  {
+   "name": "Amulets",
+   "file": "amulets.json"
+  },
+  {
+   "name": "Rings",
+   "file": "rings.json"
+  },
+  {
+   "name": "Belts",
+   "file": "belts.json"
+  },
+  {
+   "name": "Helmets",
+   "file": "helmets.json"
+  },
+  {
+   "name": "Body Armours",
+   "file": "body-armours.json"
+  },
+  {
+   "name": "Gloves",
+   "file": "gloves.json"
+  },
+  {
+   "name": "Boots",
+   "file": "boots.json"
+  },
+  {
+   "name": "Bucklers",
+   "file": "bucklers.json"
+  },
+  {
+   "name": "Targes",
+   "file": "targes.json"
+  },
+  {
+   "name": "Crest Shields",
+   "file": "crest-shields.json"
+  },
+  {
+   "name": "Tower Shields",
+   "file": "tower-shields.json"
+  },
+  {
+   "name": "Foci",
+   "file": "foci.json"
+  },
+  {
+   "name": "Quivers",
+   "file": "quivers.json"
+  },
+  {
+   "name": "Bows",
+   "file": "bows.json"
+  },
+  {
+   "name": "Crossbows",
+   "file": "crossbows.json"
+  },
+  {
+   "name": "Quarterstaves",
+   "file": "quarterstaves.json"
+  },
+  {
+   "name": "Spears",
+   "file": "spears.json"
+  },
+  {
+   "name": "One Hand Maces",
+   "file": "one-hand-maces.json"
+  },
+  {
+   "name": "Two Hand Maces",
+   "file": "two-hand-maces.json"
+  },
+  {
+   "name": "One Hand Swords",
+   "file": "one-hand-swords.json"
+  },
+  {
+   "name": "Two Hand Swords",
+   "file": "two-hand-swords.json"
+  },
+  {
+   "name": "One Hand Axes",
+   "file": "one-hand-axes.json"
+  },
+  {
+   "name": "Two Hand Axes",
+   "file": "two-hand-axes.json"
+  },
+  {
+   "name": "Daggers",
+   "file": "daggers.json"
+  },
+  {
+   "name": "Claws",
+   "file": "claws.json"
+  },
+  {
+   "name": "Flails",
+   "file": "flails.json"
+  },
+  {
+   "name": "Talismans",
+   "file": "talismans.json"
+  },
+  {
+   "name": "Wands",
+   "file": "wands.json"
+  },
+  {
+   "name": "Staves",
+   "file": "staves.json"
+  },
+  {
+   "name": "Sceptres",
+   "file": "sceptres.json"
+  },
+  {
+   "name": "Traps",
+   "file": "traps.json"
+  },
+  {
+   "name": "Jewels",
+   "file": "jewels.json"
+  },
+  {
+   "name": "Life Flasks",
+   "file": "life-flasks.json"
+  },
+  {
+   "name": "Mana Flasks",
+   "file": "mana-flasks.json"
+  },
+  {
+   "name": "Charms",
+   "file": "charms.json"
+  },
+  {
+   "name": "Waystones",
+   "file": "waystones.json"
+  },
+  {
+   "name": "Tablets",
+   "file": "tablet.json"
+  },
+  {
+   "name": "Relics",
+   "file": "relics.json"
+  }
+ ],
+ "classes": [
+  {
+   "name": "Witch",
+   "index": 1,
+   "ascendancies": [
+    "Infernalist",
+    "Blood Mage",
+    "Lich",
+    "Abyssal Lich"
+   ]
+  },
+  {
+   "name": "Ranger",
+   "index": 2,
+   "ascendancies": [
+    "Deadeye",
+    "Pathfinder"
+   ]
+  },
+  {
+   "name": "Duelist",
+   "index": 3,
+   "ascendancies": [
+    "Master at Arms",
+    "Knight"
+   ]
+  },
+  {
+   "name": "Shadow",
+   "index": 4,
+   "ascendancies": [
+    "Assassin",
+    "Infiltrator"
+   ]
+  },
+  {
+   "name": "Warrior",
+   "index": 6,
+   "ascendancies": [
+    "Titan",
+    "Warbringer",
+    "Smith of Kitava"
+   ]
+  },
+  {
+   "name": "Sorceress",
+   "index": 7,
+   "ascendancies": [
+    "Stormweaver",
+    "Chronomancer",
+    "Disciple of Varashta"
+   ]
+  },
+  {
+   "name": "Huntress",
+   "index": 8,
+   "ascendancies": [
+    "Amazon",
+    "Spirit Walker",
+    "Ritualist"
+   ]
+  },
+  {
+   "name": "Mercenary",
+   "index": 9,
+   "ascendancies": [
+    "Tactician",
+    "Witchhunter",
+    "Gemling Legionnaire"
+   ]
+  },
+  {
+   "name": "Monk",
+   "index": 10,
+   "ascendancies": [
+    "Martial Artist",
+    "Invoker",
+    "Acolyte of Chayula"
+   ]
+  },
+  {
+   "name": "Druid",
+   "index": 11,
+   "ascendancies": [
+    "Oracle",
+    "Shaman"
+   ]
+  }
+ ]
+}

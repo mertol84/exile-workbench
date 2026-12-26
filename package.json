@@ -1,0 +1,26 @@
+{
+  "name": "exile-workbench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test tests/*.test.ts",
+    "data:game": "node scripts/update-game-data.mjs",
+    "data:prices": "node scripts/update-prices.mjs",
+    "start": "astro dev"
+  },
+  "dependencies": {
+    "@astrojs/preact": "^6.1.7",
+    "@fontsource-variable/commissioner": "^6.0.0",
+    "@fontsource/grenze-gotisch": "^6.0.0",
+    "astro": "^7.5.3",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  }
+}

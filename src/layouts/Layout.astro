@@ -1,0 +1,39 @@
+---
+import '@fontsource/grenze-gotisch/500.css';
+import '@fontsource-variable/commissioner/index.css';
+import '../styles/global.css';
+import { SITE, TOOLS } from '../data/site';
+import { url } from '../lib/url';
+import game from '../data/game.json';
+interface Props { title?: string; description: string; wide?: boolean }
+const { title, description, wide } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '');
+const full = title ? `${title} | ${SITE}` : `${SITE}: Path of Exile 2 tools`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={full} />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#263738" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="site">
+      <a class="brand" href={url('/')}>{SITE}</a>
+      <nav aria-label="Tools">
+        {TOOLS.map((t) => <a href={url(t.href)} aria-current={path === url(t.href) ? 'page' : undefined}>{t.name}</a>)}
+      </nav>
+    </header>
+    <main class={wide ? 'wide' : undefined}><slot /></main>
+    <footer>
+      <p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
+      <p>Game data from version {game.version}, using the official passive tree export and RePoE. Path of Exile 2 content belongs to Grinding Gear Games.</p>
+    </footer>
+  </body>
+</html>

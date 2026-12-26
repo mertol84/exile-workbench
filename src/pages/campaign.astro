@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Campaign';
+---
+<Layout title="Campaign checklist" description="Every permanent campaign bonus in Path of Exile 2, act by act, tracked per character.">
+  <div class="intro"><h1>Campaign checklist</h1><p class="muted">Every permanent bonus in the six acts, in the order you reach them.</p></div>
+  <Tool client:load />
+</Layout>
