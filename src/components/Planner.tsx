@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useJson } from '../lib/useJson';
-import { copy, useStored } from '../lib/store';
+import { copy, save, useSaved, useStored } from '../lib/store';
 import { ATTRIBUTES, Tree, type Attribute, type Build, type TreeData } from '../lib/tree';
 import { decodeBuild, encodeBuild } from '../lib/share';
 import { TreeView } from '../lib/treeView';
@@ -15,28 +15,51 @@ const parseHash = (hash: string): Partial<Saved> | null => {
   return { b: p.get('b')!, skills, notes: (p.get('n') ?? '').slice(0, 2000) };
 };
 
+const EMPTY: Saved = { b: '', skills: [], notes: '' };
+const clearHash = () => history.replaceState(null, '', location.pathname);
+const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
+
 export default function Planner() {
   const { data, error } = useJson<TreeData>('/data/tree.json');
   const gems = useJson<Gem[]>('/data/gems.json').data ?? [];
   const tree = useMemo(() => data && new Tree(data), [data]);
-  const [saved, setSaved, ready] = useStored<Saved>('build', { b: '', skills: [], notes: '' });
+  const [saved, setSaved, ready] = useStored<Saved>('build', EMPTY), older = useSaved<Saved>('build-before');
+  const current = useRef(saved); current.current = saved;
   const [build, setBuild] = useState<Build | null>(null);
+  /** A build opened from a link, shown but not saved until the visitor chooses it over their own. */
+  const [linked, setLinked] = useState<{ saved: Saved; build: Build } | null>(null);
+  const shown = linked?.build ?? build;
+  const [picked, setPicked] = useState<number | null>(null), [listed, setListed] = useState(true);
   const [undo, setUndo] = useState<Build[]>([]), [hover, setHover] = useState<number | null>(null), [mouse, setMouse] = useState([0, 0]);
-  const [q, setQ] = useState(''), [attr, setAttr] = useState<Attribute>('Strength'), [note, setNote] = useState('');
+  const [q, setQ] = useState(''), [chosen, setChosen] = useState<Attribute | null>(null), [note, setNote] = useState('');
   const canvas = useRef<HTMLCanvasElement>(null), view = useRef<TreeView | undefined>(undefined);
   const pointers = useRef(new Map<number, { x: number; y: number }>()), moved = useRef(0);
+  const card = useRef<HTMLDivElement>(null), toCard = useRef(false);
+  const attr = chosen ?? (tree && build ? tree.mainAttribute(build.cls) : 'Strength');
 
-  // Open a shared link if there is one, otherwise the last build from this browser.
+  const read = (s: Saved) => { const b = data && decodeBuild(s.b, data); return b ? tree!.prune(b) : null; };
+  const worthKeeping = (s: Saved) => !!(read(s)?.nodes.size || s.skills.some((x) => x.n) || s.notes);
+  const describe = (s: Saved) => { const b = read(s); return b ? `${tree!.cls(b.cls).name} build with ${points(tree!.points(b).passive)}` : 'build'; };
+  /** Puts a build in the planner. The one it replaces is kept, so this can always be reversed. */
+  const swap = (next: Saved, b: Build) => {
+    if (worthKeeping(current.current) && !save('build-before', current.current)) { setNote('Your browser would not keep a copy of your build, so nothing was replaced.'); return; }
+    setSaved(next); setBuild(b); setUndo([]); setLinked(null); setPicked(null); setNote(''); clearHash();
+  };
+  // Open the last build from this browser. A link only replaces it straight away when there is nothing to lose.
   useEffect(() => {
     if (!data || !tree || !ready) return;
     const open = () => {
-      const shared = parseHash(location.hash);
-      const next = decodeBuild(shared?.b ?? saved.b, data);
-      if (shared && !next) setNote('This build link is incomplete, so your last build is shown.');
-      if (shared && next) setSaved({ b: shared.b!, skills: shared.skills!, notes: shared.notes! });
-      if (shared) history.replaceState(null, '', location.pathname);
-      setBuild((old) => tree.prune(next ?? old ?? decodeBuild(saved.b, data) ?? { cls: data.classes[0].index, asc: data.classes[0].ascendancies[0].id, nodes: new Set(), attrs: new Map() }));
-      setUndo([]);
+      const shared = parseHash(location.hash), mine = current.current, own = read(mine);
+      const theirs = shared && read({ ...EMPTY, ...shared });
+      setBuild((old) => old ?? own ?? { cls: data.classes[0].index, asc: data.classes[0].ascendancies[0].id, nodes: new Set(), attrs: new Map() });
+      setLinked(null); setPicked(null);
+      if (!shared) return;
+      if (!theirs) { setNote('This build link is incomplete, so your last build is shown.'); clearHash(); return; }
+      const next: Saved = { b: encodeBuild(theirs, data), skills: shared.skills!, notes: shared.notes! };
+      const same = own && JSON.stringify([encodeBuild(own, data), mine.skills, mine.notes]) === JSON.stringify([next.b, next.skills, next.notes]);
+      if (same) clearHash();
+      else if (worthKeeping(mine)) setLinked({ saved: next, build: theirs });
+      else swap(next, theirs);
     };
     open();
     addEventListener('hashchange', open);
@@ -55,29 +78,39 @@ export default function Planner() {
     change({ ...next, attrs });
   };
   const query = q.trim().toLowerCase();
+  const costs = useMemo(() => (tree && shown ? tree.costs(shown) : new Map<number, number>()), [tree, shown]);
   const found = useMemo(() => {
-    if (!tree || !build || query.length < 3) return [];
-    return Object.keys(tree.data.nodes).map(Number).filter((id) => { if (!tree.usable(id, build)) return false; const i = tree.info(id, build); return `${i.n}\n${i.s.join('\n')}`.toLowerCase().includes(query); });
-  }, [tree, query, build]);
-  const path = useMemo(() => (tree && build && hover !== null && !build.nodes.has(hover) ? tree.path(hover, build) : null), [tree, build, hover]);
+    if (!tree || !shown || query.length < 3) return [];
+    const cost = (id: number) => (shown.nodes.has(id) ? 0 : costs.get(id) ?? Infinity);
+    return Object.keys(tree.data.nodes).map(Number).filter((id) => { if (!tree.usable(id, shown)) return false; const i = tree.info(id, shown); return `${i.n}\n${i.s.join('\n')}`.toLowerCase().includes(query); })
+      .sort((a, b) => cost(a) - cost(b) || a - b);
+  }, [tree, query, shown, costs]);
+  const target = hover ?? picked;
+  const path = useMemo(() => (tree && shown && target !== null && !shown.nodes.has(target) ? tree.path(target, shown) : null), [tree, shown, target]);
+  /** The cost of a passive in words, or nothing when it cannot be reached. */
+  const price = (id: number) => { const n = costs.get(id); return n === undefined ? '' : tree!.node(id).a ? `${n} Ascendancy ${n === 1 ? 'point' : 'points'}` : points(n); };
+  /** Shows a search result on the tree with its details, without taking it. */
+  const look = (id: number) => { const n = tree!.node(id); setHover(null); view.current?.go(n.x, n.y, 0.15); toCard.current = true; setPicked(id); if (canvas.current!.clientWidth < 700) setListed(false); if (picked === id) card.current?.focus({ preventScroll: true }); };
+  useEffect(() => { if (toCard.current) card.current?.focus({ preventScroll: true }); toCard.current = false; }, [picked]);
 
-  const home = (glide = true) => { if (!tree || !build) return; const n = tree.node(tree.roots(build).find((id) => tree.node(id).k === 'start')!); view.current?.go(n.x * 2, n.y * 2, 0.09, glide); };
+  const home = (glide = true) => { if (!tree || !shown) return; const n = tree.node(tree.roots(shown).find((id) => tree.node(id).k === 'start')!); view.current?.go(n.x * 2, n.y * 2, 0.09, glide); };
   const toAscendancy = () => {
-    if (!tree || !build) return;
-    const ns = Object.values(tree.data.nodes).filter((n) => n.a && n.a === tree.asc(build)), xs = ns.map((n) => n.x), ys = ns.map((n) => n.y);
+    if (!tree || !shown) return;
+    const ns = Object.values(tree.data.nodes).filter((n) => n.a && n.a === tree.asc(shown)), xs = ns.map((n) => n.x), ys = ns.map((n) => n.y);
     if (ns.length) view.current?.go((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, 0.16);
   };
   useEffect(() => {
     const c = canvas.current;
-    if (!tree || !c || !build || view.current) return;
+    if (!tree || !c || !shown || view.current) return;
     const v = (view.current = new TreeView(c, tree));
-    v.set(build); home(false);
+    v.set(shown); home(false);
     new ResizeObserver(() => v.draw()).observe(c);
     c.addEventListener('wheel', (e) => { e.preventDefault(); v.zoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
-  }, [tree, build]);
-  useEffect(() => { if (build) view.current?.set(build, { path: path ? new Set(path) : undefined, found: new Set(found), hover }); }, [build, path, found, hover]);
-  const cls = build?.cls;
+  }, [tree, shown]);
+  useEffect(() => { if (shown) view.current?.set(shown, { path: path ? new Set(path) : undefined, found: new Set(picked === null ? found : [...found, picked]), hover }); }, [shown, path, found, hover, picked]);
+  const cls = shown?.cls;
   useEffect(() => { if (view.current) home(); }, [cls]);
+  useEffect(() => setChosen(null), [build?.cls]);
 
   const down = (e: PointerEvent) => { (e.currentTarget as Element).setPointerCapture(e.pointerId); if (!pointers.current.size) moved.current = 0; pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
   const move = (e: PointerEvent) => {
@@ -90,11 +123,21 @@ export default function Planner() {
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
     const r = canvas.current!.getBoundingClientRect();
-    setMouse([e.clientX - r.left, e.clientY - r.top]); setHover(moved.current > 6 && last ? null : v.at(e.clientX, e.clientY));
+    setMouse([e.clientX - r.left, e.clientY - r.top]); setHover(e.pointerType !== 'mouse' || (moved.current > 6 && last) ? null : v.at(e.clientX, e.clientY));
   };
   const up = (e: PointerEvent) => {
     pointers.current.delete(e.pointerId);
-    if (moved.current <= 6) { const id = view.current?.at(e.clientX, e.clientY); if (id != null) click(id); }
+    if (moved.current > 6 || !tree || !shown) return;
+    const id = view.current?.at(e.clientX, e.clientY) ?? null, kind = id === null ? null : tree.node(id).k;
+    if (id === null || kind === 'start' || kind === 'ascstart') { setPicked(null); return; }
+    // A finger cannot hover, so a tap shows the cost first. Taken attribute passives open too, to change the attribute.
+    if (e.pointerType !== 'mouse' || linked || (kind === 'attr' && shown.nodes.has(id))) {
+      setPicked(id);
+      // On a narrow screen the card fills the bottom of the tree, so lift the passive clear of it.
+      const r = canvas.current!.getBoundingClientRect(), v = view.current!, n = tree.node(id);
+      if (r.width < 700 && e.clientY > r.top + r.height * 0.5) v.go(v.x, n.y + (r.height * 0.15) / v.scale, v.scale);
+    }
+    else { setPicked(null); click(id); }
   };
 
   const setSkills = (skills: Skill[]) => setSaved({ ...saved, skills });
@@ -107,34 +150,56 @@ export default function Planner() {
     const url = `${location.origin}${location.pathname}#${p}`;
     setNote((await copy(url)) ? 'Link copied.' : url);
   };
-  const tip = hover !== null && tree && build ? tree.info(hover, build) : null, pts = tree && build ? tree.points(build) : { passive: 0, ascendancy: 0 };
+  const tip = hover !== null && tree && shown ? tree.info(hover, shown) : null, pts = tree && build ? tree.points(build) : { passive: 0, ascendancy: 0 };
   const width = canvas.current?.clientWidth ?? 800, height = canvas.current?.clientHeight ?? 600;
+  const chosenCard = () => {
+    if (picked === null || !tree || !shown) return null;
+    const i = tree.info(picked, shown), taken = shown.nodes.has(picked), cost = price(picked), isAttr = tree.node(picked).k === 'attr';
+    const lost = taken ? shown.nodes.size - tree.remove(picked, shown).nodes.size : 0;
+    return <div class="picked" ref={card} tabIndex={-1} role="group" aria-label={i.n}>
+      <h2>{i.n}</h2>{i.s.map((s) => <p key={s} class="small">{s}</p>)}
+      {taken && isAttr && !linked && <div class="chips" role="group" aria-label="Attribute this passive gives">{ATTRIBUTES.map((a) => <button key={a} aria-pressed={shown.attrs.get(picked) === a} onClick={() => change({ ...shown, attrs: new Map(shown.attrs).set(picked, a) })}>{a}</button>)}</div>}
+      {!taken && !cost && <p class="small muted">Locked until the passives that unlock it are taken.</p>}
+      <div class="row">{!linked && (taken ? <button onClick={() => click(picked)}>{lost > 1 ? `Remove, with ${lost - 1} that ${lost === 2 ? 'depends' : 'depend'} on it` : 'Remove'}</button>
+        : cost && <button class="main" onClick={() => click(picked)}>Take for {cost}</button>)}
+        <button class="plain" onClick={() => setPicked(null)}>Close</button></div></div>;
+  };
   return (
-    <div class="planner">
+    <div class={linked ? 'planner linked' : 'planner'}>
       <div class="board">
         <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => pointers.current.delete(e.pointerId)} onPointerLeave={() => setHover(null)} aria-label="Passive tree. Use the search box to find and take passives with the keyboard." />
         <div class="tools">
-          <label><span class="sr">Find passives</span><input type="search" placeholder="Find passives" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></label>
+          <label><span class="sr">Find passives</span><input type="search" placeholder="Find passives" value={q} onFocus={() => setListed(true)} onInput={(e) => { setQ(e.currentTarget.value); setListed(true); }} /></label>
           <button onClick={() => view.current?.zoom(1.4)} aria-label="Zoom in">+</button><button onClick={() => view.current?.zoom(1 / 1.4)} aria-label="Zoom out">−</button>
           <button onClick={() => home()}>Class start</button><button onClick={toAscendancy}>Ascendancy</button>
-          <button disabled={!undo.length} onClick={() => { setBuild(undo.at(-1)!); setUndo(undo.slice(0, -1)); }}>Undo</button>
+          <button disabled={!undo.length || !!linked} onClick={() => { setBuild(undo.at(-1)!); setUndo(undo.slice(0, -1)); }}>Undo</button>
         </div>
-        {query.length >= 3 && tree && build && <div class="results"><p class="small muted" style="padding:.5rem .75rem">{found.length ? `${found.length} ${found.length === 1 ? 'passive' : 'passives'}${found.length > 40 ? ', first 40 listed' : ''}` : 'No passives match.'}</p>
-          {found.slice(0, 40).map((id) => { const i = tree.info(id, build); return <button key={id} class="plain" aria-pressed={build.nodes.has(id)} onClick={() => { const n = tree.node(id); view.current?.go(n.x, n.y, 0.15); click(id); }}>{i.n}<br /><span class="small">{i.s.join(', ')}</span></button>; })}</div>}
+        {listed && query.length >= 3 && tree && shown && <div class="results"><p class="small muted" style="padding:.5rem .75rem">{found.length ? `${found.length} ${found.length === 1 ? 'passive' : 'passives'}, nearest first${found.length > 40 ? ', first 40 listed' : ''}` : 'No passives match.'}</p>
+          {found.slice(0, 40).map((id) => { const i = tree.info(id, shown), taken = shown.nodes.has(id); return <button key={id} class="plain" onClick={() => look(id)}><span class="result"><span>{i.n}</span><span class={taken ? 'taken' : 'muted'}>{taken ? 'Taken' : price(id) || 'No route'}</span></span><span class="small">{i.s.join(', ')}</span></button>; })}</div>}
+        {chosenCard()}
         {tip && tip.n && <div class="tip" style={{ left: `${Math.max(8, Math.min(mouse[0] + 16, width - 330))}px`, ...(mouse[1] > height / 2 ? { bottom: `${height - mouse[1] + 14}px` } : { top: `${mouse[1] + 16}px` }) }}>
-          <strong>{tip.n}</strong>{tip.s.map((s) => <div key={s}>{s}</div>)}{path && path.length > 0 && <div class="muted">{path.length === 1 ? 'Costs 1 point' : `${path.length} passives to reach this`}</div>}</div>}
-        {(error || !build) && <p class={error ? 'error' : 'muted'} style="position:absolute;inset:50% 0 auto;text-align:center;max-width:none">{error ?? 'Loading the passive tree…'}</p>}
+          <strong>{tip.n}</strong>{tip.s.map((s) => <div key={s}>{s}</div>)}{path && path.length > 0 && <div class="muted">Costs {price(hover!)}</div>}</div>}
+        {(error || !shown) && <p class={error ? 'error' : 'muted'} style="position:absolute;inset:50% 0 auto;text-align:center;max-width:none">{error ?? 'Loading the passive tree…'}</p>}
       </div>
       <aside class="side">
         <h1 style="font-size:2rem">Build planner</h1>
-        {build && tree && data && <>
+        {linked && tree && (() => { const b = linked.build, l = linked.saved, name = tree.cls(b.cls).name, fresh = !worthKeeping(l), skills = l.skills.filter((x) => x.n); return <section class="stack" aria-labelledby="linked">
+          <h2 id="linked">{fresh ? `Start a new ${name} build?` : 'Use the build from this link?'}</h2>
+          <p>{fresh ? '' : `It is a ${describe(l)}. `}You already have a {describe(saved)}, which will be kept so you can bring it back.</p>
+          {older && worthKeeping(older) && <p class="small muted">It will take the place of the {describe(older)} kept earlier.</p>}
+          <div class="row"><button class="main" onClick={() => swap(l, b)}>{fresh ? 'Start new build' : 'Use this build'}</button><button onClick={() => { setLinked(null); setPicked(null); clearHash(); }}>Keep mine</button></div>
+          {skills.length > 0 && <div><h3>Skills</h3>{skills.map((x, i) => <p key={i} class="small">{[x.n, ...x.s].join(', ')}</p>)}</div>}
+          {l.notes && <div><h3>Notes</h3><p class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">{l.notes}</p></div>}
+        </section>; })()}
+        {!linked && build && tree && data && <>
           <div class="row">
             <label class="field">Class<select value={build.cls} onChange={(e) => { const c = tree.cls(Number(e.currentTarget.value)); if (build.nodes.size && !confirm('Changing class clears the passives you have taken. Change it?')) { e.currentTarget.value = String(build.cls); return; } change({ cls: c.index, asc: c.ascendancies[0].id, nodes: new Set(), attrs: new Map() }); }}>{data.classes.map((c) => <option key={c.index} value={c.index}>{c.name}</option>)}</select></label>
             <label class="field">Ascendancy<select value={build.asc ?? ''} onChange={(e) => change(tree.prune({ ...build, asc: e.currentTarget.value }))}>{tree.cls(build.cls).ascendancies.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
           </div>
           <p>{pts.passive} passive {pts.passive === 1 ? 'point' : 'points'} and <span class={pts.ascendancy > 8 ? 'error' : undefined}>{pts.ascendancy} of 8 Ascendancy points</span> used.</p>
-          <div class="stack" style="gap:.35rem"><span class="small muted">New attribute passives give</span><div class="chips">{ATTRIBUTES.map((a) => <button key={a} aria-pressed={attr === a} onClick={() => setAttr(a)}>{a}</button>)}</div></div>
+          <div class="stack" style="gap:.35rem"><span class="small muted">New attribute passives give</span><div class="chips">{ATTRIBUTES.map((a) => <button key={a} aria-pressed={attr === a} onClick={() => setChosen(a)}>{a}</button>)}</div></div>
           <div class="row"><button class="main" onClick={share}>Copy link</button><button disabled={!build.nodes.size} onClick={() => change({ ...build, nodes: new Set(), attrs: new Map() })}>Reset passives</button></div>
+          {older && worthKeeping(older) && JSON.stringify(older) !== JSON.stringify(saved) && <p class="small">Your earlier {describe(older)} is kept. <button class="plain" onClick={() => { const b = read(older); if (b) swap(older, b); }}>Bring it back</button></p>}
           {note && <p class="small" role="status" style="overflow-wrap:anywhere">{note}</p>}
           <details open><summary>Skills</summary><div class="stack">
             <datalist id="skills">{gems.filter((g) => g.t !== 'support').map((g) => <option key={g.t + g.n} value={g.n} />)}</datalist>

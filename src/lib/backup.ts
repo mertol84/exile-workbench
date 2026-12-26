@@ -2,6 +2,7 @@ type Shape = 'list' | 'object' | 'text';
 /** Everything the tools keep in this browser. Add new keys here or they are missing from backups. */
 export const KEPT: Record<string, { name: string; shape: Shape }> = {
   character: { name: 'Connected character', shape: 'object' }, build: { name: 'Planner build, skills and notes', shape: 'object' },
+  'build-before': { name: 'Planner build kept when you opened a link', shape: 'object' },
   resistances: { name: 'Resistances', shape: 'object' }, 'levelling-plan': { name: 'Levelling plan', shape: 'object' },
   campaign: { name: 'Campaign checklists', shape: 'list' }, 'waystone-avoid': { name: 'Waystone modifiers to avoid', shape: 'list' },
   farming: { name: 'Current farming session', shape: 'object' }, 'farming-past': { name: 'Past farming sessions', shape: 'list' },

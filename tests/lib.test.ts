@@ -204,6 +204,16 @@ test('reach agrees with path, and builds compare', () => {
   assert.ok(d.shared === 0 && d.onlyA.length === 0 && d.onlyB.some((n) => n.id === target) && d.stats.every((s) => s.a === 0 && s.b > 0));
   assert.equal(compareBuilds(tree, b, b).stats.length, 0);
 });
+test('costs match what taking a passive really adds, and every class has a main attribute', () => {
+  const data = JSON.parse(readFileSync('public/data/tree.json', 'utf8')) as TreeData, tree = new Tree(data);
+  const spent = (b: Build) => { const p = tree.points(b); return p.passive + p.ascendancy; };
+  for (const c of data.classes) {
+    const b: Build = { cls: c.index, asc: c.ascendancies[0].id, nodes: new Set(), attrs: new Map() }, costs = tree.costs(b);
+    for (const id of [...costs.keys()].filter((_, i) => i % 97 === 0)) assert.equal(costs.get(id), spent(tree.add(id, b)), `${c.name} ${id}`);
+  }
+  const main = (name: string) => tree.mainAttribute(data.classes.find((c) => c.name === name)!.index);
+  assert.deepEqual([main('Witch'), main('Ranger'), main('Warrior')], ['Intelligence', 'Dexterity', 'Strength']);
+});
 test('market movers', () => {
   const H = 3600, items = [{ n: 'up', p: 20, v: 10, h: [5, 10, 20] }, { n: 'down', p: 1, v: 10, h: [9, 4, 1] }, { n: 'thin', p: 9, v: 1, h: [1, 1, 9] }, { n: 'new', p: 9, v: 99, h: [null, null, 9] }];
   assert.deepEqual(movers(items, [0, 24 * H, 48 * H], 24, 5).map((m) => [m.item.n, Math.round(m.change)]), [['down', -75], ['up', 100]]);
