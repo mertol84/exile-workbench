@@ -1,4 +1,6 @@
-export interface Gem { n: string; t: 'active' | 'support' | 'spirit'; r: string[] }
+/** c: colour (r, g, b or w). i: picture path. f: skill file. Supports also have d (what they are for), s (their lines), cm (cost multiplier in percent)
+ *  and the skill types they fit (a), refuse (x) and add (ad). */
+export interface Gem { n: string; t: 'active' | 'support' | 'spirit'; r: string[]; c?: string; i?: string; f?: string; d?: string; s?: string[]; cm?: number; a?: string[]; x?: string[]; ad?: string[] }
 const RANK = ['I', 'II', 'III', 'IV', 'V'];
 /** "Rapid Casting II" is rank 2 of "Rapid Casting". Names without a numeral are rank 0. */
 export function rankOf(name: string) {

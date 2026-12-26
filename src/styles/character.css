@@ -191,15 +191,48 @@ button.doll-slot[aria-pressed=true]::after { content: ''; position: absolute; to
 .gm-find input { width: 100%; font-size: 1.125rem; padding: .65rem .8rem; }
 .gm-types button { flex: 1 1 auto; padding-inline: .5rem; }
 .gm-list { max-height: 32rem; overflow: auto; padding: 3px; }
-.gm-list button { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .5rem .7rem; text-align: left; background: none; border-radius: 4px; }
+.gm-list button { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; padding: .4rem .7rem; text-align: left; background: none; border-radius: 4px; }
+.gm-list { content-visibility: auto; } .gm-list li { content-visibility: auto; contain-intrinsic-size: auto 2.9rem; }
 .gm-list button:focus-visible { outline-offset: -2px; }
 .gm-list button[aria-pressed=true] { background: var(--ledge); color: var(--rare); }
 .gm-gem { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.75rem; scroll-margin-top: 1rem; }
-.gm-gem h2 { font-size: clamp(2.3rem, 5vw, 3.5rem); line-height: 1; color: var(--rare); overflow-wrap: anywhere; }
+.gm-gem h2 { font-size: clamp(2.1rem, 4.5vw, 3.25rem); line-height: 1; color: var(--rare); overflow-wrap: anywhere; }
+.gm-gem h3 { font-size: 1.5rem; } .gm-gem h4 { margin: 0; font-weight: 500; }
+/* A gem's picture in a ring of its colour: red for strength, green for dexterity, blue for intelligence. */
+.gem-icon { --gem: var(--bone); flex: none; display: inline-grid; place-items: center; width: var(--size, 2rem); aspect-ratio: 1; overflow: hidden; color: var(--gem); background: #0d1617; border-radius: 50%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--gem) 75%, #000); }
+.gem-icon img { display: block; width: 100%; height: 100%; object-fit: cover; } .gem-icon svg { width: 62%; }
+.gem-r { --gem: #d9624c; } .gem-g { --gem: #86c46f; } .gem-b { --gem: #6ea8e6; } .gem-w { --gem: var(--bone); }
+.gm-head { display: flex; align-items: center; gap: 1.25rem; } .gm-head > div { min-width: 0; }
+.gm-art { --size: clamp(4rem, 12vw, 5.5rem); display: grid; padding: .35rem; border-radius: 50%; background: radial-gradient(closest-side, #0d1617 70%, transparent); filter: drop-shadow(0 .25rem .6rem #0009); }
+/* The skill's five support sockets in a row, joined by a line as on the in-game skill panel. */
+.gm-sockets { --s: clamp(2.4rem, 11vw, 4.25rem); list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 1.1rem .5rem .9rem; background: radial-gradient(120% 90% at 50% 0, #1d2f30, var(--deep)); border: 1px solid var(--ledge); border-radius: 2px 18px 2px 18px; }
+.gm-sockets li { position: relative; display: grid; justify-items: center; align-content: start; gap: .4rem; min-width: 0; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+.gm-sockets li + li::before { content: ''; position: absolute; top: calc(var(--s) / 2 - 1px); right: 50%; width: 100%; height: 2px; background: var(--ledge); }
+.gm-sockets .plain { text-align: center; padding-inline: 0; overflow-wrap: break-word; hyphens: auto; }
+.gm-socket { --size: 100%; --gem: var(--ledge); position: relative; z-index: 1; display: grid; place-items: center; width: var(--s); height: var(--s); padding: 3px; background: #0d1617; border: 2px solid color-mix(in srgb, var(--gem) 70%, #000); border-radius: 50%; box-shadow: inset 0 0 .8rem #000c; }
+.gm-socket.none { border-style: dashed; border-color: var(--ledge); }
+.gm-socket .gem-icon { box-shadow: none; }
+button.gm-socket:is(:hover, :focus-visible) { border-color: var(--gem); box-shadow: 0 0 .9rem color-mix(in srgb, var(--gem) 45%, transparent); }
+button.gm-socket:is(:hover, :focus-visible)::after { content: '×'; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--s) * .5); line-height: 1; color: var(--bone); background: #0d1617c4; border-radius: 50%; }
+.gm-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem 1.5rem; }
+.gm-up { color: var(--verdigris); } .gm-down { color: var(--blood); }
+.gm-stats th[scope=row] { font-size: 1rem; font-weight: 400; color: var(--bone); } .gm-stats th[class^=tint-] { color: inherit; }
+.gm-stats th.tint-fire { color: var(--fire); } .gm-stats th.tint-cold { color: var(--cold); } .gm-stats th.tint-lightning { color: var(--lightning); } .gm-stats th.tint-chaos { color: var(--chaos); }
+.gm-when { display: grid; gap: .5rem; margin: 0; padding: .8rem 1rem; border: 1px solid var(--ledge); border-radius: 4px; }
+.gm-when label { display: flex; gap: .6rem; align-items: start; } .gm-when input { flex: none; margin-top: .2rem; }
+.gm-counted { margin-top: .6rem; max-height: 16rem; overflow: auto; }
+.gm-counted li { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; border-bottom: 1px solid var(--ledge); } .gm-counted .muted { text-align: right; }
+.gm-inside { display: grid; gap: 1rem; } .gm-inside > li { display: flex; gap: .8rem; align-items: start; --size: 2.25rem; } .gm-inside ul { margin-top: .2rem; } .gm-inside ul li { padding: .1rem 0; }
+.gm-out { white-space: nowrap; padding: 0 .35rem; font-size: .75rem; border: 1px solid var(--ledge); border-radius: 3px; }
+.gm-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .3rem .75rem; max-height: 26rem; overflow: auto; padding: 3px; }
+.gm-picks button { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; padding: .4rem .6rem; text-align: left; background: #1c2a2b8c; }
+.gm-deltas { display: grid; justify-items: end; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gm-lines { margin: 0; padding-left: 1.2rem; color: var(--magic); } .gm-lines li { padding: .1rem 0; }
+.gm-own button { display: inline-flex; align-items: center; gap: .5rem; --size: 1.5rem; }
 .gm-gem h2:focus { outline: none; } .gm-gem h2:focus-visible { outline: 2px solid var(--rare); outline-offset: 4px; }
 .gm-links { columns: 15rem; column-gap: 1.5rem; }
 .gm-links li { break-inside: avoid; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding: .15rem 0; }
-.gm-links button { background: none; padding: .3rem .5rem; margin-left: calc(-.5rem - 1px); text-align: left; color: var(--verdigris); }
+.gm-links button { display: inline-flex; align-items: center; gap: .5rem; --size: 1.5rem; background: none; padding: .3rem .5rem; margin-left: calc(-.5rem - 1px); text-align: left; color: var(--verdigris); }
 .gm-links .gm-rank { margin: 0; min-width: 2.25rem; text-align: center; background: var(--ledge); color: var(--bone); }
 .gm-family { margin-right: .3rem; }
 @media (max-width: 56rem) {
@@ -207,5 +240,12 @@ button.doll-slot[aria-pressed=true]::after { content: ''; position: absolute; to
   .gm-page button { min-height: 2.75rem; }
   .gm-list { max-height: 14.5rem; border-block: 1px solid var(--ledge); }
   .gm-gem { padding: 1.25rem; }
+  .gm-sockets { padding-inline: .25rem; } .gm-sockets .small { font-size: .75rem; }
+  .gm-head { gap: .9rem; }
+  /* Four columns do not fit a phone: the stat's name goes above its numbers, which read "before, arrow, after, change". */
+  .gm-stats thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gm-stats tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; padding: .5rem .2rem; border-bottom: 1px solid var(--ledge); }
+  .gm-stats :is(th, td) { padding: 0; border: 0; text-align: left; white-space: normal; } .gm-stats th[scope=row] { flex: 1 1 100%; font-size: .875rem; }
+  .gm-stats.pair td:nth-of-type(2)::before { content: '→ '; color: var(--lichen); } .gm-stats td:last-child { margin-left: auto; }
   .gm-links .gm-rank { min-width: 2.75rem; }
 }

@@ -10,7 +10,8 @@ export interface Gear { slot: string; name: string; base: string; rarity: string
   quality?: number; sockets?: number; runes?: string[]; req?: number; stated?: { ar?: number; ev?: number; es?: number } }
 export interface Character {
   cls: string; asc: string; level: number; life: number | null; build: Build; skipped: number;
-  skills: { n: string; s: string[] }[]; gear: Gear[]; jewels: Gear[]; passives: Record<Resist, number>; campaign: Record<Resist, number>;
+  /** l: the gem's level, missing on characters connected before it was kept. */
+  skills: { n: string; s: string[]; l?: number }[]; gear: Gear[]; jewels: Gear[]; passives: Record<Resist, number>; campaign: Record<Resist, number>;
   /** Resistances before the cap, and the caps, as Path of Building works them out. Null when the code has none. */
   totals: { sum: Record<Resist, number>; max: Record<Resist, number> } | null;
 }
@@ -115,7 +116,7 @@ export function readCharacter(xml: string, tree: Tree): Character {
     const gems = all(g, 'Gem').filter((x) => x.at.enabled !== 'false' && x.at.nameSpec);
     const isSupport = (x: Xml) => /Support/.test(x.at.gemId ?? x.at.skillId ?? '');
     const supports = gems.filter(isSupport).map((x) => x.at.nameSpec).slice(0, 5);
-    return gems.filter((x) => !isSupport(x)).map((x, i) => ({ n: x.at.nameSpec, s: i ? [] : supports }));
+    return gems.filter((x) => !isSupport(x)).map((x, i) => ({ n: x.at.nameSpec, s: i ? [] : supports, ...(Number(x.at.level) > 0 && { l: Number(x.at.level) }) }));
   });
 
   const bag = one(root, 'Items'), items = new Map(all(bag, 'Item').map((i) => [i.at.id, i])), itemSets = all(bag, 'ItemSet');

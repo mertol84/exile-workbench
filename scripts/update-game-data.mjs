@@ -129,8 +129,6 @@ for (const cls of CLASSES) {
   await save('mods/' + file, { groups, mods: used });
   itemClasses.push({ name: cls === 'Tablet' ? 'Tablets' : cls, file });
 }
-const gemList = Object.values(gems).filter((g) => g.base_item.release_state === 'released' && g.base_item.display_name && !/^\[?(DNT|UNUSED)/i.test(g.base_item.display_name))
-  .map((g) => ({ n: g.base_item.display_name, t: g.gem_type, r: (g.recommended_supports ?? []).map((id) => gems[id]?.base_item.display_name).filter(Boolean) }));
 // Every item name, so loot filters can be checked for ones the game no longer knows.
 const names = [...new Set(Object.values(bases).filter((b) => b.name && b.release_state !== 'unreleased').map((b) => b.name))].sort();
 // Gear bases by item class and defence (a armour, e evasion, s energy shield), so a loot filter can be fitted to a character.
@@ -143,9 +141,8 @@ for (const b of Object.values(bases)) {
   if (!list.includes(b.name)) list.push(b.name);
 }
 for (const kinds of Object.values(gear)) for (const list of Object.values(kinds)) list.sort();
-const uniqueGems = [...new Map(gemList.map((g) => [g.t + g.n, g])).values()].sort((a, b) => a.n.localeCompare(b.n));
 await Promise.all([
-  save('tree.json', { classes, nodes, edges, overrides, art: treeArt }), save('gems.json', uniqueGems), save('names.json', names), save('gear.json', gear),
+  save('tree.json', { classes, nodes, edges, overrides, art: treeArt }), save('names.json', names), save('gear.json', gear),
   writeFile(new URL('src/data/game.json', ROOT), JSON.stringify({ version, itemClasses, classes: classes.map((c) => ({ name: c.name, index: c.index, ascendancies: c.ascendancies.map((a) => a.name) })) }, null, 1) + '\n'),
 ]);
 // Reference data for the lookup tools.
@@ -238,7 +235,7 @@ function qualityLines(q) {
 // One file per skill gem with its numbers at every level. Lines that never change are in "fixed".
 await rm(new URL('skills/', OUT), { recursive: true, force: true });
 await mkdir(new URL('skills/', OUT), { recursive: true });
-const skillIndex = [], skillFiles = [];
+const skillIndex = [], skillFiles = [], fileOf = new Map();
 for (const g of Object.values(gems)) {
   const name = g.base_item.display_name;
   if (g.base_item.release_state !== 'released' || !name || /^\[?(DNT|UNUSED)/i.test(name) || g.gem_type === 'support') continue;
@@ -250,6 +247,9 @@ for (const g of Object.values(gems)) {
         ...(per.cooldown && { cd: per.cooldown / 1000 }), ...(per.attack_speed_multiplier !== undefined && { spd: 100 + per.attack_speed_multiplier }),
         sets: s.stat_sets.map((ss) => texts(ss.per_level[lv]?.stat_text)),
       };
+      // Attacks deal a share of the weapon's damage: one percentage per set of numbers, 0 where a set has none.
+      const dm = s.stat_sets.map((ss) => ss.per_level[lv]?.damage_multiplier ?? ss.static.damage_multiplier ?? 0);
+      if (dm.some(Boolean)) row.dm = dm;
       levels[lv] = row;
     }
     const st = s.static ?? {};
@@ -268,9 +268,25 @@ for (const g of Object.values(gems)) {
   if (skillIndex.some((s) => s.f === file)) continue;
   skillIndex.push({ n: name, f: file, t: g.gem_type, tags: g.tags ?? [], w: [g.requirement_weights?.strength ?? 0, g.requirement_weights?.dexterity ?? 0, g.requirement_weights?.intelligence ?? 0] });
   skillFiles.push(save(`skills/${file}.json`, { n: name, t: g.gem_type, parts }));
+  fileOf.set(g.gem_type + name, file);
 }
+// Every gem with its picture (a path under Art/2DArt, without the .dds ending) and colour. Skills carry the name of their file under skills/.
+// Supports carry what they do: their lines, the cost multiplier when it is not 100%, and the skill types they fit (a), refuse (x) and add (ad).
+const gemArt = (g) => g.icon_dds_file?.match(/^Art\/2DArt\/(.+\/[^/]+)\.dds$/)?.[1];
+const gemList = Object.values(gems).filter((g) => g.base_item.release_state === 'released' && g.base_item.display_name && !/^\[?(DNT|UNUSED)/i.test(g.base_item.display_name)).map((g) => {
+  const n = g.base_item.display_name, t = g.gem_type, sup = t === 'support' ? (g.grants_skills ?? []).map((id) => skills[id]).find((s) => s?.is_support) : undefined, rule = sup?.support_gem ?? {};
+  return {
+    n, t, r: (g.recommended_supports ?? []).map((id) => gems[id]?.base_item.display_name).filter(Boolean),
+    ...(g.color && { c: g.color }), ...(gemArt(g) && { i: gemArt(g) }), ...(fileOf.has(t + n) && { f: fileOf.get(t + n) }),
+    ...(t === 'support' && g.support_text && { d: clean(g.support_text).replace(/\s*\n\s*/g, ' ') }),
+    ...(sup && { s: sup.stat_sets.flatMap((ss) => [...texts(ss.static.stat_text), ...texts(ss.per_level[1]?.stat_text)]) }),
+    ...(sup && (sup.static?.cost_multiplier ?? 100) !== 100 && { cm: sup.static.cost_multiplier }),
+    ...(rule.allowed_types?.length && { a: rule.allowed_types }), ...(rule.excluded_types?.length && { x: rule.excluded_types }), ...(rule.added_types?.length && { ad: rule.added_types }),
+  };
+});
+const uniqueGems = [...new Map(gemList.map((g) => [g.t + g.n, g])).values()].sort((a, b) => a.n.localeCompare(b.n));
 skillIndex.sort((a, b) => a.n.localeCompare(b.n));
-await Promise.all([...skillFiles, save('skills.json', skillIndex), save('runes.json', runes), save('base-stats.json', baseStats), save('areas.json', { campaign, maps }),
+await Promise.all([...skillFiles, save('skills.json', skillIndex), save('gems.json', uniqueGems), save('runes.json', runes), save('base-stats.json', baseStats), save('areas.json', { campaign, maps }),
   save('monsters.json', monsterLevels), save('glossary.json', glossary), save('classes.json', classStats), save('uniques.json', uniqueList), save('uses.json', uses), save('icons.json', icons)]);
 console.log(`Reference: ${runes.length} socketables, ${Object.values(baseStats).flat().length} bases, ${campaign.length} campaign areas, ${maps.length} maps, ${glossary.length} terms, ${skillIndex.length} skills, ${uniqueList.length} uniques, ${uses.length} usable items`);
 console.log(`Game ${version}: ${Object.keys(nodes).length} passives, ${edges.length} links, ${itemClasses.length} item classes, ${uniqueGems.length} gems`);

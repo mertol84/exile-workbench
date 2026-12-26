@@ -1,6 +1,6 @@
 export interface SkillRef { n: string; f: string; t: 'active' | 'spirit'; tags: string[]; w: number[] }
 type Amounts = Record<string, number>;
-export interface SkillLevel { cost?: Amounts; res?: Amounts; cd?: number; spd?: number; sets?: string[][] }
+export interface SkillLevel { cost?: Amounts; res?: Amounts; cd?: number; spd?: number; sets?: string[][]; /** Share of weapon damage an attack deals, in percent, one per set. */ dm?: number[] }
 export interface SkillSet { label: string; crit?: number; fixed: string[]; quality: string[] }
 export interface SkillPart extends Omit<SkillLevel, 'sets'> { n: string; text?: string; types: string[]; cast?: number; sets: SkillSet[]; levels: Record<string, SkillLevel> }
 export interface SkillFile { n: string; t: string; parts: SkillPart[] }

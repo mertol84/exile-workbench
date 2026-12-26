@@ -10,6 +10,8 @@ const ON_ARMOUR = /^(\+# to (Armour|Evasion Rating|maximum Energy Shield)|#% inc
 /** Weapons, shields and armour pieces carry modifiers that only change the item itself. Quivers do not. */
 export const wornAs = (slot: string, name: string): Worn => (/quiver/i.test(name) ? '' : /^Weapon/.test(slot) ? 'hand' : /^(Helmet|Body Armour|Gloves|Boots)$/.test(slot) ? 'armour' : '');
 
+/** Whether a line only changes the item it is written on. */
+export const ownLine = (worn: Worn | undefined, line: string) => (worn === 'hand' && ON_WEAPON.test(keyOf(line))) || (!!worn && ON_ARMOUR.test(keyOf(line)));
 const keyOf = (line: string) => line.replace(NUM, (m) => (/^[+-]/.test(m) ? '+#' : '#'));
 const write = (v: number, signed: boolean) => { const n = String(Math.round(Math.abs(v) * 100) / 100); return signed ? (v < 0 ? '-' : '+') + n : n; };
 const fill = (key: string, v: number[]) => { let i = 0; return key.replace(/\+?#/g, (m) => write(v[i++], m.length > 1)); };
@@ -19,7 +21,7 @@ export function addUp(sources: Source[]): Total[] {
   for (const s of sources) for (const line of s.lines) {
     const key = keyOf(line), nums = (line.match(NUM) ?? []).map(Number);
     const adds = (nums.length === 1 && !/\b(more|less)\b/i.test(line)) || /^Adds # to # /.test(key);
-    const own = (s.worn === 'hand' && ON_WEAPON.test(key)) || (!!s.worn && ON_ARMOUR.test(key));
+    const own = ownLine(s.worn, line);
     const id = `${own ? s.from : ''}|${adds ? key : line}`;
     const row = out.get(id) ?? { own, sum: adds ? nums.map(() => 0) : null, n: 0, parts: new Map() };
     const part = row.parts.get(s.from) ?? { v: nums.map(() => 0), n: 0 };

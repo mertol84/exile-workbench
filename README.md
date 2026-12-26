@@ -58,6 +58,8 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Rune finder takes "Armour" to mean helmets, body armour, gloves, boots, shields and foci, because the data does not spell it out.
 - Rune planner only counts plain resistance lines on armour, shields and foci. Conditional lines, maximum resistances and runes without a price are listed but not planned.
 - Requirements check uses each base's requirements. Modifiers that change requirements are flagged, not worked out, attributes are an estimate the player can correct, and skill gem requirements are not checked.
+- Gem finder works out one hit of a skill from the gem's numbers, the main hand weapon for attacks, and the plain lines on gear, jewels and passives ("20% increased Spell Damage"). Lines with a condition, ailments, minions, damage over time, enemy resistances and gem quality are left out. About one support in five changes these numbers; the lines of the others are shown as text. Support lines with a simple condition get a tick box, and the gem level comes from the Path of Building code when it has one. It is an estimate, not Path of Building.
+- Gem pictures are loaded from RePoE when the page is viewed, using the paths in `public/data/gems.json`. A gem without a picture shows a line drawing.
 - Skill details shows numbers for the gem alone. Quality lines show the bonus at 20% quality.
 - Unique list has names and item classes only, with no modifiers or prices.
 - Monster stats shows base values for a normal monster. It does not work out hit chance, evade chance or damage reduction, because the 1.0 formulas are not confirmed.

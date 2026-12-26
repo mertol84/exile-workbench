@@ -14,7 +14,7 @@ export const GROUPS = [
     { href: '/compare', name: 'Compare builds', blurb: 'Put a guide or a friend’s build next to yours to see what differs.' },
     { href: '/respec', name: 'Respec plan', blurb: 'Get a step by step order for changing your passives into another build.' },
     { href: '/ascendancies', name: 'Ascendancies', blurb: 'Compare what each ascendancy offers, or search them all for a stat.' },
-    { href: '/gems', name: 'Gem finder', blurb: 'See which supports the game recommends for a skill, and which skills suit a support.' },
+    { href: '/gems', name: 'Gem finder', blurb: 'Put supports into a skill and see how its damage, speed and cost change on your character.' },
     { href: '/supports', name: 'Support upgrades', blurb: 'See higher ranks and recommended supports for the skills you use.' },
     { href: '/skills', name: 'Skill details', blurb: 'Look up what a skill does, costs and gains at each gem level.' },
     { href: '/resistances', name: 'Resistances', blurb: 'Add up your gear, see what you still need to reach the cap, and test it against a hit.' },
