@@ -33,7 +33,7 @@
 /* Upgrade check */
 .worn-name { font: 500 1.6rem/1.05 var(--display); color: var(--rarity, var(--bone)); }
 .slot-pick { justify-self: start; }
-.compare.read .equipped { background: none; border: 1px solid var(--ledge); border-top: 3px solid var(--rarity, var(--ledge)); }
+.compare.read :is(.equipped, .incoming) { background: none; border: 1px solid var(--ledge); border-top: 3px solid var(--rarity, var(--ledge)); }
 .resist-swap th[scope=row] { font-size: 1rem; color: var(--bone); }
 .resist-at { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 0 1rem; align-items: center; }
 .resist-swap .bar { position: relative; margin: 0; overflow: visible; }
@@ -50,6 +50,9 @@
 }
 @media (max-width: 56rem) {
   .split.compare.read { gap: 1rem; }
+  /* Both items' lines follow the result here, so the verdict stays on the first screen. */
+  .compare.read > .stack:first-child { display: contents; }
+  .compare.read .incoming { order: 1; } .compare.read > .equipped { order: 2; }
   .swap { gap: 1rem; }
   .swap .name, .worn-name { font-size: 1.35rem; }
 }

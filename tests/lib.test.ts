@@ -218,7 +218,7 @@ test('market movers', () => {
   const H = 3600, items = [{ n: 'up', p: 20, v: 10, h: [5, 10, 20] }, { n: 'down', p: 1, v: 10, h: [9, 4, 1] }, { n: 'thin', p: 9, v: 1, h: [1, 1, 9] }, { n: 'new', p: 9, v: 99, h: [null, null, 9] }];
   assert.deepEqual(movers(items, [0, 24 * H, 48 * H], 24, 5).map((m) => [m.item.n, Math.round(m.change)]), [['down', -75], ['up', 100]]);
 });
-import { diffLines, modLines, slotFor } from '../src/lib/swap.ts';
+import { baseKind, diffLines, modLines, pickSlot, showDiff, slotFor } from '../src/lib/swap.ts';
 import { suggest } from '../src/lib/supports.ts';
 import { modIndex } from '../src/lib/modIndex.ts';
 import { earnedPoints, extend, MAX_POINTS, nextPassives, takeOrder } from '../src/lib/order.ts';
@@ -229,6 +229,23 @@ test('swapping items', () => {
   assert.deepEqual(modLines(parseItem(RING))[0], '+8% to all Elemental Resistances');
   const d = diffLines(['+10 to maximum Life', '+20 to maximum Life', '5% increased Cast Speed', '+9 to Spirit'], ['+45 to maximum Life', '+9 to Spirit', '+3 to Strength']);
   assert.deepEqual(d, [{ text: 'X to Strength', a: null, b: [3] }, { text: 'X to maximum Life', a: [30], b: [45] }, { text: 'X% increased Cast Speed', a: [5], b: null }]);
+});
+test('showing what a swap changes', () => {
+  const show = (a: string[], b: string[]) => diffLines(a, b).map(showDiff).map((s) => [s.name, s.a, s.b, s.change, Math.sign(s.sum)]);
+  assert.deepEqual(show(['Adds 3 to 9 Physical Damage to Attacks', '8% increased Mana Regeneration Rate', '+19% to Chaos Resistance'], ['Adds 9 to 17 Physical Damage to Attacks', '+12% to Chaos Resistance', '+14 to Dexterity']), [
+    ['Dexterity', null, '+14', '+14', 1],
+    ['Physical Damage to Attacks', '3 to 9', '9 to 17', '+6 to +8', 1],
+    ['Chaos Resistance', '+19%', '+12%', '−7%', -1],
+    ['Increased Mana Regeneration Rate', '8%', null, '−8%', -1],
+  ]);
+  // Losing a penalty is a rise, and a number inside the wording keeps its X.
+  assert.deepEqual(show(['-10% to Fire Resistance'], []), [['Fire Resistance', '−10%', null, '+10%', 1]]);
+  assert.deepEqual(show(['Regenerate 1.1 Life per second'], ['Regenerate 3.4 Life per second']), [['Regenerate X Life per second', '1.1', '3.4', '+2.3', 1]]);
+  assert.deepEqual(show([], ['5% increased Damage per 10 Strength', '20% of Damage taken as Fire']).map((s) => [s[0], s[2]]), [['X% increased Damage per X Strength', '5%, 10'], ['X% of Damage taken as Fire', '20%']]);
+});
+test('comparing with a picked slot', () => {
+  assert.deepEqual([pickSlot('Rings', 'Ring 2'), pickSlot('Rings', ''), pickSlot('Rings', 'Boots'), pickSlot('One Hand Maces', 'Off hand'), pickSlot('Two Hand Maces', 'Off hand'), pickSlot('Boots', 'Ring 2')], ['Ring 2', 'Ring 1', 'Ring 1', 'Off hand', 'Main hand', 'Boots']);
+  assert.deepEqual([baseKind('Main hand', 'Bows'), baseKind('Off hand', 'One Hand Maces'), baseKind('Off hand', 'Bucklers'), baseKind('Off hand', 'Foci'), baseKind('Off hand', 'Quivers'), baseKind('Boots', 'Boots'), baseKind('Ring 2', 'Rings'), baseKind('Belt', 'Belts')], ['weapon', 'weapon', 'shield', 'armour', null, 'armour', null, null]);
 });
 test('support suggestions', () => {
   const s = suggest({ n: 'Fire', s: ['Rapid I', 'Wide II'] }, [{ n: 'Fire', t: 'active', r: ['Rapid II', 'Hot I', 'Hot II', 'Gone'] }, ...['Rapid I', 'Rapid II', 'Wide II', 'Hot I', 'Hot II'].map((n) => ({ n, t: 'support' as const, r: [] }))]);
