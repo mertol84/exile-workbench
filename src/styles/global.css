@@ -120,6 +120,11 @@ footer { padding: 1.5rem 1.25rem; color: var(--lichen); font-size: .875rem; bord
 .item-read .item-in textarea { grid-area: 2 / 1 / auto / -1; }
 .item-read .item-in > .row { grid-area: 1 / 2; }
 @media (min-width: 56.01rem) { .split.flip.item-read { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); } }
+/* On a phone the header gives up some space too, so the verdict is on the first screen. */
+@media (max-width: 56rem) {
+  .split.item-read { gap: 1rem; }
+  body:has(.item-read) .intro { padding-bottom: 1.25rem; margin-bottom: 1.25rem; }
+}
 /* Item check: input end */
 .acts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem 2rem; }
 .acts ul { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .3rem; }
