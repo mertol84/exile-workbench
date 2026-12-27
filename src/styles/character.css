@@ -252,6 +252,16 @@ button.gm-socket:is(:hover, :focus-visible)::after { content: '×'; position: ab
 .gm-break { gap: .7rem; padding: .8rem 1rem; background: var(--basalt); border: 1px solid var(--ledge); border-radius: 6px; }
 .gm-steps { display: grid; gap: .15rem; font-variant-numeric: tabular-nums; font-size: .9rem; } .gm-steps .step { padding-left: 1rem; color: var(--lichen); }
 .gm-mods { border-collapse: collapse; font-size: .8125rem; } .gm-mods :is(th, td) { padding: .25rem .9rem .25rem 0; border-bottom: 1px solid var(--ledge); text-align: left; white-space: nowrap; } .gm-mods th { font-weight: 400; color: var(--lichen); }
+.gm-tips { position: relative; } .gm-option { display: flex; align-items: end; gap: .4rem; min-width: 0; } .gm-option > label { flex: 1; min-width: 0; }
+.gm-info { display: none; flex: none; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 50%; } @media (hover: none) { .gm-info { display: block; } }
+.gm-tip { visibility: hidden; width: max-content; max-width: min(26rem, calc(100vw - 1rem)); max-height: calc(100vh - 1rem); overflow: hidden; box-shadow: 0 .6rem 2rem #000a; z-index: 15; }
+.gm-tip-line { margin: 0; white-space: pre-line; } .gm-tip-line.big { font: 500 1.2rem/1.2 var(--display); } .gm-tip-line:empty { height: .5rem; } .gm-tip hr { margin: .4rem 0; border: 0; border-top: 1px solid var(--ledge); }
+.gm-tip-map { display: block; width: 15rem; max-width: 100%; margin-top: .6rem; background: var(--basalt); } .gm-tip-map path { stroke: var(--ledge); stroke-width: .014; fill: none; } .gm-tip-map path.on { stroke: var(--rare); }
+.gm-tip-map circle { fill: var(--lichen); } .gm-tip-map circle.on { fill: var(--rare); } .gm-tip-map circle.here { stroke: var(--blood); stroke-width: .03; }
+.gm-more { padding: 0; font-size: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: .2em; }
+.gm-figure { margin: 0; display: grid; gap: .35rem; max-width: 30rem; } .gm-figure svg { display: block; width: 100%; background: var(--slate); border: 1px solid var(--ledge); border-radius: 4px; } .gm-figure text { font-size: 12px; fill: var(--bone); } @media (max-width: 600px) { .gm-figure text { font-size: 17px; } }
+.gm-figure :is(.ring, .axis) { fill: none; stroke: var(--lichen); stroke-opacity: .45; } .gm-figure :is(.reach, .area) { fill: var(--verdigris); fill-opacity: .3; } .gm-figure :is(.reach, .curve) { stroke: var(--verdigris); stroke-width: 1.8; } .gm-figure .curve { fill: none; }
+.gm-figure :is(.mark, .cap) { stroke: var(--bone); stroke-opacity: .55; stroke-dasharray: 3 4; } .gm-figure .you { fill: var(--rare); } .gm-figure .read { fill: var(--rare); paint-order: stroke; stroke: var(--slate); stroke-width: 4px; } .gm-figure svg[role=slider] { touch-action: pan-y; }
 .gm-warn { margin: 0; padding-left: 1.2rem; color: var(--blood); }
 .gm-when { display: grid; gap: .5rem; margin: 0; padding: .8rem 1rem; border: 1px solid var(--ledge); border-radius: 4px; }
 .gm-when label { display: flex; gap: .6rem; align-items: start; } .gm-when input { flex: none; margin-top: .2rem; }

@@ -40,7 +40,11 @@ export interface PobConfig { sets: PobSet[]; /** The set in use. */ set: number;
 /** PoB's Calcs tab. A cell with an id has a breakdown behind it. */
 export type PobMode = 'UNBUFFED' | 'BUFFED' | 'COMBAT' | 'EFFECTIVE';
 export interface PobCalcs { mode: PobMode; sections: { subs: { label: string; extra?: string; rows: { label?: string; color?: string; cells: { text: string; id?: number }[] }[] }[] }[]; minion?: true; showMinion?: true }
-export type PobPart = { lines: string[] } | { label?: string; footer?: string; cols: { label: string; right?: true }[]; rows: string[][] };
+export interface PobGraph { label: string; /** The x axis is logarithmic. */ log?: true; /** The highest y the game allows. */ cap: number; points: { x: number; y: number; text: string }[]; marks: { x?: number; label: string }[] }
+export type PobPart = { lines: string[] } | { /** In units; ten are a metre. */ radius: number } | { graph: PobGraph }
+  | { label?: string; footer?: string; cols: { label: string; right?: true }[]; rows: string[][]; /** For each cell the number to ask its hover card with, or 0. */ tips?: number[][] };
+/** A hover card. The text keeps PoB's colour codes. For a passive, `map` is the tree around it, from -1 to 1 each way. */
+export interface PobTip { lines: { text?: string; big?: true; gap?: true }[]; map?: { nodes: { x: number; y: number; big?: true; on?: true; here?: true }[]; links: [number, number, number, number, number][] } }
 export interface PobBreakdown { parts: PobPart[] }
 /** A plan as the bridge reads it: JSON, with false for "back to the default" because Lua tables cannot hold null. */
 export const planText = (plan: PobPlan) => JSON.stringify(plan, (_, v) => (v === null ? false : v));

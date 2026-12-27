@@ -37,5 +37,7 @@ export function useTip<T>() {
     onPointerEnter: (e: PointerEvent) => { if (e.pointerType === 'mouse') setOver({ it, el: e.currentTarget as HTMLElement }); }, onPointerLeave: () => setOver(null),
     onFocus: (e: FocusEvent) => { const el = e.currentTarget as HTMLElement; if (el.matches(':focus-visible')) setOver({ it, el }); }, onBlur: () => setOver(null),
   });
-  return { over, root, tip, on };
+  /** Opens or closes the card from a click, for touch screens. */
+  const toggle = (it: T, el: HTMLElement) => setOver((now) => (now?.el === el ? null : { it, el }));
+  return { over, root, tip, on, toggle };
 }

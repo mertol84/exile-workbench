@@ -3,7 +3,7 @@ import { boot, list, planText, quote, table, unpack, type LuaModule, type PobMod
 import { decodeCode } from './pob.ts';
 
 type Ask = { id: number } & ({ op: 'load'; code: string } | { op: 'calc'; skill: string; level: number | null; supports: string[] | null; choices: Record<string, number>; held: string[] | null; show: string | null } | { op: 'fits'; names: string[] } | { op: 'rank'; names: string[] }
-  | { op: 'setConfig'; plan: PobPlan } | { op: 'config' } | { op: 'calcs'; minion: boolean; mode: PobMode | null } | { op: 'breakdown'; cell: number });
+  | { op: 'setConfig'; plan: PobPlan } | { op: 'config' } | { op: 'calcs'; minion: boolean; mode: PobMode | null } | { op: 'breakdown'; cell: number } | { op: 'tip'; tip: number } | { op: 'optionTip'; name: string });
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, ''), at = (path: string) => new URL(BASE + path, self.location.origin).href;
 const say = (text: string) => postMessage({ progress: text });
 
@@ -21,7 +21,7 @@ const engine = (async () => {
 engine.then(() => postMessage({ ready: true }), (e) => postMessage({ failed: String(e?.message ?? e) }));
 
 // Questions that only read what was last worked out. They are answered between the steps of a long ranking, and do not stop it.
-const READS = new Set(['config', 'calcs', 'breakdown', 'fits']), reads: Ask[] = [];
+const READS = new Set(['config', 'calcs', 'breakdown', 'fits', 'tip', 'optionTip']), reads: Ask[] = [];
 let newest = 0, waiting = 0, line: Promise<unknown> = engine.catch(() => {});
 
 async function answer(ask: Ask) {
@@ -33,6 +33,8 @@ async function answer(ask: Ask) {
     else if (ask.op === 'setConfig') { run(`return siteSetConfig(${quote(planText(ask.plan))})`); postMessage({ id: ask.id, ok: null }); }
     else if (ask.op === 'config') postMessage({ id: ask.id, ok: json('return siteConfig()') });
     else if (ask.op === 'calcs') postMessage({ id: ask.id, ok: json(`return siteCalcs(${ask.minion}, ${ask.mode ? quote(ask.mode) : 'nil'})`) });
+    else if (ask.op === 'tip') postMessage({ id: ask.id, ok: json(`return siteTip(${Number(ask.tip)})`) });
+    else if (ask.op === 'optionTip') postMessage({ id: ask.id, ok: json(`return siteOptionTip(${quote(ask.name)})`) });
     else if (ask.op === 'breakdown') postMessage({ id: ask.id, ok: json(`return siteBreakdown(${Number(ask.cell)})`) });
     else {
       // Ranking tries every support in turn. It goes in small batches and stops as soon as the build or the skill changes.

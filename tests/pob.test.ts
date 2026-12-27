@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fix } from '../scripts/pob/dialect.mjs';
 import { add, change, EMPTY, pick, planOf, remove, undo } from '../src/lib/configPlan.ts';
-import { boot, list, planText, quote, table, unpack, type PobBreakdown, type PobCalcs, type PobConfig, type PobPlan, type PobRank, type PobResult } from '../src/lib/pobBoot.ts';
+import { colourRuns, onScreen, ringPath } from '../src/lib/pobDraw.ts';
+import { boot, list, planText, quote, table, unpack, type PobBreakdown, type PobCalcs, type PobConfig, type PobPart, type PobPlan, type PobTip, type PobRank, type PobResult } from '../src/lib/pobBoot.ts';
 
 test('Path of Building\'s Lua dialect is rewritten to plain Lua', () => {
   assert.equal(fix('x += a and 1 or -1'), 'x = x + (a and 1 or -1)');
@@ -88,6 +89,27 @@ test('the packed Path of Building starts and works out a skill with supports', a
   assert.ok(broken.parts.some((p) => 'lines' in p && p.lines.length > 1));
   assert.deepEqual((JSON.parse(run('return siteBreakdown(99999)')) as PobBreakdown).parts, []);
 
+  // Hover card of an option: what it does, and what toggling it would give.
+  const words = (tip: PobTip) => tip.lines.map((l) => l.text ?? '').join('\n');
+  const about: PobTip = JSON.parse(run('return siteOptionTip("conditionEnemyShocked")'));
+  assert.match(words(about), /Toggling this option will give you[^]*Average Hit/);
+  assert.equal(dps(calc([])), dps(bare), 'asking what an option would give leaves it as it was');
+  // Pictures: a radius for an area skill, and the evade chance curve.
+  const partsOf = (skill: string, row: string): PobPart[] => {
+    run(`return siteCalc(${quote(skill)}, 20, {})`);
+    const id = (JSON.parse(run('return siteCalcs(false)')) as PobCalcs).sections.flatMap((s) => s.subs.flatMap((u) => u.rows)).find((r) => r.label === row)?.cells.find((c) => c.id)?.id;
+    return (JSON.parse(run(`return siteBreakdown(${id ?? 0})`)) as PobBreakdown).parts;
+  };
+  assert.ok(partsOf('Arc', 'Presence Radius').some((p) => 'radius' in p && p.radius === 40));
+  const curve = partsOf('Arc', 'Evade Chance').flatMap((p) => ('graph' in p ? [p.graph] : []))[0];
+  assert.ok(curve.points.length > 100 && curve.points[0].y >= curve.points.at(-1)!.y && curve.marks[0].x! > 0);
+  // Hover card of a passive that a modifier comes from, with the tree around it.
+  run(`local near for _, n in pairs(build.spec.nodes) do if n.type == "Notable" and n.path and not n.ascendancyName and n.sd[1] and n.sd[1]:find("Spell Damage") and (not near or n.pathDist < near.pathDist or (n.pathDist == near.pathDist and n.id < near.id)) then near = n end end build.spec:AllocNode(near) build.buildFlag = true; runCallback("OnFrame") return ""`);
+  const cards = partsOf('Arc', 'Total Increased').flatMap((p) => ('tips' in p && p.tips ? p.tips.flat().filter(Boolean) : [])).map((n) => JSON.parse(run(`return siteTip(${n})`)) as PobTip);
+  const passive = cards.find((x) => x.map);
+  assert.ok(passive && passive.lines.length > 1 && passive.map!.nodes.some((n) => n.here && n.on) && passive.map!.links.length > 3);
+  run('return siteLoad("")');
+
   // Calculation mode: an enemy's curse or shock counts only in Effective DPS, a charge from In Combat on.
   const mode = (m: string): PobCalcs => JSON.parse(run(`return siteCalcs(false, ${quote(m)})`)), extra = (c: PobCalcs) => c.sections.flatMap((s) => s.subs).find((u) => u.label === 'Skill Hit Damage')!.extra;
   apply(change(EMPTY, one.id, { conditionEnemyShocked: true }));
@@ -100,6 +122,15 @@ test('the packed Path of Building starts and works out a skill with supports', a
   const under = dps(calc([]));
   mode('EFFECTIVE');
   assert.equal(dps(calc([])), under);
+});
+
+test('drawing as Path of Building does', () => {
+  // Path of Building rounds to whole pixels: the character stands a little above the middle of the screen.
+  assert.deepEqual(onScreen(0, 0, 480, 270).map(Math.round), [240, 120]);
+  const right = onScreen(20 * Math.SQRT1_2, -20 * Math.SQRT1_2, 480, 270);
+  assert.deepEqual(right.map(Math.round), [296, 120]);
+  assert.ok(!/NaN|Infinity/.test(ringPath(400, 480, 270)));
+  assert.deepEqual(colourRuns('^x33FF77+8.6 Hit^7 now'), [{ text: '+8.6 Hit', colour: '#33FF77' }, { text: ' now' }]);
 });
 
 test('kept config changes', () => {

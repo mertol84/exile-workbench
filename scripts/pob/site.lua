@@ -364,7 +364,7 @@ end
 
 -- The Calcs tab: every section with its rows, as Path of Building would draw them for the main skill.
 local cells = {}
-local breakdownOf
+local hasBreakdown
 local MODES = { UNBUFFED = true, BUFFED = true, COMBAT = true, EFFECTIVE = true }
 -- `mode` is the tab's Calculation Mode. Without one, the mode in use stays. The sidebar is always worked out as Effective DPS.
 function siteCalcs(showMinion, mode)
@@ -393,8 +393,8 @@ function siteCalcs(showMinion, mode)
 								local cell = { text = ok and plain(text) or "" }
 								-- Only values with something behind them can be opened, as in Path of Building.
 								if #col > 0 then
-									local fine, parts = pcall(breakdownOf, col)
-									if fine and #parts > 0 then cells[#cells + 1] = col; cell.id = #cells end
+									local fine, any = pcall(hasBreakdown, col)
+									if fine and any then cells[#cells + 1] = col; cell.id = #cells end
 								end
 								list[#list + 1] = cell
 							else
@@ -417,33 +417,126 @@ function siteCalcs(showMinion, mode)
 	end
 	return json.encode({ mode = tab.input.misc_buffMode, sections = out, minion = tab.calcsEnv.minion and true or nil, showMinion = tab.input.showMinion or nil })
 end
--- How one value of the Calcs tab came about: Path of Building's own lines and tables for it.
-function breakdownOf(col)
+-- The lines of a Path of Building tooltip. Colour codes stay in, because they carry meaning there; `gap` is a separator.
+local function tipLines(fill)
+	local tip, out = new("Tooltip"):Tooltip(), {}
+	fill(tip)
+	for _, l in ipairs(tip.lines) do
+		if l.text and not l.text:find("Press Ctrl", 1, true) then out[#out + 1] = { text = l.text, big = l.size >= 20 or nil }
+		elseif not l.text and #out > 0 and not out[#out].gap then out[#out + 1] = { gap = true } end
+	end
+	if #out > 0 and out[#out].gap then out[#out] = nil end
+	return out
+end
+-- A passive and the tree around it. Path of Building shows this when a passive is the source of a modifier.
+local function nodeTip(node)
+	local lines, map, near, half = { { text = node.dn, big = true } }, nil, {}, 900
+	for _, line in ipairs(node.sd or {}) do lines[#lines + 1] = { text = line } end
+	if node.x and node.y then
+		local function inside(n) return n.x and n.y and n.type ~= "OnlyImage" and math.abs(n.x - node.x) <= half and math.abs(n.y - node.y) <= half end
+		map = { nodes = {}, links = {} }
+		for id, n in pairs(build.spec.nodes) do
+			if inside(n) and n.ascendancyName == node.ascendancyName then
+				near[id] = n
+				map.nodes[#map.nodes + 1] = { x = (n.x - node.x) / half, y = (n.y - node.y) / half, big = (n.type == "Notable" or n.type == "Keystone") or nil, on = n.alloc or nil, here = id == node.id or nil }
+			end
+		end
+		for id, n in pairs(near) do
+			for _, other in ipairs(n.linked or {}) do
+				if near[other.id] and id < other.id then
+					map.links[#map.links + 1] = { (n.x - node.x) / half, (n.y - node.y) / half, (other.x - node.x) / half, (other.y - node.y) / half, n.alloc and other.alloc and 1 or 0 }
+				end
+			end
+		end
+	end
+	return { lines = lines, map = map }
+end
+local tips = {}
+local function addTip(row, key)
+	local text, node = row[key .. "Tooltip"], row[key .. "Node"]
+	if text then tips[#tips + 1] = function() return { lines = tipLines(text) } end
+	elseif node and node.dn then tips[#tips + 1] = function() return nodeTip(node) end
+	else return 0 end
+	return #tips
+end
+function siteTip(id) return json.encode(tips[id] and tips[id]() or { lines = {} }) end
+-- What Path of Building says when an option is pointed at: what it does, and for a tick box what changing it would give.
+function siteOptionTip(var)
+	local c = build.configTab.varControls[var]
+	if not c or not c.tooltipFunc then return json.encode({ lines = {} }) end
+	return json.encode({ lines = tipLines(function(tip) c.tooltipFunc(tip, "BODY", c.selIndex, c.list and c.list[c.selIndex]) end) })
+end
+
+-- The curves are Path of Building's own, taken from the function that draws them.
+local graphConfigs
+local function graphOf(g)
+	if not graphConfigs then
+		local draw, i = require("Modules.BreakdownGraph").DrawGraph, 1
+		while true do
+			local name, value = debug.getupvalue(draw, i)
+			if not name then return end
+			if name == "graphConfigs" then graphConfigs = value break end
+			i = i + 1
+		end
+	end
+	local kind = g.armour and "armour" or g.deflection and "deflection" or "evasion"
+	local c, count = graphConfigs[kind], 120
+	local from, to = c.xMin(g), c.xMax(g)
+	if not (from > 0 and to > from and to < math.huge) then return end
+	local points = {}
+	for i = 0, count do
+		local x = c.xLog and from * (to / from) ^ (i / count) or from + (to - from) * i / count
+		local y = c.func(g, x)
+		points[#points + 1] = { x = x, y = y, text = c.xLabel(math.floor(x)) .. ", " .. c.yLabel(math.floor(y * 100) / 100) }
+	end
+	local marks = kind == "armour" and { { x = g.configHit, label = "Enemy hit" }, { x = g.maxHit, label = "Max hit" } } or { { x = g.configAccuracy, label = "Enemy accuracy" } }
+	local label = { armour = "Damage reduction by size of hit", deflection = "Deflect chance by enemy accuracy", evasion = "Evade chance by enemy accuracy" }
+	return { label = label[kind], log = c.xLog or nil, cap = c.yCapForStat(g), points = points, marks = marks }
+end
+
+local function sectionsOf(col)
 	local b = build.calcsTab.controls.breakdown
 	b.clearDisplayFunc = function() end
 	b.sourceData = nil
 	b.sectionList = b.sectionList or {}
 	b:SetBreakdownData(col, true)
+	local sections = {}
+	for i, s in ipairs(b.sourceData and b.sectionList or {}) do sections[i] = s end
+	b:SetBreakdownData()
+	return sections
+end
+function hasBreakdown(col) return #sectionsOf(col) > 0 end
+-- How one value of the Calcs tab came about: Path of Building's own lines, tables, radius and graph for it.
+local function breakdownOf(col)
 	local parts = {}
-	for _, s in ipairs(b.sourceData and b.sectionList or {}) do
+	tips = {}
+	for _, s in ipairs(sectionsOf(col)) do
 		if s.type == "TEXT" then
 			local lines = {}
 			for i, line in ipairs(s.lines) do lines[i] = plain(line) end
 			parts[#parts + 1] = { lines = lines }
 		elseif s.type == "TABLE" then
-			local cols, keys, rows = {}, {}, {}
+			local cols, keys, rows, hover, any = {}, {}, {}, {}, false
 			for _, c in ipairs(s.colList) do
 				if c.width then cols[#cols + 1] = { label = plain(c.label), right = c.right or nil }; keys[#keys + 1] = c.key end
 			end
 			for _, row in ipairs(s.rowList) do
-				local r = {}
-				for i, key in ipairs(keys) do r[i] = row[key] ~= nil and plain(row[key]) or "" end
-				rows[#rows + 1] = r
+				local r, h = {}, {}
+				for i, key in ipairs(keys) do
+					r[i] = row[key] ~= nil and plain(row[key]) or ""
+					h[i] = r[i] ~= "" and addTip(row, key) or 0
+					any = any or h[i] > 0
+				end
+				rows[#rows + 1], hover[#hover + 1] = r, h
 			end
-			parts[#parts + 1] = { label = s.label and plain(s.label) or nil, footer = s.footer and plain(s.footer) or nil, cols = cols, rows = rows }
+			parts[#parts + 1] = { label = s.label and plain(s.label) or nil, footer = s.footer and plain(s.footer) or nil, cols = cols, rows = rows, tips = any and hover or nil }
+		elseif s.type == "RADIUS" then
+			parts[#parts + 1] = { radius = s.radius }
+		elseif s.type == "GRAPH" then
+			local ok, g = pcall(graphOf, s.graph)
+			if ok and g then parts[#parts + 1] = { graph = g } end
 		end
 	end
-	b:SetBreakdownData()
 	return parts
 end
 function siteBreakdown(id)

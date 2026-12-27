@@ -1,6 +1,6 @@
 // The page's side of the Path of Building worker: one worker for the page, started the first time it is asked for.
 import { useEffect, useState } from 'preact/hooks';
-import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobPlan, PobRank, PobResult, PobState } from './pobBoot.ts';
+import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobPlan, PobRank, PobResult, PobState, PobTip } from './pobBoot.ts';
 
 type Waiting = { done: (v: any) => void; fail: (e: Error) => void; part?: (v: any) => void };
 let worker: Worker | undefined, next = 0, status: { state: 'starting' | 'ready' | 'failed'; text: string } = { state: 'starting', text: 'Starting Path of Building…' };
@@ -45,6 +45,10 @@ export const readCalcs = (minion: boolean, mode: PobMode | null = null) => ask<P
 export const readBreakdown = (cell: number) => ask<PobBreakdown>({ op: 'breakdown', cell });
 /** What each support would add to the skill as it was last worked out. Results arrive in batches. */
 export const rankSupports = (names: string[], part: (r: PobRank) => void) => ask<null>({ op: 'rank', names }, part);
+/** The hover card of a cell in the breakdown that was last read. */
+export const readTip = (tip: number) => ask<PobTip>({ op: 'tip', tip });
+/** The hover card of a Configuration option. */
+export const readOptionTip = (name: string) => ask<PobTip>({ op: 'optionTip', name });
 
 /** Starts the engine and follows whether it is ready. */
 export function usePobStatus() {
