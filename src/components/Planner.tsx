@@ -46,7 +46,7 @@ export default function Planner() {
   const { data, error } = useJson<TreeData>('/data/tree.json');
   const gems = useJson<Gem[]>('/data/gems.json').data ?? [];
   const tree = useMemo(() => data && new Tree(data), [data]);
-  const [saved, setSaved, ready] = useStored<Saved>('build', EMPTY), older = useSaved<Saved>('build-before');
+  const [saved, setSaved, ready, outside] = useStored<Saved>('build', EMPTY), older = useSaved<Saved>('build-before');
   const current = useRef(saved); current.current = saved;
   const [plan, setPlan] = useState<Plan | null>(null);
   /** A build opened from a link, shown but not saved until the visitor chooses it over their own. */
@@ -95,6 +95,13 @@ export default function Planner() {
     return () => removeEventListener('hashchange', open);
   }, [data, tree, ready]);
   useEffect(() => { if (plan && data) setSaved((s) => ({ ...s, ...savedPlan(plan, data) })); }, [plan]);
+  // Another tab saved a build. Undo goes, because its steps belong to the build that was here before.
+  useEffect(() => {
+    const own = outside && plan ? read(saved) : null;
+    if (!own) return;
+    setUndo([]); setNote('This is the build you saved in another tab.');
+    if (JSON.stringify(savedPlan(own, data!)) !== JSON.stringify(savedPlan(plan!, data!))) { setPlan(own); setPicked(null); }
+  }, [outside]);
 
   const remember = (u: Undo) => setUndo([...undo.slice(-49), u]);
   const change = (next: Plan) => { if (!plan || next === plan) return; remember({ plan }); setPlan(next); setNote(''); };
