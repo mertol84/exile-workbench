@@ -45,6 +45,20 @@ const full = title ? `${title} | ${SITE}` : `${SITE}: Path of Exile 2 tools`;
       <p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
       <p>Game data from version {game.version}, using the official passive tree export and RePoE. Path of Exile 2 content belongs to Grinding Gear Games.</p>
     </div></footer>
+    {/* A page kept from before a deploy asks for scripts that are gone, and would sit on "Loading…" for ever.
+        Loading the page again brings the new one. Once only, so a script that is truly broken does not loop.
+        Inline, because a script file of its own would be gone as well. */}
+    <script is:inline>
+      (() => {
+        const KEY = 'stale-reload', urls = new Set();
+        for (const el of document.querySelectorAll('astro-island[client="load"]')) for (const a of ['component-url', 'renderer-url']) if (el.getAttribute(a)) urls.add(el.getAttribute(a));
+        const store = (go) => { try { return go(sessionStorage); } catch { return null; } };
+        Promise.all([...urls].map((u) => import(u))).then(() => store((s) => s.removeItem(KEY)), () => {
+          if (!navigator.onLine || store((s) => s.getItem(KEY)) === location.pathname) return;
+          if (store((s) => (s.setItem(KEY, location.pathname), true))) location.reload();
+        });
+      })();
+    </script>
     <script>
       const tab = document.querySelector<HTMLElement>('.tabs [aria-current]');
       if (tab) tab.closest<HTMLElement>('.tabs')!.scrollLeft = tab.offsetLeft - 40;
