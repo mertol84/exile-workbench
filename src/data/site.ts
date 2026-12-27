@@ -21,6 +21,7 @@ export const GROUPS = [
     { href: '/runes', name: 'Rune finder', blurb: 'Search every rune, soul core and idol by what it does and which item it fits, with prices.' },
     { href: '/rune-planner', name: 'Rune planner', blurb: 'Find the cheapest runes for your open sockets that cover the resistance you still need.' },
     { href: '/requirements', name: 'Requirements check', blurb: 'See what level and attributes your gear needs, and which one is holding you back.' },
+    { href: '/sheet', name: 'Character sheet', blurb: 'See your Life, defences, resistances and damage worked out as Path of Building does, with every step shown.' },
     { href: '/totals', name: 'Stat totals', blurb: 'Add up every stat on your gear, jewels and passives, and see where each part comes from.' },
     { href: '/classes', name: 'Class compare', blurb: 'See the attributes, Life and Mana each class starts with, side by side.' },
     { href: '/glossary', name: 'Glossary', blurb: 'Look up what any game term means, in the game’s own words.' },

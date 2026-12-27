@@ -1,5 +1,5 @@
 // Changes to Path of Building's config sets that are kept in this browser, beside the code they belong to.
-import type { PobPlan, PobSet, PobSetEdit, PobValue } from './pobBoot.ts';
+import type { PobPlan, PobSet, PobSetEdit, PobValue } from './pobTypes.ts';
 
 export type Changes = Record<string, PobValue | null>;
 /** What "pobConfig" holds. `set` and `custom` without `sets` are from before config sets were supported and belong to the code's own active set. */

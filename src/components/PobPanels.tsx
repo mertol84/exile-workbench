@@ -1,6 +1,6 @@
 // Two parts of Path of Building shown under a skill's numbers: the Configuration tab and the Calcs tab with its breakdowns.
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobOption, PobPlan, PobValue } from '../lib/pobBoot';
+import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobOption, PobPlan, PobValue } from '../lib/pobTypes';
 import * as plans from '../lib/configPlan';
 import { readBreakdown, readCalcs, readConfig, readOptionTip, readTip } from '../lib/pobEngine';
 import { gainFirst } from '../lib/pobDraw';

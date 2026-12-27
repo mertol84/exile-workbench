@@ -1,6 +1,6 @@
 // The pictures and hover cards of Path of Building's breakdowns: skill radius, defence curves, and the notes behind a value.
 import { useEffect, useState } from 'preact/hooks';
-import type { PobGraph, PobTip } from '../lib/pobBoot';
+import type { PobGraph, PobTip } from '../lib/pobTypes';
 import { colourRuns, onScreen, ringPath } from '../lib/pobDraw';
 
 const W = 480, H = 270;

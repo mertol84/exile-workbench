@@ -8,10 +8,9 @@ import type { SavedBuild, SavedCharacter } from '../lib/character';
 import { rankOf, type Gem } from '../lib/supports';
 import { levelsOf, mend, nearest, tidy, type SkillFile } from '../lib/skillInfo';
 import { gemArt, refusal, SOCKETS } from '../lib/socket';
-import type { PobPlan, PobResult, PobRow, PobState } from '../lib/pobBoot';
-import { calcSkill, fitSupports, loadBuild, rankSupports, setConfig, usePobStatus } from '../lib/pobEngine';
-import { save } from '../lib/store';
-import { isEmpty, planOf, type KeptConfig } from '../lib/configPlan';
+import type { PobPlan, PobResult, PobRow } from '../lib/pobTypes';
+import { calcSkill, fitSupports, rankSupports } from '../lib/pobEngine';
+import { usePobBuild } from '../lib/usePobBuild';
 import { Calcs, Config } from './PobPanels';
 
 const TYPE = { active: 'Skill', support: 'Support', spirit: 'Spirit' }, FILTER = [['', 'All'], ['active', 'Skills'], ['support', 'Supports'], ['spirit', 'Spirit']];
@@ -166,30 +165,8 @@ function Bench({ gem, file, byKey, supports, sockets, setSockets, inBuild, ready
 }
 
 export default function Gems() {
-  const { data, error } = useJson<Gem[]>('/data/gems.json'), saved = useSaved<SavedBuild>('build'), me = useSaved<SavedCharacter>('character'), code = useSaved<string>('pob'), pob = usePobStatus();
-  const [engine, setEngine] = useState<{ n: number; state: PobState | null; error?: string }>({ n: 0, state: null });
-  // Configuration changes belong to one Path of Building code, so they are dropped when another character is connected.
-  const kept = useSaved<KeptConfig>('pobConfig'), keptNow = useRef(kept);
-  keptNow.current = kept;
-  const mark = (text: string) => `${text.length}:${text.slice(0, 24)}`;
+  const { data, error } = useJson<Gem[]>('/data/gems.json'), saved = useSaved<SavedBuild>('build'), me = useSaved<SavedCharacter>('character'), { code, pob, engine, plan, setPlan } = usePobBuild();
   const mine = { skills: saved?.skills ?? [] };
-  // The build goes into Path of Building once it has started, and again when another character is connected.
-  useEffect(() => {
-    if (pob.state !== 'ready' || code === undefined) return;
-    let live = true;
-    const text = typeof code === 'string' ? code : '';
-    loadBuild(text).then(async (state) => {
-      const kept = planOf(keptNow.current, mark(text), state.set);
-      if (!isEmpty(kept)) await setConfig(kept).catch(() => {});
-      if (live) setEngine((l) => ({ n: l.n + 1, state }));
-    }, (e) => live && loadBuild('').then((state) => live && setEngine((l) => ({ n: l.n + 1, state, error: e.message }))));
-    return () => { live = false; };
-  }, [pob.state, code]);
-  const of = mark(typeof code === 'string' ? code : ''), plan = planOf(kept, of, engine.state?.set ?? 1);
-  const setPlan = (next: PobPlan) => {
-    save('pobConfig', isEmpty(next) ? null : { of, ...next });
-    setConfig(next).then(() => setEngine((l) => ({ ...l, n: l.n + 1 })), () => {});
-  };
   const [q, setQ] = useState(''), [type, setType] = useState(''), [pick, setPick] = useState(''), [trail, setTrail] = useState<string[]>([]), [bench, setBench] = useState(''), [socketed, setSocketed] = useState<Record<string, string[]>>({});
   const card = useRef<HTMLElement>(null), title = useRef<HTMLHeadingElement>(null), focus = useRef(false);
   const usedBy = useMemo(() => {

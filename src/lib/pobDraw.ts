@@ -1,5 +1,5 @@
 // How Path of Building draws: its camera, and the colour codes in its texts.
-import type { PobTip } from './pobBoot.ts';
+import type { PobTip } from './pobTypes.ts';
 
 const COS45 = Math.SQRT1_2, COS35 = Math.cos((35 * Math.PI) / 180), SIN35 = Math.sin((35 * Math.PI) / 180);
 /** Where a spot on the ground is on the game's screen, for a character standing at 0, 0. The numbers are Path of Building's (main:WorldToScreen). */

@@ -1,0 +1,21 @@
+# Functions inside Path of Building's data at cce19dded62c037ef570ebbcb7080dc18adb83cb: key in src/lib/calc/skillFuncs.ts, then Lua source file and lines (under src/).
+ArcticCyclonePlayer/preDamageFunc	Data/Skills/act_str.lua:21835-21840
+CyclonePlayer/preDamageFunc	Data/Skills/act_str.lua:21835-21840
+EvisceratePlayer/preDamageFunc	Data/Skills/act_str.lua:24752-24762
+PerfectStrikePlayer/preDamageFunc	Data/Skills/act_str.lua:15177-15180
+PerforatePlayer/preDamageFunc	Data/Skills/act_str.lua:26419-26425
+PlasmaBlastPlayer/preDamageFunc	Data/Skills/act_str.lua:11716-11718
+ShieldChargePlayer/preDamageFunc	Data/Skills/act_str.lua:17193-17196
+SuperchargedSlamPlayer/preDamageFunc	Data/Skills/act_str.lua:19019-19022
+DetonatingArrowPlayer/preDamageFunc	Data/Skills/act_dex.lua:1186-1200
+SnipePlayer/preDamageFunc	Data/Skills/act_dex.lua:7303-7306
+BonestormPlayer/preDamageFunc	Data/Skills/act_int.lua:1864-1868
+FlameblastPlayer/preDamageFunc	Data/Skills/act_int.lua:9056-9059
+FlickerStrikePlayer/preDamageFunc	Data/Skills/act_int.lua:9212-9221
+GatheringStormPlayer/preDamageFunc	Data/Skills/act_int.lua:11042-11045
+IncineratePlayer/preDamageFunc	Data/Skills/act_int.lua:14178-14180
+EnemyExplode/preDamageFunc	Data/Skills/other.lua:21671-21720
+InfernalStepPlayer/preDamageFunc	Data/Skills/other.lua:28912-28921
+TemperWeaponPlayer/preDamageFunc	Data/Skills/other.lua:18747-18749
+MinionInstability/preDamageFunc	Data/Skills/minion.lua:1115-1119
+ChaosFrogExplosionPlayer/preDamageFunc	Data/Skills/sup_int.lua:3160-3166

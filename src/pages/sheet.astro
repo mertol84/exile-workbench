@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Sheet';
+---
+<Layout title="Character sheet" description="Work out your Path of Exile 2 character's Life, defences, resistances and damage, with every step shown.">
+  <div class="intro"><h1>Character sheet</h1><p class="muted">Your Life, defences, resistances and damage, worked out with Path of Building's calculations.</p></div>
+  <Tool client:load />
+</Layout>
+<style is:global>
+  .sheet-blocks { columns: 20rem; column-gap: 2rem; }
+  .sheet-blocks table { width: 100%; margin-bottom: 1.25rem; break-inside: avoid; }
+  .sheet-blocks.stale { opacity: .55; }
+</style>

@@ -1,6 +1,6 @@
 // The page's side of the Path of Building worker: one worker for the page, started the first time it is asked for.
 import { useEffect, useState } from 'preact/hooks';
-import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobPlan, PobRank, PobResult, PobState, PobTip } from './pobBoot.ts';
+import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobPlan, PobRank, PobResult, PobState, PobTip } from './pobTypes.ts';
 
 type Waiting = { done: (v: any) => void; fail: (e: Error) => void; part?: (v: any) => void };
 let worker: Worker | undefined, next = 0, status: { state: 'starting' | 'ready' | 'failed'; text: string } = { state: 'starting', text: 'Starting Path of Building…' };
@@ -9,7 +9,7 @@ const tell = (s: typeof status) => { status = s; watchers.forEach((w) => w()); }
 
 function start() {
   if (worker) return worker;
-  worker = new Worker(new URL('./pobWorker.ts', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('./calc/calcWorker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.progress) tell({ state: 'starting', text: data.progress });
     else if (data.ready) tell({ state: 'ready', text: '' });
@@ -29,10 +29,12 @@ function ask<T>(message: object, part?: (v: any) => void) {
   const id = ++next;
   return new Promise<T>((done, fail) => { waiting.set(id, { done, fail, part }); start().postMessage({ id, ...message }); });
 }
-/** Loads a Path of Building code, or an empty character when there is none. */
+/** Loads a Path of Building code or the XML of a build file, or an empty character when there is neither. */
 export const loadBuild = (code: string) => ask<PobState>({ op: 'load', code });
 /** Makes the skill the main skill and works it out. `supports` null keeps the ones in the build. */
 export const calcSkill = (skill: string, level: number | null, supports: string[] | null, choices: Record<string, number> = {}, held: string[] | null = null, show: string | null = null) => ask<PobResult>({ op: 'calc', skill, level, supports, choices, held, show });
+/** The numbers of a character without skills. */
+export const readSidebar = () => ask<PobResult>({ op: 'sidebar' });
 /** Which of these supports Path of Building lets support the skill that was last worked out, or a skill in the same trigger gem. */
 export const fitSupports = (names: string[]) => ask<string[]>({ op: 'fits', names });
 /** Puts the config sets as the plan says, starting from the ones in the code. */
