@@ -1,9 +1,9 @@
 // Runs Path of Building in the background, so the page stays usable while it starts (several seconds) and calculates.
-import { boot, list, quote, table, unpack, type LuaModule, type PobValue } from './pobBoot.ts';
+import { boot, list, planText, quote, table, unpack, type LuaModule, type PobMode, type PobPlan } from './pobBoot.ts';
 import { decodeCode } from './pob.ts';
 
 type Ask = { id: number } & ({ op: 'load'; code: string } | { op: 'calc'; skill: string; level: number | null; supports: string[] | null; choices: Record<string, number>; held: string[] | null; show: string | null } | { op: 'fits'; names: string[] } | { op: 'rank'; names: string[] }
-  | { op: 'setConfig'; changes: Record<string, PobValue | null>; custom: string | null } | { op: 'config' } | { op: 'calcs'; minion: boolean } | { op: 'breakdown'; cell: number });
+  | { op: 'setConfig'; plan: PobPlan } | { op: 'config' } | { op: 'calcs'; minion: boolean; mode: PobMode | null } | { op: 'breakdown'; cell: number });
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, ''), at = (path: string) => new URL(BASE + path, self.location.origin).href;
 const say = (text: string) => postMessage({ progress: text });
 
@@ -30,9 +30,9 @@ async function answer(ask: Ask) {
     if (ask.op === 'load') postMessage({ id: ask.id, ok: json(`return siteLoad(${quote(ask.code ? await decodeCode(ask.code) : '')})`) });
     else if (ask.op === 'calc') postMessage({ id: ask.id, ok: json(`return siteCalc(${quote(ask.skill)}, ${ask.level ?? 'nil'}, ${ask.supports ? list(ask.supports) : 'nil'}, ${table(ask.choices)}, ${ask.held ? list(ask.held) : 'nil'}, ${ask.show ? quote(ask.show) : 'nil'})`) });
     else if (ask.op === 'fits') postMessage({ id: ask.id, ok: json(`return siteFits(${list(ask.names)})`).fits });
-    else if (ask.op === 'setConfig') { run(`return siteSetConfig(${table(ask.changes)}, ${ask.custom === null ? 'nil' : quote(ask.custom)})`); postMessage({ id: ask.id, ok: null }); }
+    else if (ask.op === 'setConfig') { run(`return siteSetConfig(${quote(planText(ask.plan))})`); postMessage({ id: ask.id, ok: null }); }
     else if (ask.op === 'config') postMessage({ id: ask.id, ok: json('return siteConfig()') });
-    else if (ask.op === 'calcs') postMessage({ id: ask.id, ok: json(`return siteCalcs(${ask.minion})`) });
+    else if (ask.op === 'calcs') postMessage({ id: ask.id, ok: json(`return siteCalcs(${ask.minion}, ${ask.mode ? quote(ask.mode) : 'nil'})`) });
     else if (ask.op === 'breakdown') postMessage({ id: ask.id, ok: json(`return siteBreakdown(${Number(ask.cell)})`) });
     else {
       // Ranking tries every support in turn. It goes in small batches and stops as soon as the build or the skill changes.

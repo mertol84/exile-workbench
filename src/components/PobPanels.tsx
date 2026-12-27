@@ -1,9 +1,11 @@
 // Two parts of Path of Building shown under a skill's numbers: the Configuration tab and the Calcs tab with its breakdowns.
 import { useEffect, useState } from 'preact/hooks';
-import type { PobBreakdown, PobCalcs, PobConfig, PobOption, PobValue } from '../lib/pobBoot';
+import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobOption, PobPlan, PobValue } from '../lib/pobBoot';
+import * as plans from '../lib/configPlan';
 import { readBreakdown, readCalcs, readConfig } from '../lib/pobEngine';
 
-export type Changes = Record<string, PobValue | null>;
+const MODES: [PobMode, string, string][] = [['UNBUFFED', 'Unbuffed', 'No auras, buffs or other support effects, as when standing in town.'], ['BUFFED', 'Buffed', 'Aura and buff skills apply, as in your hideout with them turned on.'],
+  ['COMBAT', 'In Combat', 'Charges and combat buffs such as Onslaught apply too.'], ['EFFECTIVE', 'Effective DPS', 'Curses and the enemy\'s properties, such as resistances, apply too.']];
 
 function Option({ o, set }: { o: PobOption; set: (v: PobValue | null) => void }) {
   if (o.type === 'check') return <label class="check" title={o.tip}><input type="checkbox" checked={o.value === true} onChange={(e) => set(e.currentTarget.checked)} />{o.label}</label>;
@@ -15,7 +17,7 @@ function Option({ o, set }: { o: PobOption; set: (v: PobValue | null) => void })
 }
 
 /** Path of Building's Configuration tab for the skill on the bench. `stamp` changes whenever the numbers were worked out again. */
-export function Config({ stamp, changed, change, reset }: { stamp: number; /** How many options differ from the code's. */ changed: number; change: (changes: Changes, custom?: string) => void; reset: () => void }) {
+export function Config({ stamp, plan, set }: { stamp: number; /** What differs from the code's config sets. */ plan: PobPlan; set: (plan: PobPlan) => void }) {
   const [open, setOpen] = useState(false), [config, setConfig] = useState<PobConfig | null>(null), [custom, setCustom] = useState<string | null>(null), [error, setError] = useState('');
   useEffect(() => {
     if (!open || !stamp) return;
@@ -23,15 +25,26 @@ export function Config({ stamp, changed, change, reset }: { stamp: number; /** H
     readConfig().then((c) => { if (live) { setConfig(c); setError(''); } }, (e) => live && setError(e.message));
     return () => { live = false; };
   }, [open, stamp]);
-  const text = custom ?? config?.custom ?? '';
+  const text = custom ?? config?.custom ?? '', active = config?.set ?? 0, sets = config?.sets ?? [], name = sets.find((s) => s.id === active)?.title ?? '', changed = plans.changedIn(plan, active);
+  // Half-written modifiers belong to the set they were written for.
+  useEffect(() => setCustom(null), [active]);
+  const freeName = (want: string) => { let n = want, i = 2; while (sets.some((s) => s.title === n)) n = `${want} ${i++}`; return n; };
   return <details class="gm-fold" onToggle={(e) => setOpen(e.currentTarget.open)}>
-    <summary>Configuration{changed > 0 && <span class="small muted"> · {changed} changed</span>}</summary>
+    <summary>Configuration{config && (sets.length > 1 || changed > 0) && <span class="small muted">{sets.length > 1 && ` · ${name}`}{changed > 0 && ` · ${changed} changed`}</span>}</summary>
     <div class="stack">
-      <p class="small muted">Path of Building's Configuration tab. It lists the options that matter for this build and skill, so the list changes with the skill. Changes are kept in this browser and apply to every skill.</p>
+      <p class="small muted">Path of Building's Configuration tab. It lists the options that matter for this build and skill, so the list changes with the skill. Changes are kept in this browser and apply to every skill. A config set is one full group of these settings, for example one for maps and one for bosses.</p>
       {error ? <p class="error" role="alert">{error}</p> : !config ? <p class="muted" role="status">Reading the options…</p> : <>
-        {config.sections.map((s) => <fieldset key={s.label} class="gm-config"><legend>{s.label}</legend>{s.options.map((o) => <Option key={o.var} o={o} set={(v) => change({ [o.var]: v })} />)}</fieldset>)}
+        <div class="row gm-sets">
+          <label class="field">Config set<select value={active} onChange={(e) => set(plans.pick(plan, Number(e.currentTarget.value)))}>{sets.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label>
+          <label class="field">Name of this set<input key={`${active}:${name}`} defaultValue={name} maxLength={60} onChange={(e) => { const to = e.currentTarget.value.trim(); if (to && to !== name) set(plans.rename(plan, active, to)); else e.currentTarget.value = name; }} /></label>
+          <button type="button" onClick={() => set(plans.add(plan, sets, active, freeName(`${name} (Copy)`)))}>Copy this set</button>
+          <button type="button" onClick={() => set(plans.add(plan, sets, null, freeName('New set')))}>New set</button>
+          {sets.length > 1 && <button type="button" onClick={() => { if (confirm(`Delete the config set "${name}"?`)) set(plans.remove(plan, sets, active, active)); }}>Delete this set</button>}
+          {!!plan.gone?.length && <button type="button" onClick={() => set({ ...plan, gone: undefined })}>Bring back deleted sets from my build</button>}
+        </div>
+        {config.sections.map((s) => <fieldset key={s.label} class="gm-config"><legend>{s.label}</legend>{s.options.map((o) => <Option key={o.var} o={o} set={(v) => set(plans.change(plan, active, { [o.var]: v }))} />)}</fieldset>)}
         <div class="stack" style="gap:.4rem"><label class="field">Custom modifiers, one per line, written as on an item<textarea rows={3} value={text} onInput={(e) => setCustom(e.currentTarget.value)} placeholder="20% more Damage" /></label>
-          <div class="row"><button type="button" disabled={text === config.custom} onClick={() => change({}, text)}>Apply custom modifiers</button>{changed > 0 && <button type="button" onClick={() => { setCustom(null); reset(); }}>Back to my build's settings</button>}</div></div>
+          <div class="row"><button type="button" disabled={text === config.custom} onClick={() => set(plans.change(plan, active, {}, text))}>Apply custom modifiers</button>{changed > 0 && <button type="button" onClick={() => { setCustom(null); set(plans.undo(plan, active)); }}>Undo the changes to this set</button>}</div></div>
       </>}
     </div>
   </details>;
@@ -51,16 +64,16 @@ function Breakdown({ label, data, close }: { label: string; data: PobBreakdown |
 
 /** Path of Building's Calcs tab for the skill on the bench. A value that can be opened shows how it came about. */
 export function Calcs({ stamp }: { stamp: number }) {
-  const [open, setOpen] = useState(false), [minion, setMinion] = useState(false), [calcs, setCalcs] = useState<PobCalcs | null>(null), [error, setError] = useState('');
+  const [open, setOpen] = useState(false), [minion, setMinion] = useState(false), [mode, setMode] = useState<PobMode | null>(null), [calcs, setCalcs] = useState<PobCalcs | null>(null), [error, setError] = useState('');
   const [shown, setShown] = useState<{ at: string; cell: number; label: string; data: PobBreakdown | null } | null>(null);
   useEffect(() => {
     if (!open || !stamp) return;
     let live = true;
     // Cell numbers belong to one reading of the tab, so an open breakdown closes with it.
     setShown(null);
-    readCalcs(minion).then((c) => { if (live) { setCalcs(c); setError(''); } }, (e) => live && setError(e.message));
+    readCalcs(minion, mode).then((c) => { if (live) { setCalcs(c); setError(''); } }, (e) => live && setError(e.message));
     return () => { live = false; };
-  }, [open, stamp, minion]);
+  }, [open, stamp, minion, mode]);
   const look = (at: string, cell: number, label: string) => {
     if (shown?.cell === cell) return setShown(null);
     setShown({ at, cell, label, data: null });
@@ -70,6 +83,8 @@ export function Calcs({ stamp }: { stamp: number }) {
     <summary>All calculations and breakdowns</summary>
     <div class="stack">
       <p class="small muted">Path of Building's Calcs tab for this skill with the supports socketed above. Choose an underlined value to see how it is worked out and where each modifier comes from.</p>
+      {calcs && <div class="stack" style="gap:.3rem"><label class="field" style="justify-self:start">Calculation mode<select value={calcs.mode} onChange={(e) => setMode(e.currentTarget.value as PobMode)}>{MODES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <p class="small muted">{MODES.find(([k]) => k === calcs.mode)?.[2]} The mode only changes the numbers in this section; the table above is always Effective DPS.</p></div>}
       {calcs?.minion && <label class="check"><input type="checkbox" checked={minion} onChange={(e) => setMinion(e.currentTarget.checked)} />Show the minion's numbers</label>}
       {error ? <p class="error" role="alert">{error}</p> : !calcs ? <p class="muted" role="status">Reading the calculations…</p>
         : calcs.sections.map((s, i) => <div key={i} class="gm-calc">{s.subs.map((u, j) => { const at = `${i}.${j}`; return <section key={j} class="stack" style="gap:.4rem">

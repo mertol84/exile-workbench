@@ -1,6 +1,6 @@
 // The page's side of the Path of Building worker: one worker for the page, started the first time it is asked for.
 import { useEffect, useState } from 'preact/hooks';
-import type { PobBreakdown, PobCalcs, PobConfig, PobRank, PobResult, PobState, PobValue } from './pobBoot.ts';
+import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobPlan, PobRank, PobResult, PobState } from './pobBoot.ts';
 
 type Waiting = { done: (v: any) => void; fail: (e: Error) => void; part?: (v: any) => void };
 let worker: Worker | undefined, next = 0, status: { state: 'starting' | 'ready' | 'failed'; text: string } = { state: 'starting', text: 'Starting Path of Building…' };
@@ -35,12 +35,12 @@ export const loadBuild = (code: string) => ask<PobState>({ op: 'load', code });
 export const calcSkill = (skill: string, level: number | null, supports: string[] | null, choices: Record<string, number> = {}, held: string[] | null = null, show: string | null = null) => ask<PobResult>({ op: 'calc', skill, level, supports, choices, held, show });
 /** Which of these supports Path of Building lets support the skill that was last worked out, or a skill in the same trigger gem. */
 export const fitSupports = (names: string[]) => ask<string[]>({ op: 'fits', names });
-/** Changes options of the Configuration tab. null puts an option back to Path of Building's default. `custom` replaces the custom modifiers. */
-export const setConfig = (changes: Record<string, PobValue | null>, custom: string | null = null) => ask<null>({ op: 'setConfig', changes, custom });
+/** Puts the config sets as the plan says, starting from the ones in the code. */
+export const setConfig = (plan: PobPlan) => ask<null>({ op: 'setConfig', plan });
 /** The Configuration options Path of Building shows for the skill that was last worked out. */
 export const readConfig = () => ask<PobConfig>({ op: 'config' });
 /** The Calcs tab for the skill that was last worked out. */
-export const readCalcs = (minion: boolean) => ask<PobCalcs>({ op: 'calcs', minion });
+export const readCalcs = (minion: boolean, mode: PobMode | null = null) => ask<PobCalcs>({ op: 'calcs', minion, mode });
 /** How one value of the Calcs tab came about. The cell ids are those of the last readCalcs. */
 export const readBreakdown = (cell: number) => ask<PobBreakdown>({ op: 'breakdown', cell });
 /** What each support would add to the skill as it was last worked out. Results arrive in batches. */

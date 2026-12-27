@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fix } from '../scripts/pob/dialect.mjs';
-import { boot, list, table, unpack, type PobBreakdown, type PobCalcs, type PobConfig, type PobRank, type PobResult } from '../src/lib/pobBoot.ts';
+import { add, change, EMPTY, pick, planOf, remove, undo } from '../src/lib/configPlan.ts';
+import { boot, list, planText, quote, table, unpack, type PobBreakdown, type PobCalcs, type PobConfig, type PobPlan, type PobRank, type PobResult } from '../src/lib/pobBoot.ts';
 
 test('Path of Building\'s Lua dialect is rewritten to plain Lua', () => {
   assert.equal(fix('x += a and 1 or -1'), 'x = x + (a and 1 or -1)');
@@ -15,6 +16,7 @@ test('the packed Path of Building starts and works out a skill with supports', a
   const at = (f: string) => new URL(`../public/pob/${f}`, import.meta.url);
   const { default: make } = await import(at('lua.mjs').href);
   const run = boot(await make({ print: () => {}, printErr: () => {} }), unpack(gunzipSync(readFileSync(at('pob.pack.gz')))));
+  run('return siteLoad("")');
   const calc = (supports: string[]): PobResult => JSON.parse(run(`return siteCalc("Arc", 20, ${list(supports)})`));
   const dps = (r: PobResult) => r.rows.find((x) => 'key' in x && ['CombinedDPS', 'TotalDPS', 'AverageDamage', 'AverageHit'].includes((x.key ?? '').split('|')[0]))?.v ?? 0;
   const bare = calc([]), more = calc(['Controlled Destruction']);
@@ -55,11 +57,26 @@ test('the packed Path of Building starts and works out a skill with supports', a
   calc([]);
   const config: PobConfig = JSON.parse(run('return siteConfig()'));
   assert.ok(config.sections.some((s) => s.label === 'Enemy Stats' && s.options.some((o) => o.var === 'enemyIsBoss' && o.type === 'list' && o.options!.length > 1)));
-  run(`return siteSetConfig(${table({ conditionEnemyShocked: true })}, "50% more Damage")`);
+  const apply = (plan: PobPlan) => run(`return siteSetConfig(${quote(planText(plan))})`), read = (): PobConfig => JSON.parse(run('return siteConfig()'));
+  const [one] = config.sets, shock = change(EMPTY, one.id, { conditionEnemyShocked: true }, '50% more Damage');
+  apply(shock);
   const shocked = calc([]);
   assert.ok(dps(shocked) > dps(bare) * 1.5);
-  assert.equal((JSON.parse(run('return siteConfig()')) as PobConfig).custom, '50% more Damage');
-  run(`return siteSetConfig(${table({ conditionEnemyShocked: false })}, "")`);
+  assert.equal(read().custom, '50% more Damage');
+  // Config sets: a copy keeps the changes, a new one starts from the defaults, and switching changes the numbers.
+  const copied = add(shock, config.sets, one.id, 'Boss');
+  apply(undo(copied, one.id));
+  assert.deepEqual([read().sets.map((s) => s.title), read().set], [[one.title, 'Boss'], 2]);
+  assert.equal(dps(calc([])), dps(shocked));
+  apply(pick(undo(copied, one.id), one.id));
+  assert.equal(dps(calc([])), dps(bare));
+  const fresh = add(copied, read().sets, null, 'Map');
+  apply(fresh);
+  assert.deepEqual([read().set, read().custom, dps(calc([]))], [3, '', dps(bare)]);
+  apply(remove(fresh, read().sets, one.id, 3));
+  assert.deepEqual(read().sets.map((s) => s.title), ['Boss', 'Map']);
+  apply(EMPTY);
+  assert.deepEqual(read().sets, config.sets);
   assert.equal(dps(calc([])), dps(bare));
 
   // Calcs tab: sections with values, and a breakdown behind the ones that can be opened.
@@ -70,4 +87,32 @@ test('the packed Path of Building starts and works out a skill with supports', a
   const broken: PobBreakdown = JSON.parse(run(`return siteBreakdown(${dpsCell.id})`));
   assert.ok(broken.parts.some((p) => 'lines' in p && p.lines.length > 1));
   assert.deepEqual((JSON.parse(run('return siteBreakdown(99999)')) as PobBreakdown).parts, []);
+
+  // Calculation mode: an enemy's curse or shock counts only in Effective DPS, a charge from In Combat on.
+  const mode = (m: string): PobCalcs => JSON.parse(run(`return siteCalcs(false, ${quote(m)})`)), extra = (c: PobCalcs) => c.sections.flatMap((s) => s.subs).find((u) => u.label === 'Skill Hit Damage')!.extra;
+  apply(change(EMPTY, one.id, { conditionEnemyShocked: true }));
+  calc([]);
+  const effective = mode('EFFECTIVE'), town = mode('UNBUFFED');
+  assert.deepEqual([effective.mode, town.mode], ['EFFECTIVE', 'UNBUFFED']);
+  assert.notEqual(extra(effective), extra(town));
+  // The mode stays until it is changed, and does not touch the sidebar.
+  assert.equal((JSON.parse(run('return siteCalcs(false)')) as PobCalcs).mode, 'UNBUFFED');
+  const under = dps(calc([]));
+  mode('EFFECTIVE');
+  assert.equal(dps(calc([])), under);
+});
+
+test('kept config changes', () => {
+  // Kept before config sets were supported: the changes belong to the code's active set.
+  assert.deepEqual(planOf({ of: 'a', set: { x: 1 } }, 'a', 4), { sets: [{ id: 4, set: { x: 1 }, custom: undefined }] });
+  assert.equal(planOf({ of: 'b', set: { x: 1 } }, 'a', 4), EMPTY);
+  const all = [{ id: 1, title: 'A' }, { id: 2, title: 'B' }];
+  // A copy of a copy still says which of the code's sets it came from, so it survives the first copy being deleted.
+  const once = add(change(EMPTY, 2, { x: 1 }), all, 2, 'C'), twice = add(once, [...all, { id: 3, title: 'C' }], 3, 'D');
+  assert.deepEqual(twice.sets.at(-1), { id: 4, title: 'D', set: { x: 1 }, copyOf: 2 });
+  // Deleting a set of the code is remembered, and its id is not given out again.
+  const less = remove(EMPTY, all, 2, 2);
+  assert.deepEqual(less, { active: 1, sets: [], gone: [2] });
+  assert.equal(add(less, [all[0]], null, 'E').active, 3);
+  assert.equal(remove(EMPTY, [all[0]], 1, 1), EMPTY);
 });

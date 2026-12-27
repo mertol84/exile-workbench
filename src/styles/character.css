@@ -240,6 +240,7 @@ button.gm-socket:is(:hover, :focus-visible)::after { content: '×'; position: ab
 .gm-choices { align-items: end; gap: .6rem 1rem; }
 /* Path of Building's Configuration and Calcs tabs, folded away under the numbers. */
 .gm-fold { border-top: 1px solid var(--ledge); padding-top: .8rem; } .gm-fold > summary { font-size: 1.15rem; } .gm-fold > summary span { font-family: var(--body, inherit); }
+.gm-sets { align-items: end; gap: .7rem 1rem; }
 .gm-config { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .7rem 1.2rem; align-items: end; margin: 0; padding: .8rem 0 0; border: 0; border-top: 1px solid var(--ledge); min-width: 0; }
 .gm-config legend { padding: 0 .6rem 0 0; font-size: .875rem; color: var(--lichen); }
 .gm-config .check { display: flex; align-items: center; gap: .55rem; min-height: 2.4rem; }

@@ -8,10 +8,11 @@ import type { SavedBuild, SavedCharacter } from '../lib/character';
 import { rankOf, type Gem } from '../lib/supports';
 import { levelsOf, mend, nearest, tidy, type SkillFile } from '../lib/skillInfo';
 import { gemArt, refusal, SOCKETS } from '../lib/socket';
-import type { PobResult, PobRow, PobState } from '../lib/pobBoot';
+import type { PobPlan, PobResult, PobRow, PobState } from '../lib/pobBoot';
 import { calcSkill, fitSupports, loadBuild, rankSupports, setConfig, usePobStatus } from '../lib/pobEngine';
 import { save } from '../lib/store';
-import { Calcs, Config, type Changes } from './PobPanels';
+import { isEmpty, planOf, type KeptConfig } from '../lib/configPlan';
+import { Calcs, Config } from './PobPanels';
 
 const TYPE = { active: 'Skill', support: 'Support', spirit: 'Spirit' }, FILTER = [['', 'All'], ['active', 'Skills'], ['support', 'Supports'], ['spirit', 'Spirit']];
 const EXAMPLE = 'active:Spark'; // shown until a gem is chosen
@@ -42,8 +43,8 @@ const headline = (rows: PobRow[]) => MAIN.map((k) => rows.find((r) => r.key?.sta
 type Rank = Record<string, { dps: number; cost: number; missing?: boolean }>;
 
 /** One skill with its five support sockets, the supports that fit, and Path of Building's numbers for it before and after. */
-function Bench({ gem, file, byKey, supports, sockets, setSockets, inBuild, ready, connected, changed, configure, resetConfig, open, title }: { gem: Gem; file: SkillFile; byKey: Map<string, Gem>; supports: Gem[]; sockets: string[]; setSockets: (s: string[]) => void;
-  /** The skill's supports and level in the connected build. */ inBuild?: { s: string[]; l?: number }; /** Path of Building has the build loaded. A new number means a new build. */ ready: number; connected: boolean; /** Configuration: how many options differ from the code's, and how to change or reset them. */ changed: number; configure: (changes: Changes, custom?: string) => void; resetConfig: () => void;
+function Bench({ gem, file, byKey, supports, sockets, setSockets, inBuild, ready, connected, plan, setPlan, open, title }: { gem: Gem; file: SkillFile; byKey: Map<string, Gem>; supports: Gem[]; sockets: string[]; setSockets: (s: string[]) => void;
+  /** The skill's supports and level in the connected build. */ inBuild?: { s: string[]; l?: number }; /** Path of Building has the build loaded. A new number means a new build. */ ready: number; connected: boolean; /** What differs from the code's config sets, and how to change that. */ plan: PobPlan; setPlan: (plan: PobPlan) => void;
   open: (k: string) => void; title: Ref<HTMLHeadingElement> }) {
   const [want, setWant] = useState<number | null>(null), [q, setQ] = useState(''), [said, setSaid] = useState('');
   const [before, setBefore] = useState<PobResult | null>(null), [after, setAfter] = useState<PobResult | null>(null), [rank, setRank] = useState<{ base: Rank[string]; got: Rank; of: number } | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
@@ -143,7 +144,7 @@ function Bench({ gem, file, byKey, supports, sockets, setSockets, inBuild, ready
       {after && after.warnings.length > 0 && <ul class="gm-warn small">{after.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
       <p class="small muted">These are Path of Building's own calculations, with this skill as the main skill. {connected ? 'Enemy, charges and other conditions start as saved in your code\'s Configuration tab, and can be changed below.'
         : <><a href={url('/character')}>Connect your character</a> to use your passives, gear and settings. Until then this is a level 1 character with nothing equipped.</>}</p>
-      <Config stamp={stamp} changed={changed} change={configure} reset={resetConfig} />
+      <Config stamp={stamp} plan={plan} set={setPlan} />
       <Calcs stamp={stamp} />
     </section>
 
@@ -166,9 +167,9 @@ function Bench({ gem, file, byKey, supports, sockets, setSockets, inBuild, ready
 
 export default function Gems() {
   const { data, error } = useJson<Gem[]>('/data/gems.json'), saved = useSaved<SavedBuild>('build'), me = useSaved<SavedCharacter>('character'), code = useSaved<string>('pob'), pob = usePobStatus();
-  const [engine, setEngine] = useState<{ n: number; state: PobState | null; error?: string }>({ n: 0, state: null }), [reload, setReload] = useState(0);
+  const [engine, setEngine] = useState<{ n: number; state: PobState | null; error?: string }>({ n: 0, state: null });
   // Configuration changes belong to one Path of Building code, so they are dropped when another character is connected.
-  const kept = useSaved<{ of: string; set: Changes; custom?: string }>('pobConfig'), keptNow = useRef(kept);
+  const kept = useSaved<KeptConfig>('pobConfig'), keptNow = useRef(kept);
   keptNow.current = kept;
   const mark = (text: string) => `${text.length}:${text.slice(0, 24)}`;
   const mine = { skills: saved?.skills ?? [] };
@@ -178,19 +179,17 @@ export default function Gems() {
     let live = true;
     const text = typeof code === 'string' ? code : '';
     loadBuild(text).then(async (state) => {
-      const k = keptNow.current;
-      if (k && k.of === mark(text) && (Object.keys(k.set).length || k.custom !== undefined)) await setConfig(k.set, k.custom ?? null).catch(() => {});
+      const kept = planOf(keptNow.current, mark(text), state.set);
+      if (!isEmpty(kept)) await setConfig(kept).catch(() => {});
       if (live) setEngine((l) => ({ n: l.n + 1, state }));
     }, (e) => live && loadBuild('').then((state) => live && setEngine((l) => ({ n: l.n + 1, state, error: e.message }))));
     return () => { live = false; };
-  }, [pob.state, code, reload]);
-  const codeText = typeof code === 'string' ? code : '', mineKept = kept && kept.of === mark(codeText) ? kept : null;
-  const configure = (changes: Changes, custom?: string) => {
-    save('pobConfig', { of: mark(codeText), set: { ...mineKept?.set, ...changes }, custom: custom ?? mineKept?.custom });
-    setConfig(changes, custom ?? null).then(() => setEngine((l) => ({ ...l, n: l.n + 1 })), () => {});
+  }, [pob.state, code]);
+  const of = mark(typeof code === 'string' ? code : ''), plan = planOf(kept, of, engine.state?.set ?? 1);
+  const setPlan = (next: PobPlan) => {
+    save('pobConfig', isEmpty(next) ? null : { of, ...next });
+    setConfig(next).then(() => setEngine((l) => ({ ...l, n: l.n + 1 })), () => {});
   };
-  const resetConfig = () => { save('pobConfig', null); setReload((n) => n + 1); };
-  const changed = mineKept ? Object.keys(mineKept.set).length + (mineKept.custom !== undefined ? 1 : 0) : 0;
   const [q, setQ] = useState(''), [type, setType] = useState(''), [pick, setPick] = useState(''), [trail, setTrail] = useState<string[]>([]), [bench, setBench] = useState(''), [socketed, setSocketed] = useState<Record<string, string[]>>({});
   const card = useRef<HTMLElement>(null), title = useRef<HTMLHeadingElement>(null), focus = useRef(false);
   const usedBy = useMemo(() => {
@@ -266,7 +265,7 @@ export default function Gems() {
             <div class="stack"><h3>{skills.length ? `Recommended for ${skills.length} ${skills.length === 1 ? 'skill' : 'skills'}` : 'Recommended for no skills'}</h3>
               {skills.length ? <ul class="bare gm-links">{skills.map((k) => <li key={k}><button onClick={() => go(k)}><GemIcon g={byKey.get(k)} />{byKey.get(k)!.n}</button>{byKey.get(k)!.t === 'spirit' && <span class="small muted">Spirit</span>}</li>)}</ul> : <p class="muted">The game data lists no skills for this support{ranks.length > 1 && '. Try another rank'}.</p>}
               <p class="small muted">These are the game's own recommendations. Other skills can use it too.</p></div>
-          </> : file && skill && skill === gem ? <Bench key={benchKey} gem={gem} file={file} byKey={byKey} supports={supportList} sockets={sockets} setSockets={setSockets} inBuild={inBuild} ready={engine.n} connected={!!code && !engine.error} changed={changed} configure={configure} resetConfig={resetConfig} open={go} title={title} />
+          </> : file && skill && skill === gem ? <Bench key={benchKey} gem={gem} file={file} byKey={byKey} supports={supportList} sockets={sockets} setSockets={setSockets} inBuild={inBuild} ready={engine.n} connected={!!code && !engine.error} plan={plan} setPlan={setPlan} open={go} title={title} />
             : <><div class="gm-head"><span class="gm-art"><GemIcon g={gem} /></span><div class="stack" style="gap:.35rem"><h2 id="gm-name" ref={title} tabIndex={-1}>{gem.n}</h2><p class="muted">{TYPE[gem.t]} gem{!pick && !own.length && ', shown as an example'}</p></div></div>
               {loaded.error ? <p class="error" role="alert">{loaded.error}</p> : gem.f ? <p class="muted">Loading {gem.n}…</p> : <RecommendedOnly gem={gem} byKey={byKey} go={go} />}</>}
         </section>}

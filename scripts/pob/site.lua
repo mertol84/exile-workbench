@@ -1,6 +1,7 @@
 -- What the site asks of Path of Building: load a build, change the supports of one skill, and read the sidebar back.
 local json = require("dkjson")
 local origin, created = {}, {}
+local pristine -- the config sets as they are in the code
 local byName
 
 local function plain(s) return (tostring(s):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")) end
@@ -80,6 +81,11 @@ local function sidebar()
 	return rows, warnings
 end
 
+local function configSets()
+	local tab, out = build.configTab, {}
+	for i, id in ipairs(tab.configSetOrderList) do out[i] = { id = id, title = plain(tab.configSets[id].title or "Default") } end
+	return out
+end
 local function describe()
 	local groups = {}
 	for i, group in ipairs(build.skillsTab.socketGroupList) do
@@ -91,7 +97,7 @@ local function describe()
 			if #gems > 0 then groups[#groups + 1] = { i = i, main = i == build.mainSocketGroup or nil, gems = gems } end
 		end
 	end
-	return { groups = groups, level = build.characterLevel, class = build.spec and build.spec.curClassName, ascendancy = build.spec and build.spec.curAscendClassName, version = launch and launch.versionNumber }
+	return { sets = configSets(), set = build.configTab.activeConfigSetId, groups = groups, level = build.characterLevel, class = build.spec and build.spec.curClassName, ascendancy = build.spec and build.spec.curAscendClassName, version = launch and launch.versionNumber }
 end
 
 function siteLoad(xml)
@@ -99,6 +105,9 @@ function siteLoad(xml)
 	origin, created = {}, {}
 	if xml and xml ~= "" then loadBuildFromXML(xml, "Character") else newBuild() end
 	if __mainObject__.promptMsg then local msg = __mainObject__.promptMsg; __mainObject__.promptMsg = nil; error(plain(msg)) end
+	local tab = build.configTab
+	pristine = { order = copyTable(tab.configSetOrderList), active = tab.activeConfigSetId, sets = {} }
+	for _, id in ipairs(pristine.order) do pristine.sets[id] = copyTable(tab.configSets[id]) end
 	return json.encode(describe())
 end
 
@@ -301,12 +310,9 @@ function siteConfig()
 		if #options > 0 then out[#out + 1] = { label = plain(section.label or ""), options = options } end
 	end
 	local custom = set.customModsList and set.customModsList[1]
-	return json.encode({ sections = out, custom = custom and custom.text or set.input.customMods or "" })
+	return json.encode({ sets = configSets(), set = tab.activeConfigSetId, sections = out, custom = custom and custom.text or set.input.customMods or "" })
 end
--- Sets options by name. A value of false for a number or list clears it back to Path of Building's default.
-function siteSetConfig(changes, custom)
-	local tab, set, vars = build.configTab, configSet(), {}
-	for control, v in pairs(configVars()) do vars[v.var] = v end
+local function setOptions(set, vars, changes, custom)
 	for var, value in pairs(changes or {}) do
 		local v = vars[var]
 		if v then
@@ -318,8 +324,39 @@ function siteSetConfig(changes, custom)
 	if custom then
 		if set.customModsList and set.customModsList[1] then set.customModsList[1].text = custom else set.input.customMods = custom end
 	end
-	tab:UpdateControls()
-	tab:BuildModList()
+end
+-- Puts the config sets as the page wants them, always starting from the ones in the code, so the same plan gives the same result.
+-- plan = { active = id, gone = { id }, sets = { { id, title, copyOf | blank, set = { option = value }, custom } } }
+-- In `set`, false for a number or list means Path of Building's default.
+function siteSetConfig(text)
+	local plan = json.decode(text) or {}
+	local tab, vars = build.configTab, {}
+	for _, v in pairs(configVars()) do vars[v.var] = v end
+	wipeTable(tab.configSets); wipeTable(tab.configSetOrderList)
+	for _, id in ipairs(pristine.order) do
+		tab.configSets[id] = copyTable(pristine.sets[id])
+		tab.configSetOrderList[#tab.configSetOrderList + 1] = id
+	end
+	for _, s in ipairs(plan.sets or {}) do
+		if s.blank then tab:NewConfigSet(s.id, s.title)
+		elseif s.copyOf and pristine.sets[s.copyOf] then
+			local copy = copyTable(pristine.sets[s.copyOf])
+			copy.id = s.id
+			tab.configSets[s.id] = copy
+			tab.configSetOrderList[#tab.configSetOrderList + 1] = s.id
+		end
+		local set = tab.configSets[s.id]
+		if set then
+			if s.title then set.title = s.title end
+			setOptions(set, vars, s.set, s.custom)
+		end
+	end
+	for _, id in ipairs(plan.gone or {}) do
+		for i, other in ipairs(tab.configSetOrderList) do
+			if other == id and #tab.configSetOrderList > 1 then tab:DeleteConfigSet(id, i) break end
+		end
+	end
+	tab:SetActiveConfigSet(plan.active or pristine.active, false, true)
 	ranker = nil
 	frame()
 	return "ok"
@@ -328,8 +365,15 @@ end
 -- The Calcs tab: every section with its rows, as Path of Building would draw them for the main skill.
 local cells = {}
 local breakdownOf
-function siteCalcs(showMinion)
+local MODES = { UNBUFFED = true, BUFFED = true, COMBAT = true, EFFECTIVE = true }
+-- `mode` is the tab's Calculation Mode. Without one, the mode in use stays. The sidebar is always worked out as Effective DPS.
+function siteCalcs(showMinion, mode)
 	local tab = build.calcsTab
+	if MODES[mode] and tab.input.misc_buffMode ~= mode then
+		tab.input.misc_buffMode = mode
+		tab.calcsEnv = tab.calcs.buildOutput(build, "CALCS")
+		tab.calcsOutput = tab.calcsEnv.player.output
+	end
 	tab.input.showMinion = showMinion and tab.calcsEnv.minion and true or false
 	local actor = tab.input.showMinion and tab.calcsEnv.minion or tab.calcsEnv.player
 	cells = {}
@@ -371,7 +415,7 @@ function siteCalcs(showMinion)
 			if #subs > 0 then out[#out + 1] = { subs = subs } end
 		end
 	end
-	return json.encode({ sections = out, minion = tab.calcsEnv.minion and true or nil, showMinion = tab.input.showMinion or nil })
+	return json.encode({ mode = tab.input.misc_buffMode, sections = out, minion = tab.calcsEnv.minion and true or nil, showMinion = tab.input.showMinion or nil })
 end
 -- How one value of the Calcs tab came about: Path of Building's own lines and tables for it.
 function breakdownOf(col)
