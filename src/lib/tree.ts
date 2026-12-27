@@ -66,9 +66,9 @@ export class Tree {
     const o = swap === undefined ? undefined : this.data.overrides[swap] ?? this.data.nodes[swap];
     return { n: o?.n ?? n.n, s: o?.s ?? n.s ?? [] };
   }
-  /** Shortest set of new nodes that reaches the target, or null. */
-  path(target: number, b: Build): number[] | null {
-    if (!this.usable(target, b)) return null;
+  /** Shortest set of new nodes that reaches the target, or null. The route keeps clear of nodes that `shut` names. */
+  path(target: number, b: Build, shut?: (id: number) => boolean): number[] | null {
+    if (!this.usable(target, b) || shut?.(target)) return null;
     const from = new Map<number, number>();
     let edge = [...b.nodes, ...this.roots(b)];
     const seen = new Set(edge);
@@ -76,7 +76,7 @@ export class Tree {
     while (edge.length) {
       const next: number[] = [];
       for (const id of edge) for (const to of this.links.get(id) ?? []) {
-        if (seen.has(to) || !this.usable(to, b)) continue;
+        if (seen.has(to) || !this.usable(to, b) || shut?.(to)) continue;
         seen.add(to); from.set(to, id);
         if (to === target) {
           const out: number[] = [];
@@ -129,13 +129,13 @@ export class Tree {
     return { passive, ascendancy };
   }
   /** The step before each passive on its shortest route from the build, or undefined for the first step. One search covers the whole tree. */
-  reach(b: Build): Map<number, number | undefined> {
+  reach(b: Build, shut?: (id: number) => boolean): Map<number, number | undefined> {
     const from = new Map<number, number | undefined>(), taken = new Set([...b.nodes, ...this.roots(b)]);
     let edge = [...taken];
     while (edge.length) {
       const next: number[] = [];
       for (const id of edge) for (const to of this.links.get(id) ?? []) {
-        if (taken.has(to) || from.has(to) || !this.usable(to, b)) continue;
+        if (taken.has(to) || from.has(to) || !this.usable(to, b) || shut?.(to)) continue;
         from.set(to, taken.has(id) ? undefined : id); next.push(to);
       }
       edge = next;
@@ -143,8 +143,8 @@ export class Tree {
     return from;
   }
   /** Points needed to reach each passive from the build, counted the way points() counts them. */
-  costs(b: Build): Map<number, number> {
-    const from = this.reach(b), out = new Map<number, number>();
+  costs(b: Build, shut?: (id: number) => boolean): Map<number, number> {
+    const from = this.reach(b, shut), out = new Map<number, number>();
     // reach() lists passives nearest first, so the step before is always priced already.
     for (const [id, before] of from) { const n = this.node(id); out.set(id, (before === undefined ? 0 : out.get(before)!) + (n.f || (n.a && n.o !== undefined) ? 0 : 1)); }
     return out;

@@ -3,14 +3,16 @@ import { url } from './url.ts';
 
 /** How far from its middle a passive can be pointed at, and its size as a plain dot. */
 const SIZE: Record<TreeNode['k'], number> = { start: 150, ascstart: 60, mastery: 0, keystone: 105, notable: 72, jewel: 66, attr: 40, small: 40 };
-const COLOR = { shadow: '#0b0a08', line: '#574b36', node: '#6f654f', notable: '#9c9076', keystone: '#c4b48c', jewel: '#7f8fb8', on: '#f2d58a', glow: 'rgba(240, 186, 96, .3)', core: '#fff4d2', path: '#7cc4ae', second: '#7fb8e6', find: '#ffffff' };
+const COLOR = { shadow: '#0b0a08', line: '#574b36', node: '#6f654f', notable: '#9c9076', keystone: '#c4b48c', jewel: '#7f8fb8', on: '#f2d58a', glow: 'rgba(240, 186, 96, .3)', core: '#fff4d2', path: '#7cc4ae', find: '#ffffff' };
+/** One colour for each weapon set, for the passives that count for it alone. The planner's styles use the same ones. */
+const SETS = { 1: '#f0875f', 2: '#7fb8e6', 3: '#c79be0' } as const;
 /** Frames come in three states: not taken, next to a taken passive, and taken. */
 const STATES = ['Unallocated', 'CanAllocate', 'Allocated'], SMALL = ['PSSkillFrame', 'PSSkillFrameHighlighted', 'PSSkillFrameActive'];
 /** A small passive is 102 tree units wide. Narrower than this many screen dots, pictures turn to mush, so plain dots are drawn. */
 const SHARP = 7;
 /** Half the width of a jewel's picture in its socket, in tree units. */
 const JEWEL = 50;
-export interface Marks { path?: Set<number>; found?: Set<number>; hover?: number | null; /** Passives of the second weapon set, drawn beside the build in their own colour. */ second?: Set<number> }
+export interface Marks { path?: Set<number>; found?: Set<number>; hover?: number | null; /** Passives of the second weapon set, drawn beside the build in their own colour. */ second?: Set<number>; /** Passives that count for one weapon set only. Those that are part of the build are lit, and the others are drawn beside it. */ only?: Map<number, 1 | 2 | 3> }
 interface Sprite { id: number; n: TreeNode; icon?: Box; grow: number; frames?: (Box | undefined)[] }
 
 type Picture = HTMLImageElement | HTMLCanvasElement;
@@ -124,7 +126,9 @@ export class TreeView {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
     g.setTransform(k, 0, 0, k, c.width / 2 - this.x * k, c.height / 2 - this.y * k);
     g.imageSmoothingQuality = 'high';
-    const roots = new Set(this.tree.roots(this.build)), taken = new Set([...this.build.nodes, ...roots]), path = this.marks.path ?? new Set<number>(), second = this.marks.second ?? new Set<number>();
+    const roots = new Set(this.tree.roots(this.build)), taken = new Set([...this.build.nodes, ...roots]), path = this.marks.path ?? new Set<number>(), only = this.marks.only ?? new Map([...(this.marks.second ?? [])].map((id) => [id, 2 as const]));
+    const bySet = ([1, 2, 3] as const).map((set) => ({ color: SETS[set], ids: new Set([...only].filter(([, s]) => s === set).map(([id]) => id)) })).filter((s) => s.ids.size);
+    const beside = new Set([...only.keys()].filter((id) => !taken.has(id)));
     /** Draws one picture from a sheet with its middle on a point, at twice its size on the sheet. */
     const put = (from: Picture, [sx, sy, sw, sh]: Box, x: number, y: number, grow = 1) => g.drawImage(from, sx, sy, sw, sh, x - sw * grow, y - sh * grow, sw * grow * 2, sh * grow * 2);
     // Only what is in view is drawn one by one.
@@ -158,17 +162,18 @@ export class TreeView {
     };
     if (close) stroke(this.lines, COLOR.shadow, 24);
     stroke(this.lines, COLOR.line, 10, 1);
-    if (second.size) stroke(between(second), COLOR.second, 20, 2);
+    for (const s of bySet) if (![...s.ids].some((id) => taken.has(id))) stroke(between(s.ids), s.color, 14, 1.5);
     if (path.size) stroke(between(path), COLOR.path, 22, 2);
     const route = between(taken);
     if (close) stroke(route, COLOR.glow, 54);
     stroke(route, COLOR.on, 20, 2);
+    for (const s of bySet) if ([...s.ids].some((id) => taken.has(id))) stroke(between(s.ids), s.color, 20, 2);
     if (close) stroke(route, COLOR.core, 7);
 
     if (frames && lit && dim) {
       for (const s of this.sprites) {
         if (!seen(s.n)) continue;
-        const on = taken.has(s.id), ahead = path.has(s.id) || second.has(s.id), frame = s.frames?.[on ? 2 : ahead || this.open.has(s.id) ? 1 : 0];
+        const on = taken.has(s.id), ahead = path.has(s.id) || beside.has(s.id), frame = s.frames?.[on ? 2 : ahead || this.open.has(s.id) ? 1 : 0];
         const attr = s.n.k === 'attr' ? this.build.attrs.get(s.id) : undefined, icon = attr ? art!.icons[art!.attributes[attr]] : s.icon;
         if (icon) put(on || ahead ? lit : dim, icon, s.n.x, s.n.y, s.grow);
         if (frame) put(frames, frame, s.n.x, s.n.y);
@@ -183,14 +188,14 @@ export class TreeView {
         for (const id of ids) if (!art || this.tree.node(id).k !== 'start') this.shape(p, this.tree.node(id), 10);
         g.fillStyle = color; g.fill(p);
       };
-      if (second.size) dots(second, COLOR.second);
       if (path.size) dots(path, COLOR.path);
       dots(taken, COLOR.on);
+      for (const s of bySet) dots(s.ids, s.color);
     }
-    if (second.size && frames && lit && dim) {
+    if (frames && lit && dim) for (const s of bySet) {
       const p = new Path2D();
-      for (const id of second) if (!taken.has(id) && seen(this.tree.node(id))) this.shape(p, this.tree.node(id), 34 + 2 * px);
-      g.strokeStyle = COLOR.second; g.lineWidth = Math.max(12, 2 * px); g.stroke(p);
+      for (const id of s.ids) if (seen(this.tree.node(id))) this.shape(p, this.tree.node(id), 34 + 2 * px);
+      g.strokeStyle = s.color; g.lineWidth = Math.max(12, 2 * px); g.stroke(p);
     }
     if (this.marks.found?.size) {
       const p = new Path2D();

@@ -45,7 +45,7 @@ export default function Connect() {
     if (!found || !tree || !data) return;
     if (build?.b && !confirm('This replaces the build in your planner and the gear on your resistances page. Continue?')) return;
     const { cls, asc, level, life, skills, gear, jewels } = found;
-    if (!save('build', { b: encodeBuild(found.build, data), skills: skills.slice(0, 12), notes: '', ...(found.second.length && { second: found.second.slice(0, 60) }) }) || !save('resistances', resistsFor(found))) {
+    if (!save('build', { b: encodeBuild(found.build, data), skills: skills.slice(0, 12), notes: '', ...(found.first.length && { first: found.first }), ...(found.second.length && { second: found.second.slice(0, 60) }), ...(found.third.length && { third: found.third.slice(0, 60) }) }) || !save('resistances', resistsFor(found))) {
       setError('The browser blocked saving, so the character was not connected.'); return;
     }
     save('pob', code.trim()); // the whole code, so the gem finder can run Path of Building's own calculations on it
