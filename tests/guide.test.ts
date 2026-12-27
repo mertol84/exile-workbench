@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { blocks, cleanGuide, describe, emptyGuide, fileName, guideFile, missing, packGuide, parseLines, parseSkills, readGuideFile, safeLink, skillsText, unpackGuide, videoId, type Guide } from '../src/lib/guide.ts';
-import { idsParam, readIdsParam, readSkillsParam, skillsParam } from '../src/lib/share.ts';
+import { decodeBuild, idsParam, readIdsParam, readSkillsParam, skillsParam } from '../src/lib/share.ts';
+import { Tree } from '../src/lib/tree.ts';
+import { fromSaved, spent } from '../src/lib/weaponSets.ts';
 
 const ring = { slot: 'Ring 1', name: 'Doom Loop', base: 'Ruby Ring', rarity: 'rare', lines: ['+30% to Fire Resistance', '+12% to Cold Resistance'], kinds: ['implicit', ''] as ('' | 'implicit' | 'rune')[], res: { fire: 30, cold: 12, lightning: 0, chaos: 0 }, level: 70 };
 const guide: Guide = { ...emptyGuide('1.0'), title: 'Lightning Spear: Zero to Endgame!', author: 'Ana', link: 'https://example.com/ana', video: 'https://youtu.be/abcdefghijk', summary: 'Fast.', tags: ['Budget'], ratings: { clear: 5, boss: 3 },
@@ -46,6 +49,15 @@ test('a stage keeps its second weapon set passives, and only real ones', () => {
   assert.ok(!('second' in stage([])) && !('second' in stage('5')));
   assert.equal(stage(Array.from({ length: 500 }, (_, i) => i)).second!.length, 60);
   assert.deepEqual(readGuideFile(guideFile({ ...emptyGuide(), title: 'T', stages: [stage([3, 4])] })).stages[0].second, [3, 4]);
+});
+test('the weapon sets of a stage are kept apart, and the listed guide spends what its level allows', () => {
+  const kept = cleanGuide({ stages: [{ name: 'S', first: [1, 2, 'x'], second: [3], third: [] }] })!.stages[0];
+  assert.deepEqual([kept.first, kept.second, 'third' in kept], [[1, 2], [3], false]);
+  const json = (f: string) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), data = json('public/data/tree.json'), tree = new Tree(data);
+  for (const s of cleanGuide(json('src/data/guides/blood-mage-forever-living-spark.guide.json').guide)!.stages) {
+    const used = spent(tree, fromSaved(tree, decodeBuild(s.b, data)!, s.first, s.second));
+    assert.deepEqual([used.passive, used.sets[1], used.sets[2]], [s.level - 1 + 24, 24, 24]);
+  }
 });
 test('links and videos', () => {
   assert.deepEqual([safeLink(' https://a.example/x '), safeLink('ftp://a.example'), safeLink('nothing'), safeLink(4)], ['https://a.example/x', '', '', '']);

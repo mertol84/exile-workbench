@@ -42,7 +42,7 @@ function Video({ link }: { link: string }) {
 const plannerLink = (s: Stage) => {
   const p = new URLSearchParams({ b: s.b }), skills = skillsParam(s.skills);
   if (skills) p.set('s', skills);
-  if (s.second?.length) p.set('w', idsParam(s.second));
+  for (const [key, ids] of [['v', s.first], ['w', s.second], ['y', s.third]] as const) if (ids?.length) p.set(key, idsParam(ids));
   return `${url('/planner')}#${p}`;
 };
 
@@ -62,7 +62,7 @@ function StageView({ tree, stage, build, second, before, beforeSecond, beforeNam
     if (second.length) layers.push({ name: 'Second weapon set', color: INK.them, ids: second });
     return { added, dropped, big, layers, fit: [...build.nodes, ...second, ...tree.roots(build)].filter((id) => !tree.node(id).a), pts: tree.points(build), totals: tree.totals(build) };
   }, [tree, build, second, before, beforeSecond, beforeName]);
-  const facts = [`Level ${stage.level}`, shown && `${shown.pts.passive} passive points`, shown && shown.pts.ascendancy > 0 && `${shown.pts.ascendancy} ascendancy points`,
+  const facts = [`Level ${stage.level}`, shown && `${shown.pts.passive} passive points${stage.first?.length ? ` (${stage.first.length} for the first weapon set only)` : ''}`, shown && shown.pts.ascendancy > 0 && `${shown.pts.ascendancy} ascendancy points`,
     shown && before && `${shown.added.length} new since ${beforeName}`, shown && shown.dropped.length > 0 && `${shown.dropped.length} given up`, shown && second.length > 0 && `${second.length} more in the second weapon set`].filter(Boolean).join(', ');
   const GROUPS = ['Ascendancy', 'Keystones', 'Notables', 'Second weapon set'];
   return <div class="gd-stage">

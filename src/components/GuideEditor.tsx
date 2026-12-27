@@ -11,12 +11,12 @@ import { decodeCode, readCharacter } from '../lib/pob';
 import { holders } from '../lib/holders';
 import type { SavedBuild, SavedCharacter } from '../lib/character';
 import { NumberInput } from './Shared';
-import { cleanGuide, describe, emptyGuide, fileName, guideFile, MAX, missing, packGuide, parseLines, parseSkills, RATINGS, readGuideFile, safeLink, SECTION_IDEAS, skillsText, STAGE_IDEAS, TAGS, type Guide, type Section, type Stage } from '../lib/guide';
+import { cleanGuide, describe, emptyGuide, fileName, guideFile, MAX, missing, packGuide, parseLines, parseSkills, RATINGS, readGuideFile, safeLink, SECTION_IDEAS, skillsText, STAGE_IDEAS, TAGS, weaponSets, type Guide, type Section, type Stage } from '../lib/guide';
 
 const FORMAT = 'Leave an empty line between paragraphs. Start a line with - for a list, or with # for a small heading.';
 /** Longer than this and a link no longer fits a video description or some chat apps. */
 const LONG = 2000;
-type Built = Pick<Stage, 'level' | 'b' | 'skills' | 'gear' | 'jewels' | 'second'>;
+type Built = Pick<Stage, 'level' | 'b' | 'skills' | 'gear' | 'jewels' | 'first' | 'second' | 'third'>;
 
 /** A box whose text is kept as typed, while the guide gets what it means. */
 function Typed<T>({ value, set, parse, show, label, hint, rows, link, placeholder }: { value: T; set: (v: T) => void; parse: (text: string) => T; show: (v: T) => string; label: string; hint?: string; rows?: number; placeholder?: string; /** A web address: anything else is refused, and the box says so. */ link?: boolean }) {
@@ -49,7 +49,7 @@ export default function GuideEditor({ patch }: { patch: string }) {
   const title = (s: Pick<Stage, 'b'>) => { const b = build(s), c = b && tree!.cls(b.cls); return c ? c.ascendancies.find((a) => a.id === b!.asc)?.name ?? c.name : ''; };
   const read = async (text: string): Promise<Built> => {
     const c = readCharacter(await decodeCode(text), tree!, await holders());
-    return { level: c.level, b: encodeBuild(c.build, data!), skills: c.skills.slice(0, MAX.skills), gear: c.gear.slice(0, MAX.items), jewels: c.jewels.slice(0, MAX.items), ...(c.second.length && { second: c.second.slice(0, MAX.second) }) };
+    return { level: c.level, b: encodeBuild(c.build, data!), skills: c.skills.slice(0, MAX.skills), gear: c.gear.slice(0, MAX.items), jewels: c.jewels.slice(0, MAX.items), ...weaponSets(c) };
   };
   /** New stages go in by level, so the guide reads from the first hours to the finished build. */
   const addStage = (built: Built) => {
@@ -153,7 +153,7 @@ export default function GuideEditor({ patch }: { patch: string }) {
           <label class="field">Path of Building code<textarea rows={4} spellcheck={false} autocomplete="off" value={code} onInput={(e) => { setCode(e.currentTarget.value); setError(''); }} /></label>
           {error && <p class="ch-error" role="alert">{error}</p>}
           <div class="row"><button class="main" disabled={!code.trim() || busy}>{busy ? 'Reading…' : 'Add stage from code'}</button>
-            {planner?.b && <button type="button" onClick={() => addStage({ level: me?.level ?? 1, b: planner.b, skills: cleanGuide({ stages: [{ skills: planner.skills }] })!.stages[0].skills, gear: me?.gear ?? [], jewels: me?.jewels ?? [], ...(planner.second?.length && { second: planner.second.slice(0, MAX.second) }) })}>Add stage from my planner build</button>}</div>
+            {planner?.b && <button type="button" onClick={() => addStage({ level: me?.level ?? 1, b: planner.b, skills: cleanGuide({ stages: [{ skills: planner.skills }] })!.stages[0].skills, gear: me?.gear ?? [], jewels: me?.jewels ?? [], ...weaponSets(planner) })}>Add stage from my planner build</button>}</div>
           <p class="small muted">In Path of Building, open Import/Export Build, choose Generate, then Copy. The code is read in this browser and is not sent anywhere.{planner?.b ? ' Your planner build brings its passives and skills, with the gear of your connected character.' : ''}</p>
         </form> : <p class="muted">A guide holds up to {MAX.stages} stages.</p>}
       </section>
