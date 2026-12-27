@@ -18,8 +18,15 @@ Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
     npm run data:game    # after each game patch
     npm run data:prices  # hourly
+    npm run data:pob     # after each Path of Building release
 
-Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache` folder between price updates; without it the script downloads 7 days of history again (about 100 MB).
+The first two write to `public/data` and the third to `public/pob`, so rebuild and deploy afterwards. Keep the `.cache` folder between price updates; without it the script downloads 7 days of history again (about 100 MB).
+
+`data:pob` downloads Path of Building for PoE2, rewrites its Lua dialect to plain Lua (`scripts/pob/dialect.mjs`), packs the files it needs into `public/pob/pob.pack.gz`, and starts the pack once to check a calculation before saving. Set `POB_SRC` to the `src` folder of an existing checkout to skip the download. `public/pob/lua.wasm` and `lua.mjs` are the Lua 5.2 fork that pob.cool uses (`atty303/lua`, branch `pob-web`) with `starwing/luautf8` and `scripts/pob/glue.c`, built with Emscripten; they only need rebuilding if `glue.c` changes:
+
+    emcc -O2 -flto -sUSE_ZLIB=1 -I<lua> <lua>/*.c (without lua.c, luac.c, onelua.c) <luautf8>/lutf8lib.c scripts/pob/glue.c -o public/pob/lua.mjs \
+      -sMODULARIZE=1 -sEXPORT_ES6=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sMAXIMUM_MEMORY=2147483648 -sSTACK_SIZE=5242880 \
+      -sENVIRONMENT=web,worker,node -sEXPORTED_RUNTIME_METHODS=FS,ccall,UTF8ToString -sEXPORTED_FUNCTIONS=_pob_start,_pob_run,_malloc,_free
 
 ## Check and publish
 
@@ -36,6 +43,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - `src/data/campaign.json`: campaign checklist, written by hand
 - `src/lib/backup.ts`: list of what is kept in the browser; add new keys here so backups include them
 - `src/lib`: tool logic, tested in `tests`
+- `src/lib/pobEngine.ts`, `pobWorker.ts`, `pobBoot.ts`: Path of Building in a background worker; `scripts/pob/site.lua` is the part that runs inside it
 - `scripts`: data downloads
 
 ## Data limits
@@ -58,7 +66,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Rune finder takes "Armour" to mean helmets, body armour, gloves, boots, shields and foci, because the data does not spell it out.
 - Rune planner only counts plain resistance lines on armour, shields and foci. Conditional lines, maximum resistances and runes without a price are listed but not planned.
 - Requirements check uses each base's requirements. Modifiers that change requirements are flagged, not worked out, attributes are an estimate the player can correct, and skill gem requirements are not checked.
-- Gem finder works out one hit of a skill from the gem's numbers, the main hand weapon for attacks, and the plain lines on gear, jewels and passives ("20% increased Spell Damage"). Lines with a condition, ailments, minions, damage over time, enemy resistances and gem quality are left out. About one support in five changes these numbers; the lines of the others are shown as text. Support lines with a simple condition get a tick box, and the gem level comes from the Path of Building code when it has one. It is an estimate, not Path of Building.
+- Gem finder runs Path of Building's own calculations (the PoE2 community fork, MIT licence, version in `public/pob/version.json`) in the visitor's browser. The first visit downloads about 7 MB and Path of Building takes several seconds to start; until then the page shows the gems without numbers. It uses the Path of Building code of the connected character, with that code's Configuration settings, so a character connected before this was added has to be connected again. Without a character the numbers are for a level 1 character with nothing equipped. It shows Path of Building's sidebar stats, for a minion skill the minion's too, with the sidebar's own choices of skill part, stages, mines, minion and minion skill. A trigger gem such as Cast on Critical or Cast on Elemental Ailment takes skills as well as supports: the numbers are those of the skill socketed in it, worked out as triggered, and a skill that sits in a trigger gem in the build is worked out the same way. Path of Building needs another skill in the build to trigger from before it shows a trigger rate. The Configuration tab lists the options Path of Building would show for the build and skill; changes and custom modifiers are kept in this browser for that code and are not written back into the code. Config sets, the buff mode and boss skill presets' tooltips are not offered. The Calcs tab is shown section by section, and a value with a breakdown opens Path of Building's own lines and modifier tables for it; its radius pictures, graphs and hover tooltips are left out. Supports that are newer than the packed Path of Building are marked and do not change the numbers. Path of Building's test suite passes 1192 of 1218 tests on this engine; the rest need files or features that are not packed, such as trade and export scripts.
 - Gem pictures are loaded from RePoE when the page is viewed, using the paths in `public/data/gems.json`. A gem without a picture shows a line drawing.
 - Skill details shows numbers for the gem alone. Quality lines show the bonus at 20% quality.
 - Unique list has names and item classes only, with no modifiers or prices.

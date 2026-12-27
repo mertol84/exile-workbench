@@ -1,0 +1,435 @@
+-- What the site asks of Path of Building: load a build, change the supports of one skill, and read the sidebar back.
+local json = require("dkjson")
+local origin, created = {}, {}
+local byName
+
+local function plain(s) return (tostring(s):gsub("%^x%x%x%x%x%x%x", ""):gsub("%^%d", "")) end
+local function gemData(name)
+	if not byName then
+		byName = {}
+		-- A few names belong to two gems: the real one and a copy that a unique item triggers. The real one is wanted, and the same one every time.
+		local function rank(id) return ((id:find("Unique") or id:find("Triggered")) and 1000 or 0) + #id end
+		local ids = {}
+		for id, g in pairs(data.gems) do
+			local old = ids[g.name]
+			if not old or rank(id) < rank(old) or (rank(id) == rank(old) and id < old) then ids[g.name] = id; byName[g.name] = g end
+		end
+	end
+	return byName[name]
+end
+local function isSupport(inst)
+	local g = inst.gemData or gemData(inst.nameSpec)
+	return g and g.grantedEffect and g.grantedEffect.support or false
+end
+local function frame() build.buildFlag = true; runCallback("OnFrame") end
+local function findGroup(skill)
+	for i, group in ipairs(build.skillsTab.socketGroupList) do
+		if group.enabled ~= false and not group.source then
+			for _, inst in ipairs(origin[group] or group.gemList) do
+				if inst.nameSpec == skill and inst.enabled ~= false then return i, group end
+			end
+		end
+	end
+end
+local function instance(name, level)
+	local g = gemData(name)
+	return { nameSpec = name, level = level or 1, quality = 0, enabled = true, count = 1, enableGlobal1 = true, enableGlobal2 = true, gemId = g and g.id, skillId = g and g.grantedEffectId }
+end
+
+-- The sidebar as Path of Building shows it, with the raw number of each row so two builds can be compared.
+local function statRows(rows, list, actor, prefix)
+	local out, skill = actor.output, actor.mainSkill
+	for _, d in ipairs(list) do
+		if not d.flag or (skill and skill.activeEffect.statSet.skillFlags[d.flag]) then
+			if d.stat then
+				local v = out[d.stat]
+				if v and d.childStat then v = v[d.childStat] end
+				if v and ((d.condFunc and d.condFunc(v, out)) or (not d.condFunc and v ~= 0)) and not d.hideStat then
+					if d.stat == "SkillDPS" then
+						for _, s in ipairs(out.SkillDPS) do
+							rows[#rows + 1] = { label = (s.count and s.count ~= 1 and (string.format("%g", s.count) .. "x ") or "") .. plain(s.name), text = plain(build:FormatStat({ fmt = "1.f" }, s.dps * (s.count or 1))), v = s.dps * (s.count or 1), key = prefix .. "SkillDPS:" .. plain(s.name) }
+						end
+					elseif type(v) == "number" then
+						local text = plain(build:FormatStat(d, v, out[d.overCapStat]))
+						if d.suffix and (not d.suffixCondFunc or d.suffixCondFunc(v, out)) then
+							local suffix = type(d.suffix) == "function" and d.suffix(v, out) or d.suffix
+							if type(suffix) == "string" then text = text .. " (" .. plain(suffix) .. ")" end
+						end
+						local warn = out[d.stat .. "Warning"] or (d.warnFunc and d.warnColor and d.warnFunc(v, out))
+						rows[#rows + 1] = { label = d.label, text = text, v = v, key = prefix .. d.stat .. (d.childStat and ("." .. d.childStat) or "") .. "|" .. d.label, lower = d.lowerIsBetter or nil, color = d.color and d.color:match("%^x(%x+)") or nil, warn = warn and true or nil }
+					end
+				end
+			elseif d.label and d.condFunc and d.condFunc(out) then
+				rows[#rows + 1] = { label = d.label, text = plain(tostring(out[d.labelStat]) .. "% (" .. tostring(d.val) .. ")"), key = prefix .. "label|" .. d.label }
+			elseif #rows > 0 and not rows[#rows].gap then
+				rows[#rows + 1] = { gap = true }
+			end
+		end
+	end
+end
+local function sidebar()
+	local rows, env = {}, build.calcsTab.mainEnv
+	if env.minion then
+		rows[#rows + 1] = { head = "Minion" }
+		statRows(rows, build.minionDisplayStats, env.minion, "minion:")
+		rows[#rows + 1] = { head = "Player" }
+	end
+	statRows(rows, build.displayStats, env.player, "")
+	local warnings = {}
+	for _, line in ipairs(build.controls.warnings and build.controls.warnings.lines or {}) do warnings[#warnings + 1] = plain(line) end
+	return rows, warnings
+end
+
+local function describe()
+	local groups = {}
+	for i, group in ipairs(build.skillsTab.socketGroupList) do
+		if group.enabled ~= false and not group.source then
+			local gems = {}
+			for _, inst in ipairs(origin[group] or group.gemList) do
+				if inst.enabled ~= false and inst.nameSpec and inst.nameSpec ~= "" then gems[#gems + 1] = { n = inst.nameSpec, l = inst.level, q = inst.quality, s = isSupport(inst) or nil } end
+			end
+			if #gems > 0 then groups[#groups + 1] = { i = i, main = i == build.mainSocketGroup or nil, gems = gems } end
+		end
+	end
+	return { groups = groups, level = build.characterLevel, class = build.spec and build.spec.curClassName, ascendancy = build.spec and build.spec.curAscendClassName, version = launch and launch.versionNumber }
+end
+
+function siteLoad(xml)
+	ranker = nil
+	origin, created = {}, {}
+	if xml and xml ~= "" then loadBuildFromXML(xml, "Character") else newBuild() end
+	if __mainObject__.promptMsg then local msg = __mainObject__.promptMsg; __mainObject__.promptMsg = nil; error(plain(msg)) end
+	return json.encode(describe())
+end
+
+-- The choices under the main skill in Path of Building's sidebar: stat set, skill part, stages, mines, minion and minion skill.
+local PICKS = {
+	{ id = "statSet", control = "statSet", label = "Part of the skill" },
+	{ id = "part", control = "mainSkillPart", label = "Skill part" },
+	{ id = "stages", control = "mainSkillStageCount", label = "Stages", number = true },
+	{ id = "mines", control = "mainSkillMineCount", label = "Active mines", number = true },
+	{ id = "minion", control = "mainSkillMinion", label = "Minion" },
+	{ id = "minionSkill", control = "mainSkillMinionSkill", label = "Minion skill" },
+	{ id = "minionStatSet", control = "mainSkillMinionSkillStatSet", label = "Part of the minion skill" },
+}
+local function optionLabel(o) return plain(type(o) == "table" and (o.label or o.val) or o) end
+local function picks()
+	local out = {}
+	for _, p in ipairs(PICKS) do
+		local c = build.controls[p.control]
+		if c and c.shown == true then
+			if p.number then out[#out + 1] = { id = p.id, label = p.label, number = true, value = tonumber(c.buf) }
+			elseif c.list and #c.list > 1 then
+				local options = {}
+				for i, o in ipairs(c.list) do options[i] = optionLabel(o) end
+				out[#out + 1] = { id = p.id, label = p.label, options = options, value = c.selIndex or 1 }
+			end
+		end
+	end
+	return out
+end
+local function choose(choices)
+	local changed = false
+	for _, p in ipairs(PICKS) do
+		local want, c = choices[p.id], build.controls[p.control]
+		if want and c and c.shown == true then
+			if p.number then
+				if tonumber(c.buf) ~= want and c.changeFunc then c.changeFunc(tostring(want)); changed = true end
+			elseif c.list[want] and c.selIndex ~= want and c.selFunc then
+				c.selFunc(want, c.list[want]); changed = true
+				-- A later choice depends on this one, so the lists are made again before it is read.
+				build.buildFlag = true; runCallback("OnFrame")
+			end
+		end
+	end
+	if changed then build.buildFlag = true; runCallback("OnFrame") end
+end
+-- The Calcs tab keeps its own choice of skill, so it is made to follow the sidebar's.
+local SUFFIXED = { "skillPart", "skillStageCount", "skillMineCount", "skillMinion", "skillMinionItemSet", "skillMinionSkill", "skillMinionSkillStatSetIndexLookup" }
+local function followCalcs(idx, group)
+	build.calcsTab.input.skill_number = idx
+	group.mainActiveSkillCalcs = group.mainActiveSkill
+	local s = group.displaySkillList and group.displaySkillList[group.mainActiveSkill or 1]
+	local src = s and s.activeEffect and s.activeEffect.srcInstance
+	if src then
+		for _, k in ipairs(SUFFIXED) do src[k .. "Calcs"] = src[k] end
+		src.statSetCalcs = src.statSet and copyTable(src.statSet) or nil
+	end
+end
+
+-- A gem such as Cast on Critical, which holds other skills and triggers them.
+local function isMeta(name)
+	local g = gemData(name)
+	local types = g and g.grantedEffect and g.grantedEffect.skillTypes
+	return types and types[SkillType.Meta] or false
+end
+-- Makes `skill` the main skill with these supports (nil keeps the ones in the build) and returns the sidebar.
+-- `held` names the skills socketed in a trigger gem (nil keeps the build's), and `show` the one whose numbers are wanted.
+function siteCalc(skill, level, supports, choices, held, show)
+	ranker = nil
+	-- Whatever an earlier question changed is undone first: groups made for it go, and the build's own groups get their gems back.
+	local list = build.skillsTab.socketGroupList
+	for i = #list, 1, -1 do
+		local g = list[i]
+		if created[g] then table.remove(list, i); created[g] = nil; origin[g] = nil
+		elseif origin[g] and g.gemList ~= origin[g] then g.gemList = origin[g]; build.skillsTab:ProcessSocketGroup(g) end
+	end
+	local idx, group = findGroup(skill)
+	if not group then
+		if not gemData(skill) then error("Path of Building has no gem named " .. skill) end
+		group = { label = "", enabled = true, gemList = { instance(skill, level or 20) } }
+		table.insert(build.skillsTab.socketGroupList, group)
+		idx = #build.skillsTab.socketGroupList
+		origin[group] = { group.gemList[1] }
+		created[group] = true
+	end
+	origin[group] = origin[group] or group.gemList
+	local meta = isMeta(skill)
+	if not meta then held = nil end
+	local gems, kept, had, wanted, seen = {}, {}, {}, {}, {}
+	for _, name in ipairs(held or {}) do wanted[name] = true end
+	for _, inst in ipairs(origin[group]) do
+		if isSupport(inst) then
+			if supports == nil then kept[#kept + 1] = inst else had[inst.nameSpec] = inst end
+		elseif inst.nameSpec == skill then
+			if level then inst.level = level end
+			gems[#gems + 1] = inst
+		elseif held == nil or wanted[inst.nameSpec] then
+			gems[#gems + 1] = inst; seen[inst.nameSpec] = true
+		end
+	end
+	for _, name in ipairs(held or {}) do
+		if not seen[name] and gemData(name) then gems[#gems + 1] = instance(name, 20); seen[name] = true end
+	end
+	for _, inst in ipairs(kept) do gems[#gems + 1] = inst end
+	for _, name in ipairs(supports or {}) do gems[#gems + 1] = had[name] or instance(name) end
+	group.gemList = gems
+	build.skillsTab:ProcessSocketGroup(group)
+	build.mainSocketGroup = idx
+	frame()
+	-- A trigger gem has no numbers of its own, so the first skill in it is shown unless another is asked for.
+	local holds, holder = {}, nil
+	for _, inst in ipairs(gems) do
+		if not isSupport(inst) and inst.nameSpec ~= skill then
+			if meta then holds[#holds + 1] = inst.nameSpec elseif isMeta(inst.nameSpec) then holder = inst.nameSpec end
+		end
+	end
+	local target = skill
+	if meta and #holds > 0 then
+		target = holds[1]
+		for _, name in ipairs(holds) do if name == show then target = name end end
+	end
+	for i, s in ipairs(group.displaySkillList or {}) do
+		local src = s.activeEffect and s.activeEffect.srcInstance
+		if src and src.nameSpec == target then
+			if group.mainActiveSkill ~= i then group.mainActiveSkill = i; frame() end
+			break
+		end
+	end
+	if choices then choose(choices) end
+	followCalcs(idx, group)
+	frame()
+	local rows, warnings = sidebar()
+	local main = build.calcsTab.mainEnv.player.mainSkill
+	local used = {}
+	for _, e in ipairs(main and main.effectList or {}) do
+		if e.grantedEffect and e.grantedEffect.support and e.srcInstance and isSupport(e.srcInstance) then used[#used + 1] = e.srcInstance.nameSpec end
+	end
+	return json.encode({ rows = rows, warnings = warnings, picks = picks(), minion = build.calcsTab.mainEnv.minion and true or nil, skill = main and main.activeEffect.grantedEffect.name, used = used, level = main and main.activeEffect.level,
+		meta = meta and true or nil, holds = meta and holds or nil, shown = meta and #holds > 0 and target or nil, trigger = (main and main.triggeredBy and holder) or nil })
+end
+-- Which of these supports Path of Building lets support the skill that was last worked out. For a trigger gem that is the skill shown, or the gem itself.
+function siteFits(names)
+	local env, out = build.calcsTab.mainEnv, {}
+	local main = env.player.mainSkill
+	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
+	local others = {}
+	for _, s in ipairs(group.displaySkillList or {}) do if s ~= main then others[#others + 1] = s end end
+	for _, name in ipairs(names) do
+		local g = gemData(name)
+		local effect = g and g.grantedEffect
+		if effect and effect.support then
+			local ok, fits = pcall(calcLib.canGrantedEffectSupportActiveSkill, effect, main)
+			if not (ok and fits) then
+				for _, s in ipairs(others) do
+					local fine, yes = pcall(calcLib.canGrantedEffectSupportActiveSkill, effect, s)
+					if fine and yes then fits = true; ok = true; break end
+				end
+			end
+			if ok and fits then out[#out + 1] = name end
+		end
+	end
+	return json.encode({ fits = out })
+end
+
+-- The Configuration tab: the options Path of Building would show for this build and skill, section by section.
+local varByControl
+local function configVars()
+	if not varByControl then
+		varByControl = {}
+		local byVar = {}
+		for _, v in ipairs(LoadModule("Modules/ConfigOptions")) do if v.var then byVar[v.var] = v end end
+		for var, control in pairs(build.configTab.varControls) do varByControl[control] = byVar[var] end
+	end
+	return varByControl
+end
+local function configSet() return build.configTab.configSets[build.configTab.activeConfigSetId] end
+function siteConfig()
+	local tab, set, vars, out = build.configTab, configSet(), configVars(), {}
+	for _, section in ipairs(tab.sectionList) do
+		local was = section.collapsed
+		section.collapsed = false; section.shown = true
+		local options = {}
+		for _, control in ipairs(section.varControlList or {}) do
+			local v = vars[control]
+			if v and v.label and v.type ~= "text" then
+				local ok, shown = pcall(control.IsShown, control)
+				if ok and shown then
+					local o = { var = v.var, type = v.type, label = plain(v.label):gsub(":$", ""), value = set.input[v.var], placeholder = set.placeholder[v.var] }
+					if type(v.tooltip) == "string" then o.tip = plain(v.tooltip)
+					elseif type(v.tooltip) == "function" then local fine, tip = pcall(v.tooltip, tab.modList, build); if fine and type(tip) == "string" then o.tip = plain(tip) end end
+					if v.type == "list" then
+						o.options = {}
+						for i, item in ipairs(v.list) do o.options[i] = { val = item.val, label = plain(item.label) } end
+						if o.value == nil then o.value = tab:GetDefaultState(v.var) end
+					end
+					options[#options + 1] = o
+				end
+			end
+		end
+		section.collapsed = was
+		if #options > 0 then out[#out + 1] = { label = plain(section.label or ""), options = options } end
+	end
+	local custom = set.customModsList and set.customModsList[1]
+	return json.encode({ sections = out, custom = custom and custom.text or set.input.customMods or "" })
+end
+-- Sets options by name. A value of false for a number or list clears it back to Path of Building's default.
+function siteSetConfig(changes, custom)
+	local tab, set, vars = build.configTab, configSet(), {}
+	for control, v in pairs(configVars()) do vars[v.var] = v end
+	for var, value in pairs(changes or {}) do
+		local v = vars[var]
+		if v then
+			if v.type == "check" then set.input[var] = value and true or false
+			elseif value == false then set.input[var] = nil
+			else set.input[var] = value end
+		end
+	end
+	if custom then
+		if set.customModsList and set.customModsList[1] then set.customModsList[1].text = custom else set.input.customMods = custom end
+	end
+	tab:UpdateControls()
+	tab:BuildModList()
+	ranker = nil
+	frame()
+	return "ok"
+end
+
+-- The Calcs tab: every section with its rows, as Path of Building would draw them for the main skill.
+local cells = {}
+local breakdownOf
+function siteCalcs(showMinion)
+	local tab = build.calcsTab
+	tab.input.showMinion = showMinion and tab.calcsEnv.minion and true or false
+	local actor = tab.input.showMinion and tab.calcsEnv.minion or tab.calcsEnv.player
+	cells = {}
+	local out = {}
+	for _, section in ipairs(tab.sectionList) do
+		pcall(section.UpdateSize, section)
+		if section.enabled then
+			local subs = {}
+			for _, sub in ipairs(section.subSection) do
+				local rows = {}
+				for _, row in ipairs(sub.data) do
+					if tab:CheckFlag(row) then
+						local list = {}
+						for _, col in ipairs(row) do
+							if col.format and tab:CheckFlag(col) then
+								local ok, text = pcall(section.FormatStr, section, col.format, actor, col)
+								local cell = { text = ok and plain(text) or "" }
+								-- Only values with something behind them can be opened, as in Path of Building.
+								if #col > 0 then
+									local fine, parts = pcall(breakdownOf, col)
+									if fine and #parts > 0 then cells[#cells + 1] = col; cell.id = #cells end
+								end
+								list[#list + 1] = cell
+							else
+								-- An empty place keeps the values after it under their own column headings.
+								list[#list + 1] = { text = "" }
+							end
+						end
+						while #list > 0 and list[#list].text == "" and not list[#list].id do list[#list] = nil end
+						if #list > 0 then rows[#rows + 1] = { label = row.label and plain(row.label) or nil, color = row.color and row.color:match("%^x(%x+)") or nil, cells = list } end
+					end
+				end
+				if #rows > 0 then
+					local extra
+					if sub.data.extra then local ok, text = pcall(section.FormatStr, section, sub.data.extra, actor, {}); extra = ok and plain(text) or nil end
+					subs[#subs + 1] = { label = plain(sub.label or ""), extra = extra, rows = rows }
+				end
+			end
+			if #subs > 0 then out[#out + 1] = { subs = subs } end
+		end
+	end
+	return json.encode({ sections = out, minion = tab.calcsEnv.minion and true or nil, showMinion = tab.input.showMinion or nil })
+end
+-- How one value of the Calcs tab came about: Path of Building's own lines and tables for it.
+function breakdownOf(col)
+	local b = build.calcsTab.controls.breakdown
+	b.clearDisplayFunc = function() end
+	b.sourceData = nil
+	b.sectionList = b.sectionList or {}
+	b:SetBreakdownData(col, true)
+	local parts = {}
+	for _, s in ipairs(b.sourceData and b.sectionList or {}) do
+		if s.type == "TEXT" then
+			local lines = {}
+			for i, line in ipairs(s.lines) do lines[i] = plain(line) end
+			parts[#parts + 1] = { lines = lines }
+		elseif s.type == "TABLE" then
+			local cols, keys, rows = {}, {}, {}
+			for _, c in ipairs(s.colList) do
+				if c.width then cols[#cols + 1] = { label = plain(c.label), right = c.right or nil }; keys[#keys + 1] = c.key end
+			end
+			for _, row in ipairs(s.rowList) do
+				local r = {}
+				for i, key in ipairs(keys) do r[i] = row[key] ~= nil and plain(row[key]) or "" end
+				rows[#rows + 1] = r
+			end
+			parts[#parts + 1] = { label = s.label and plain(s.label) or nil, footer = s.footer and plain(s.footer) or nil, cols = cols, rows = rows }
+		end
+	end
+	b:SetBreakdownData()
+	return parts
+end
+function siteBreakdown(id)
+	return json.encode({ parts = cells[id] and breakdownOf(cells[id]) or {} })
+end
+
+-- What each candidate support would do to the main number, on top of the supports that are in now. Uses PoB's own quick calculator.
+function siteRank(names)
+	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
+	-- Making the calculator costs one full calculation, so one is kept until the build or the sockets change.
+	if not ranker then ranker = { build.calcsTab:GetMiscCalculator(build) } end
+	local calcFunc, base = ranker[1], ranker[2]
+	local fast = { nodeAlloc = true, requirementsItems = true, requirementsGems = true, skipEHP = true }
+	local function score(o) return (o.Minion and o.Minion.CombinedDPS) or o.CombinedDPS or 0 end
+	local function cost(o) return o.ManaCost or 0 end
+	local out, list = {}, group.gemList
+	for _, name in ipairs(names) do
+		local g = gemData(name)
+		if g then
+			local inst = instance(name)
+			inst.gemData = g
+			list[#list + 1] = inst
+			local ok, o = pcall(calcFunc, nil, false, fast)
+			list[#list] = nil
+			if ok then out[#out + 1] = { n = name, dps = score(o), cost = cost(o) } else out[#out + 1] = { n = name, missing = true } end
+		else
+			-- Path of Building is a release or two behind the game, so it does not know the newest supports.
+			out[#out + 1] = { n = name, missing = true }
+		end
+	end
+	return json.encode({ base = { dps = score(base), cost = cost(base) }, list = out })
+end
+return "site ready"

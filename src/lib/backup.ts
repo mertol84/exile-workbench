@@ -1,7 +1,7 @@
 type Shape = 'list' | 'object' | 'text';
 /** Everything the tools keep in this browser. Add new keys here or they are missing from backups. */
 export const KEPT: Record<string, { name: string; shape: Shape }> = {
-  character: { name: 'Connected character', shape: 'object' }, build: { name: 'Planner build, skills and notes', shape: 'object' },
+  character: { name: 'Connected character', shape: 'object' }, pob: { name: 'Path of Building code of the connected character', shape: 'text' }, pobConfig: { name: 'Configuration changes made in the gem finder', shape: 'object' }, build: { name: 'Planner build, skills and notes', shape: 'object' },
   'build-before': { name: 'Planner build kept when you opened a link', shape: 'object' },
   resistances: { name: 'Resistances', shape: 'object' }, 'levelling-plan': { name: 'Levelling plan', shape: 'object' },
   campaign: { name: 'Campaign checklists', shape: 'list' }, 'waystone-avoid': { name: 'Waystone modifiers to avoid', shape: 'list' },
