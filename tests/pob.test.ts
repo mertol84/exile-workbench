@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fix } from '../scripts/pob/dialect.mjs';
 import { add, change, EMPTY, pick, planOf, remove, undo } from '../src/lib/configPlan.ts';
-import { colourRuns, onScreen, ringPath } from '../src/lib/pobDraw.ts';
+import { colourRuns, gainFirst, onScreen, ringPath } from '../src/lib/pobDraw.ts';
 import { boot, list, planText, quote, table, unpack, type PobBreakdown, type PobCalcs, type PobConfig, type PobPart, type PobPlan, type PobTip, type PobRank, type PobResult } from '../src/lib/pobBoot.ts';
 
 test('Path of Building\'s Lua dialect is rewritten to plain Lua', () => {
@@ -94,6 +94,14 @@ test('the packed Path of Building starts and works out a skill with supports', a
   const about: PobTip = JSON.parse(run('return siteOptionTip("conditionEnemyShocked")'));
   assert.match(words(about), /Toggling this option will give you[^]*Average Hit/);
   assert.equal(dps(calc([])), dps(bare), 'asking what an option would give leaves it as it was');
+  // Every choice of a list has its own: a boss skill is described, and another kind of enemy says what choosing it would give.
+  const choice = (name: string, i: number) => words(JSON.parse(run(`return siteOptionTip(${quote(name)}, ${i})`)));
+  const listed = config.sections.flatMap((s) => s.options), boss = listed.find((o) => o.var === 'enemyIsBoss')!, skills = listed.find((o) => o.var === 'presetBossSkills')!;
+  assert.match(choice('presetBossSkills', 2), new RegExp(`${skills.options![1].label}: `));
+  const other = boss.options!.findIndex((x) => x.val !== boss.value);
+  assert.match(choice('enemyIsBoss', other + 1), /Selecting this option will give you/);
+  assert.equal(dps(calc([])), dps(bare));
+  assert.deepEqual(read().sections, config.sections);
   // Pictures: a radius for an area skill, and the evade chance curve.
   const partsOf = (skill: string, row: string): PobPart[] => {
     run(`return siteCalc(${quote(skill)}, 20, {})`);
@@ -130,6 +138,9 @@ test('drawing as Path of Building does', () => {
   const right = onScreen(20 * Math.SQRT1_2, -20 * Math.SQRT1_2, 480, 270);
   assert.deepEqual(right.map(Math.round), [296, 120]);
   assert.ok(!/NaN|Infinity/.test(ringPath(400, 480, 270)));
+  const [about, gives, plus] = [{ text: 'About' }, { text: '^7Toggling this option will give you:' }, { text: '+1' }];
+  assert.deepEqual(gainFirst({ lines: [about, { gap: true }, gives, plus] }).lines, [gives, plus, { gap: true }, about]);
+  assert.deepEqual(gainFirst({ lines: [about] }).lines, [about]);
   assert.deepEqual(colourRuns('^x33FF77+8.6 Hit^7 now'), [{ text: '+8.6 Hit', colour: '#33FF77' }, { text: ' now' }]);
 });
 

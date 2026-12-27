@@ -460,11 +460,13 @@ local function addTip(row, key)
 	return #tips
 end
 function siteTip(id) return json.encode(tips[id] and tips[id]() or { lines = {} }) end
--- What Path of Building says when an option is pointed at: what it does, and for a tick box what changing it would give.
-function siteOptionTip(var)
+-- What Path of Building says when an option is pointed at: what it does, and what changing it would give.
+-- `index` is one choice of a list; without it the note is for the choice in use.
+function siteOptionTip(var, index)
 	local c = build.configTab.varControls[var]
 	if not c or not c.tooltipFunc then return json.encode({ lines = {} }) end
-	return json.encode({ lines = tipLines(function(tip) c.tooltipFunc(tip, "BODY", c.selIndex, c.list and c.list[c.selIndex]) end) })
+	local i = c.list and c.list[index] and index or c.selIndex
+	return json.encode({ lines = tipLines(function(tip) c.tooltipFunc(tip, index and "HOVER" or "BODY", i, c.list and c.list[i]) end) })
 end
 
 -- The curves are Path of Building's own, taken from the function that draws them.

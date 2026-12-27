@@ -3,7 +3,7 @@ import { boot, list, planText, quote, table, unpack, type LuaModule, type PobMod
 import { decodeCode } from './pob.ts';
 
 type Ask = { id: number } & ({ op: 'load'; code: string } | { op: 'calc'; skill: string; level: number | null; supports: string[] | null; choices: Record<string, number>; held: string[] | null; show: string | null } | { op: 'fits'; names: string[] } | { op: 'rank'; names: string[] }
-  | { op: 'setConfig'; plan: PobPlan } | { op: 'config' } | { op: 'calcs'; minion: boolean; mode: PobMode | null } | { op: 'breakdown'; cell: number } | { op: 'tip'; tip: number } | { op: 'optionTip'; name: string });
+  | { op: 'setConfig'; plan: PobPlan } | { op: 'config' } | { op: 'calcs'; minion: boolean; mode: PobMode | null } | { op: 'breakdown'; cell: number } | { op: 'tip'; tip: number } | { op: 'optionTip'; name: string; choice: number | null });
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, ''), at = (path: string) => new URL(BASE + path, self.location.origin).href;
 const say = (text: string) => postMessage({ progress: text });
 
@@ -34,7 +34,7 @@ async function answer(ask: Ask) {
     else if (ask.op === 'config') postMessage({ id: ask.id, ok: json('return siteConfig()') });
     else if (ask.op === 'calcs') postMessage({ id: ask.id, ok: json(`return siteCalcs(${ask.minion}, ${ask.mode ? quote(ask.mode) : 'nil'})`) });
     else if (ask.op === 'tip') postMessage({ id: ask.id, ok: json(`return siteTip(${Number(ask.tip)})`) });
-    else if (ask.op === 'optionTip') postMessage({ id: ask.id, ok: json(`return siteOptionTip(${quote(ask.name)})`) });
+    else if (ask.op === 'optionTip') postMessage({ id: ask.id, ok: json(`return siteOptionTip(${quote(ask.name)}, ${ask.choice === null ? 'nil' : Number(ask.choice) + 1})`) });
     else if (ask.op === 'breakdown') postMessage({ id: ask.id, ok: json(`return siteBreakdown(${Number(ask.cell)})`) });
     else {
       // Ranking tries every support in turn. It goes in small batches and stops as soon as the build or the skill changes.

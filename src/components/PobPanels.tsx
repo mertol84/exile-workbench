@@ -1,23 +1,56 @@
 // Two parts of Path of Building shown under a skill's numbers: the Configuration tab and the Calcs tab with its breakdowns.
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobOption, PobPlan, PobValue } from '../lib/pobBoot';
 import * as plans from '../lib/configPlan';
 import { readBreakdown, readCalcs, readConfig, readOptionTip, readTip } from '../lib/pobEngine';
+import { gainFirst } from '../lib/pobDraw';
 import { useTip } from '../lib/useTip';
 import { Graph, Radius, TipText } from './PobPictures';
 
 const MODES: [PobMode, string, string][] = [['UNBUFFED', 'Unbuffed', 'No auras, buffs or other support effects, as when standing in town.'], ['BUFFED', 'Buffed', 'Aura and buff skills apply, as in your hideout with them turned on.'],
   ['COMBAT', 'In Combat', 'Charges and combat buffs such as Onslaught apply too.'], ['EFFECTIVE', 'Effective DPS', 'Curses and the enemy\'s properties, such as resistances, apply too.']];
 
-type Opens = ReturnType<typeof useTip<PobOption>>;
+/** What the card is about: an option, or one choice of a list. */
+interface About { o: PobOption; choice?: number }
+type Opens = ReturnType<typeof useTip<About>>;
 /** One option, with its hover card. A touch screen cannot hover, so it gets a button for the card. */
 function Option({ o, set, tip }: { o: PobOption; set: (v: PobValue | null) => void; tip: Opens }) {
-  return <div class="gm-option" {...tip.on(o)}><OptionField o={o} set={set} /><button type="button" class="gm-info" aria-label={`About ${o.label}`} onClick={(e) => tip.toggle(o, e.currentTarget)} onBlur={() => tip.over?.it === o && tip.toggle(o, tip.over.el)}>?</button></div>;
+  const mine = () => tip.over?.it.o.var === o.var;
+  return <div class="gm-option" {...tip.on({ o })}>{o.type === 'list' ? <Choice o={o} set={set} tip={tip} /> : <OptionField o={o} set={set} />}
+    <button type="button" class="gm-info" aria-label={`About ${o.label}`} onClick={(e) => tip.toggle({ o }, e.currentTarget)} onBlur={() => mine() && tip.show(null)}>?</button></div>;
+}
+/** A list whose choices each have a card, which the browser's own select cannot show. Works with the same keys as a select. */
+function Choice({ o, set, tip }: { o: PobOption; set: (v: PobValue | null) => void; tip: Opens }) {
+  const all = o.options ?? [], used = Math.max(0, all.findIndex((x) => x.val === o.value)), id = `opt-${o.var}`;
+  const [at, setAt] = useState<number | null>(null), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), typed = useRef({ text: '', when: 0 });
+  const item = (i: number) => box.current?.querySelector<HTMLElement>(`[data-i="${i}"]`);
+  const close = () => { setAt(null); tip.show(null); };
+  const take = (i: number) => { close(); if (i !== used) set(all[i].val); };
+  // Moving with the keys brings the choice into view and opens its card.
+  const go = (i: number) => { const to = Math.max(0, Math.min(all.length - 1, i)); setAt(to); requestAnimationFrame(() => { const el = item(to); el?.scrollIntoView({ block: 'nearest' }); if (el) tip.show({ o, choice: to }, el); }); };
+  const key = (e: KeyboardEvent) => {
+    const now = at ?? used, to = { ArrowDown: at === null ? now : now + 1, ArrowUp: at === null ? now : now - 1, Home: 0, End: all.length - 1, PageDown: now + 8, PageUp: now - 8 }[e.key];
+    if (to !== undefined) { e.preventDefault(); go(to); }
+    else if (at !== null && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); take(at); }
+    else if (at !== null && e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const fresh = e.timeStamp - typed.current.when > 700, text = (fresh ? '' : typed.current.text) + e.key.toLowerCase();
+      typed.current = { text, when: e.timeStamp };
+      const found = all.findIndex((x) => x.label.toLowerCase().startsWith(text));
+      if (found >= 0) go(found);
+    }
+  };
+  return <div class="gm-choice" ref={box}><span id={`${id}-name`} class="small muted">{o.label}</span>
+    <button ref={button} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={at !== null} aria-controls={`${id}-list`} aria-labelledby={`${id}-name ${id}-value`} aria-activedescendant={at === null ? undefined : `${id}-${at}`}
+      onClick={() => { button.current?.focus(); if (at === null) { setAt(used); tip.show(null); requestAnimationFrame(() => item(used)?.scrollIntoView({ block: 'nearest' })); } else close(); }} onKeyDown={key} onBlur={() => at !== null && close()}><span id={`${id}-value`}>{all[used]?.label ?? ''}</span></button>
+    {at !== null && <ul id={`${id}-list`} class="bare" role="listbox" aria-labelledby={`${id}-name`}
+      // Keeps the focus on the button, so pressing a choice does not close the list first.
+      onMouseDown={(e) => e.preventDefault()}>{all.map((x, i) => <li key={i} id={`${id}-${i}`} data-i={i} role="option" aria-selected={i === used} class={i === at ? 'at' : undefined} onClick={() => take(i)}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setAt(i); tip.show({ o, choice: i }, e.currentTarget); } }}>{x.label}<span class="gm-info" aria-hidden="true" onClick={(e) => { e.stopPropagation(); tip.toggle({ o, choice: i }, e.currentTarget.parentElement!); }}>?</span></li>)}</ul>}
+  </div>;
 }
 function OptionField({ o, set }: { o: PobOption; set: (v: PobValue | null) => void }) {
   if (o.type === 'check') return <label class="check"><input type="checkbox" checked={o.value === true} onChange={(e) => set(e.currentTarget.checked)} />{o.label}</label>;
-  if (o.type === 'list') { const at = (o.options ?? []).findIndex((x) => x.val === o.value);
-    return <label class="field">{o.label}<select value={Math.max(at, 0)} onChange={(e) => set(o.options![Number(e.currentTarget.value)].val)}>{(o.options ?? []).map((x, i) => <option key={i} value={i}>{x.label}</option>)}</select></label>; }
   // Numbers are sent when the field is left, so half-typed values are not worked out.
   return <label class="field">{o.label}<input type="number" inputMode={o.type === 'float' ? 'decimal' : 'numeric'} step={o.type === 'float' ? 'any' : 1} value={typeof o.value === 'number' ? o.value : ''} placeholder={o.placeholder === undefined ? '' : String(o.placeholder)}
     onChange={(e) => { const text = e.currentTarget.value.trim(), n = Number(text); set(text === '' || !Number.isFinite(n) ? null : n); }} /></label>;
@@ -32,7 +65,7 @@ export function Config({ stamp, plan, set }: { stamp: number; /** What differs f
     readConfig().then((c) => { if (live) { setConfig(c); setError(''); } }, (e) => live && setError(e.message));
     return () => { live = false; };
   }, [open, stamp]);
-  const tip = useTip<PobOption>(), about = tip.over?.it, loadTip = useCallback(() => readOptionTip(about?.var ?? ''), [about?.var, stamp]);
+  const tip = useTip<About>(), about = tip.over?.it, loadTip = useCallback(() => readOptionTip(about?.o.var ?? '', about?.choice).then(gainFirst), [about?.o.var, about?.choice, stamp]);
   const text = custom ?? config?.custom ?? '', active = config?.set ?? 0, sets = config?.sets ?? [], name = sets.find((s) => s.id === active)?.title ?? '', changed = plans.changedIn(plan, active);
   // Half-written modifiers belong to the set they were written for.
   useEffect(() => setCustom(null), [active]);
@@ -40,7 +73,7 @@ export function Config({ stamp, plan, set }: { stamp: number; /** What differs f
   return <details class="gm-fold" onToggle={(e) => setOpen(e.currentTarget.open)}>
     <summary>Configuration{config && (sets.length > 1 || changed > 0) && <span class="small muted">{sets.length > 1 && ` · ${name}`}{changed > 0 && ` · ${changed} changed`}</span>}</summary>
     <div class="stack gm-tips" ref={tip.root}>
-      {about && <div class="tip gm-tip" role="tooltip" ref={tip.tip}><TipText load={loadTip} first={about.tip} /></div>}
+      {about && <div class="tip gm-tip" role="tooltip" ref={tip.tip}><TipText load={loadTip} first={about.choice === undefined ? about.o.tip : undefined} /></div>}
       <p class="small muted">Path of Building's Configuration tab. It lists the options that matter for this build and skill, so the list changes with the skill. Changes are kept in this browser and apply to every skill. A config set is one full group of these settings, for example one for maps and one for bosses.</p>
       {error ? <p class="error" role="alert">{error}</p> : !config ? <p class="muted" role="status">Reading the options…</p> : <>
         <div class="row gm-sets">

@@ -47,8 +47,8 @@ export const readBreakdown = (cell: number) => ask<PobBreakdown>({ op: 'breakdow
 export const rankSupports = (names: string[], part: (r: PobRank) => void) => ask<null>({ op: 'rank', names }, part);
 /** The hover card of a cell in the breakdown that was last read. */
 export const readTip = (tip: number) => ask<PobTip>({ op: 'tip', tip });
-/** The hover card of a Configuration option. */
-export const readOptionTip = (name: string) => ask<PobTip>({ op: 'optionTip', name });
+/** The hover card of a Configuration option, or of one choice of a list, counted from 0. */
+export const readOptionTip = (name: string, choice: number | null = null) => ask<PobTip>({ op: 'optionTip', name, choice });
 
 /** Starts the engine and follows whether it is ready. */
 export function usePobStatus() {

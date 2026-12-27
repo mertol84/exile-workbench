@@ -1,4 +1,6 @@
 // How Path of Building draws: its camera, and the colour codes in its texts.
+import type { PobTip } from './pobBoot.ts';
+
 const COS45 = Math.SQRT1_2, COS35 = Math.cos((35 * Math.PI) / 180), SIN35 = Math.sin((35 * Math.PI) / 180);
 /** Where a spot on the ground is on the game's screen, for a character standing at 0, 0. The numbers are Path of Building's (main:WorldToScreen). */
 export function onScreen(x: number, y: number, width: number, height: number): [number, number] {
@@ -24,4 +26,12 @@ export function colourRuns(text: string) {
     else if (part) out.push({ text: part, ...(colour && { colour }) });
   }
   return out;
+}
+/** Puts what a change gives before the description of the option, which can be longer than a small screen. */
+export function gainFirst(tip: PobTip): PobTip {
+  const at = tip.lines.findIndex((l) => l.text?.includes('this option will give you'));
+  if (at < 1) return tip;
+  const about = tip.lines.slice(0, at);
+  if (about[about.length - 1].gap) about.pop();
+  return { ...tip, lines: [...tip.lines.slice(at), { gap: true }, ...about] };
 }

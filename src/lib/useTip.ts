@@ -39,5 +39,7 @@ export function useTip<T>() {
   });
   /** Opens or closes the card from a click, for touch screens. */
   const toggle = (it: T, el: HTMLElement) => setOver((now) => (now?.el === el ? null : { it, el }));
-  return { over, root, tip, on, toggle };
+  /** Opens the card for something reached without focusing it, and null closes it. */
+  const show = (it: T | null, el?: HTMLElement | null) => setOver(it !== null && el ? { it, el } : null);
+  return { over, root, tip, on, toggle, show };
 }
