@@ -1,6 +1,6 @@
 // The page's side of the Path of Building worker: one worker for the page, started the first time it is asked for.
 import { useEffect, useState } from 'preact/hooks';
-import type { PobBreakdown, PobCalcs, PobConfig, PobMode, PobPlan, PobRank, PobResult, PobState, PobTip } from './pobTypes.ts';
+import type { PobBreakdown, PobCalcs, PobConfig, PobHands, PobMode, PobPlan, PobRank, PobResult, PobState, PobTip } from './pobTypes.ts';
 
 type Waiting = { done: (v: any) => void; fail: (e: Error) => void; part?: (v: any) => void };
 let worker: Worker | undefined, next = 0, status: { state: 'starting' | 'ready' | 'failed'; text: string } = { state: 'starting', text: 'Starting Path of Building…' };
@@ -35,6 +35,8 @@ export const loadBuild = (code: string) => ask<PobState>({ op: 'load', code });
 export const calcSkill = (skill: string, level: number | null, supports: string[] | null, choices: Record<string, number> = {}, held: string[] | null = null, show: string | null = null) => ask<PobResult>({ op: 'calc', skill, level, supports, choices, held, show });
 /** The numbers of a character without skills. */
 export const readSidebar = () => ask<PobResult>({ op: 'sidebar' });
+/** Takes a weapon set in hand for the next calculation, or with null only tells which one is. */
+export const weaponSet = (set: number | null = null) => ask<PobHands>({ op: 'weaponSet', set });
 /** Which of these supports Path of Building lets support the skill that was last worked out, or a skill in the same trigger gem. */
 export const fitSupports = (names: string[]) => ask<string[]>({ op: 'fits', names });
 /** Puts the config sets as the plan says, starting from the ones in the code. */

@@ -2,13 +2,13 @@
 // and the Calcs tab back. Works on the calculation engine in this folder, with the parts of Path of
 // Building's window it reads (commit cce19dded62c): Modules/Build.lua RefreshSkillSelectControls, FormatStat, AddDisplayStatList,
 // InsertItemWarnings and the warnings of EstimatePlayerProgress, and which options Classes/ConfigTab.lua shows.
-import type { PobBreakdown, PobCalcs, PobConfig, PobGraph, PobMode, PobOption, PobPart, PobPick, PobPlan, PobRank, PobResult, PobRow, PobSet, PobSetEdit, PobState, PobTip } from '../pobTypes.ts';
+import type { PobBreakdown, PobCalcs, PobConfig, PobGraph, PobHands, PobMode, PobOption, PobPart, PobPick, PobPlan, PobRank, PobResult, PobRow, PobSet, PobSetEdit, PobState, PobTip } from '../pobTypes.ts';
 import type { PassiveTree } from './build/spec.ts';
 import { Build } from './build/tabs.ts';
 import { calcLib } from './calcTools.ts';
 import { buildOutput, type MiscCalculator } from './calcs.ts';
 import { CalcsView } from './calcsView.ts';
-import { colorCodes, copyTable, formatNumSep, tonumber, tostring, wipeGlobalCache } from './common.ts';
+import { colorCodes, copyTable, formatNumSep, tonumber, tostring, weaponSetSlotName, wipeGlobalCache } from './common.ts';
 import { configOptions } from './configOptions.ts';
 import { data } from './data.ts';
 import { displayStats, minionDisplayStats, type DisplayStat } from './displayStats.ts';
@@ -477,6 +477,14 @@ export function siteSidebar(): PobResult {
   frame();
   const [rows, warnings] = sidebar();
   return json<PobResult>({ rows, warnings, used: [], picks: [] });
+}
+
+/** The buttons over the weapons in PoB's Items tab. The next siteCalc or siteSidebar works the build out with the set that was taken in hand. */
+export function siteWeaponSet(set?: number | null): PobHands {
+  const { itemsTab, calcsTab } = loaded() as Any, env = calcsTab.mainEnv, count: number = itemsTab.GetWeaponSetCount();
+  if (set && set <= count && set !== itemsTab.activeItemSet.weaponSet) { itemsTab.activeItemSet.weaponSet = set; ranker = undefined; }
+  const held = (n: number) => ['Weapon 1', 'Weapon 2'].map((slot) => itemsTab.items[itemsTab.activeItemSet[weaponSetSlotName(slot, n)]?.selItemId]).filter(Boolean).map((i) => plain(i.title ?? i.baseName ?? i.name));
+  return json({ active: itemsTab.activeItemSet.weaponSet, used: env?.weaponSet ?? itemsTab.activeItemSet.weaponSet, sets: Array.from({ length: count }, (_, i) => ({ held: held(i + 1) })) });
 }
 
 /** Which of these supports Path of Building lets support the skill that was last worked out. For a trigger gem that is the skill shown, or the gem itself. */

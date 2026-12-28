@@ -6,6 +6,8 @@ export interface PobPick { id: string; label: string; options?: string[]; number
 export interface PobResult { rows: PobRow[]; warnings: string[]; skill?: string; /** Supports that really apply to the skill. */ used: string[]; level?: number; picks: PobPick[]; minion?: true;
   /** The skill is a trigger gem such as Cast on Critical. `holds` are the skills socketed in it and `shown` the one the rows are for. */ meta?: true; holds?: string[]; shown?: string; /** The trigger gem this skill sits in. */ trigger?: string }
 export interface PobState { sets: PobSet[]; set: number; groups: { i: number; main?: true; gems: { n: string; l: number; q: number; s?: true }[] }[]; level: number; class?: string; ascendancy?: string }
+/** The weapon sets of a build. `active` is the one in hand and `used` the one the last numbers are for: a skill that cannot be used with the one in hand is worked out with its own. */
+export interface PobHands { active: number; used: number; sets: { /** Names of what is held. */ held: string[] }[] }
 export type PobValue = boolean | number | string;
 /** One option of PoB's Configuration tab. */
 export interface PobOption { var: string; type: 'check' | 'count' | 'integer' | 'countAllowZero' | 'float' | 'list'; label: string; value?: PobValue; /** What PoB uses while the field is empty. */ placeholder?: number | string; tip?: string; options?: { val: PobValue; label: string }[] }

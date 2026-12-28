@@ -4,9 +4,9 @@ import type { PobMode, PobPlan } from '../pobTypes.ts';
 import { decodeCode } from '../pob.ts';
 import { PassiveTree } from './build/spec.ts';
 import { loadData } from './data.ts';
-import { siteBreakdown, siteCalc, siteCalcs, siteConfig, siteFits, siteLoad, siteOptionTip, siteRank, siteSetConfig, siteSidebar, siteTip } from './site.ts';
+import { siteBreakdown, siteCalc, siteCalcs, siteConfig, siteFits, siteLoad, siteOptionTip, siteRank, siteSetConfig, siteSidebar, siteTip, siteWeaponSet } from './site.ts';
 
-type Ask = { id: number } & ({ op: 'load'; code: string } | { op: 'calc'; skill: string; level: number | null; supports: string[] | null; choices: Record<string, number>; held: string[] | null; show: string | null } | { op: 'sidebar' } | { op: 'fits'; names: string[] } | { op: 'rank'; names: string[] }
+type Ask = { id: number } & ({ op: 'load'; code: string } | { op: 'calc'; skill: string; level: number | null; supports: string[] | null; choices: Record<string, number>; held: string[] | null; show: string | null } | { op: 'sidebar' } | { op: 'weaponSet'; set: number | null } | { op: 'fits'; names: string[] } | { op: 'rank'; names: string[] }
   | { op: 'setConfig'; plan: PobPlan } | { op: 'config' } | { op: 'calcs'; minion: boolean; mode: PobMode | null } | { op: 'breakdown'; cell: number } | { op: 'tip'; tip: number } | { op: 'optionTip'; name: string; choice: number | null });
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, ''), at = (path: string) => new URL(BASE + path, self.location.origin).href;
 const say = (text: string) => postMessage({ progress: text });
@@ -37,6 +37,7 @@ async function answer(ask: Ask) {
     if (ask.op === 'load') postMessage({ id: ask.id, ok: siteLoad(ask.code.startsWith('<') ? ask.code : ask.code ? await decodeCode(ask.code) : '', tree) });
     else if (ask.op === 'calc') postMessage({ id: ask.id, ok: siteCalc(ask.skill, ask.level, ask.supports, ask.choices, ask.held, ask.show) });
     else if (ask.op === 'sidebar') postMessage({ id: ask.id, ok: siteSidebar() });
+    else if (ask.op === 'weaponSet') postMessage({ id: ask.id, ok: siteWeaponSet(ask.set) });
     else if (ask.op === 'fits') postMessage({ id: ask.id, ok: siteFits(ask.names).fits });
     else if (ask.op === 'setConfig') { siteSetConfig(ask.plan); postMessage({ id: ask.id, ok: null }); }
     else if (ask.op === 'config') postMessage({ id: ask.id, ok: siteConfig() });

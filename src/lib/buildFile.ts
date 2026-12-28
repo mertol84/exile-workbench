@@ -20,7 +20,7 @@ export function buildFile(data: TreeData, saved: SavedBuild, me?: { level: numbe
     return `<Item id="${i + 1}">\nRarity: ${g.rarity.toUpperCase()}\n${esc(g.name)}${g.base ? `\n${esc(g.base)}` : ''}\n${g.quality ? `Quality: ${g.quality}\n` : ''}Implicits: ${count}\n${order.map(esc).join('\n')}\n</Item>`;
   });
   const gem = (n: string, l?: number) => `<Gem nameSpec="${esc(n)}" level="${l ?? 20}" quality="0" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1"/>`;
-  const skills = saved.skills.map((s) => `<Skill enabled="true" mainActiveSkill="1">${gem(s.n, s.l)}${s.s.map((n) => gem(n)).join('')}</Skill>`);
+  const skills = saved.skills.map((s) => `<Skill enabled="true" mainActiveSkill="1"${s.set ? [1, 2, 3].map((n) => ` set${n}="${n === s.set}"`).join('') : ''}>${gem(s.n, s.l)}${s.s.map((n) => gem(n)).join('')}</Skill>`);
   // The planner does not say which skill is the main one; the one with the most supports usually is.
   const main = Math.max(1, saved.skills.findIndex((s) => s.s.length === Math.max(...saved.skills.map((x) => x.s.length))) + 1);
   return `<?xml version="1.0" encoding="UTF-8"?>
