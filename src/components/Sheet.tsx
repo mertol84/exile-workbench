@@ -4,7 +4,7 @@ import { buildFile } from '../lib/buildFile';
 import type { SavedBuild, SavedCharacter } from '../lib/character';
 import type { PobHands, PobResult, PobRow } from '../lib/pobTypes';
 import { calcSkill, readSidebar, weaponSet } from '../lib/pobEngine';
-import { useSaved } from '../lib/store';
+import { save, useSaved } from '../lib/store';
 import type { TreeData } from '../lib/tree';
 import { url } from '../lib/url';
 import { useJson } from '../lib/useJson';
@@ -21,12 +21,14 @@ export default function Sheet() {
   const own = useMemo(() => (me === undefined || saved === undefined ? undefined : !saved?.b ? '' : data ? buildFile(data, saved, me) ?? '' : undefined), [data, me, saved]);
   const { code, pob, engine, plan, setPlan } = usePobBuild(own);
   const [skill, setSkill] = useState(''), [out, setOut] = useState<PobResult | null>(null), [failed, setFailed] = useState(''), [stamp, setStamp] = useState(0), [busy, setBusy] = useState(false);
-  /** The weapon set asked for. Null is the one the build has in hand. */
-  const [hand, setHand] = useState<number | null>(null), [hands, setHands] = useState<PobHands | null>(null);
+  /** The weapon set last chosen here, kept as text. `picked` stands in when this browser keeps nothing. */
+  const kept = useSaved<string>('sheet-set'), [picked, setPicked] = useState<string | null>(null);
+  /** Null is the set the build has in hand, which also counts when the build lacks the chosen one. */
+  const hand = Number(picked ?? kept) || null, [hands, setHands] = useState<PobHands | null>(null);
   const groups = engine.state?.groups ?? [], names = [...new Set(groups.flatMap((g) => g.gems.filter((x) => !x.s).map((x) => x.n)))];
   const main = (groups.find((g) => g.main) ?? groups[0])?.gems.find((x) => !x.s)?.n ?? '', shown = names.includes(skill) ? skill : main;
   useEffect(() => {
-    if (!engine.n) return;
+    if (!engine.n || kept === undefined) return;
     let live = true;
     setBusy(true);
     (async () => {
@@ -35,7 +37,7 @@ export default function Sheet() {
       return [r, await weaponSet()] as const;
     })().then(([r, h]) => { if (live) { setOut(r); setHands(h); setFailed(''); setBusy(false); setStamp((n) => n + 1); } }, (e) => { if (live) { setFailed(e.message); setBusy(false); } });
     return () => { live = false; };
-  }, [engine.n, shown, hand]);
+  }, [engine.n, shown, hand, kept === undefined]);
 
   if (error) return <p class="error" role="alert">{error}</p>;
   if (me === undefined || saved === undefined || code === undefined) return <p class="muted">Loading your character…</p>;
@@ -52,7 +54,7 @@ export default function Sheet() {
         <div class="row" style="align-items:end">
           <p style="margin:0"><strong>{who}</strong></p>
           {names.length > 0 && <label class="field" style="flex:0 1 18rem">Main skill<select value={shown} onChange={(e) => setSkill(e.currentTarget.value)}>{names.map((n) => <option key={n}>{n}</option>)}</select></label>}
-          {hands && <div class="stack" style="gap:.35rem"><span id="hand" class="small muted">Weapon set in hand</span><div class="group" role="group" aria-labelledby="hand">{hands.sets.map((s, i) => <button key={i} type="button" aria-pressed={hands.active === i + 1} title={s.held.join(', ') || 'No weapon'} onClick={() => setHand(i + 1)}>Set {ROMAN[(i + 1) as WeaponSet]}</button>)}</div></div>}
+          {hands && <div class="stack" style="gap:.35rem"><span id="hand" class="small muted">Weapon set in hand</span><div class="group" role="group" aria-labelledby="hand">{hands.sets.map((s, i) => <button key={i} type="button" aria-pressed={hands.active === i + 1} title={s.held.join(', ') || 'No weapon'} onClick={() => setPicked(save('sheet-set', String(i + 1)) ? null : String(i + 1))}>Set {ROMAN[(i + 1) as WeaponSet]}</button>)}</div></div>}
         </div>
         {hands && <p class="small" role="status" style="margin:0">{hands.used === hands.active || !shown ? `Holding ${hands.sets[hands.active - 1].held.join(' and ') || 'no weapon'}, with the passives of set ${roman(hands.active)}.`
           : `${shown} cannot be used with set ${roman(hands.active)}, so it and your character are shown with set ${roman(hands.used)}. Skills not kept to one set are used with set ${roman(hands.active)}.`}</p>}
