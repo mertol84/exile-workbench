@@ -50,13 +50,13 @@ test('a stage keeps its second weapon set passives, and only real ones', () => {
   assert.equal(stage(Array.from({ length: 500 }, (_, i) => i)).second!.length, 60);
   assert.deepEqual(readGuideFile(guideFile({ ...emptyGuide(), title: 'T', stages: [stage([3, 4])] })).stages[0].second, [3, 4]);
 });
-test('the weapon sets of a stage are kept apart, and the listed guide spends what its level allows', () => {
+test('the weapon sets of a stage are kept apart, and the listed guides spend what their level allows', () => {
   const kept = cleanGuide({ stages: [{ name: 'S', first: [1, 2, 'x'], second: [3], third: [] }] })!.stages[0];
   assert.deepEqual([kept.first, kept.second, 'third' in kept], [[1, 2], [3], false]);
   const json = (f: string) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), data = json('public/data/tree.json'), tree = new Tree(data);
-  for (const s of cleanGuide(json('src/data/guides/blood-mage-forever-living-spark.guide.json').guide)!.stages) {
+  for (const [file, each] of [['blood-mage-forever-living-spark', 24], ['self-cast-comet-blood-mage', 14]] as const) for (const s of cleanGuide(json(`src/data/guides/${file}.guide.json`).guide)!.stages) {
     const used = spent(tree, fromSaved(tree, decodeBuild(s.b, data)!, s.first, s.second));
-    assert.deepEqual([used.passive, used.sets[1], used.sets[2]], [s.level - 1 + 24, 24, 24]);
+    assert.deepEqual([used.passive, used.sets[1], used.sets[2]], [s.level - 1 + 24, each, each]);
   }
 });
 test('links and videos', () => {
