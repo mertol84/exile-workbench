@@ -34,3 +34,7 @@ The check is `scripts/guide-pr.mjs`, run by `.github/workflows/guides.yml`. It r
 - **Accepting guides.** By default you accept each pull request yourself, which is also your chance to read the guide. Use **Squash and merge**. To publish guides that pass the check without waiting for you, set the repository variable `GUIDES_AUTO_MERGE` to `true` (Settings, Secrets and variables, Actions, Variables).
 - **First pull requests from new people.** GitHub may hold the check until you approve it, depending on the setting under Settings, Actions, General, "Approval for running fork pull request workflows".
 - **Taking a guide down.** Delete its file. People with write access to the repository may change any guide.
+
+## Pictures in a section
+
+A section can show one of the site's own pictures above its text: `"picture": "atlas-tree"` or `"picture": "abyss-tree"`. The names, sizes and descriptions are in `src/data/guidePictures.ts`, and the files are in `public/guides`. Any other name is ignored, so a guide can never load a picture from somewhere else.

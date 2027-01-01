@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { GUIDE_PICTURES } from '../src/data/guidePictures.ts';
 import { blocks, cleanGuide, describe, emptyGuide, fileName, guideFile, missing, packGuide, parseLines, parseSkills, readGuideFile, safeLink, skillsText, unpackGuide, videoId, type Guide } from '../src/lib/guide.ts';
 import { decodeBuild, idsParam, readIdsParam, readSkillsParam, skillsParam } from '../src/lib/share.ts';
 import { Tree } from '../src/lib/tree.ts';
@@ -35,6 +36,8 @@ test('whatever a stranger sends becomes a harmless guide', () => {
   assert.deepEqual([g.stages.length, s.level, s.b, s.skills, s.jewels], [1, 100, '', [{ n: 'Spark', s: ['a', 'b', 'c', 'd', 'e'] }], []]);
   assert.deepEqual([s.gear.length, s.gear[0].rarity, s.gear[0].lines, s.gear[0].kinds, s.gear[0].res.chaos], [1, '', ['+10% to Chaos Resistance'], [''], 10]);
   assert.deepEqual(g.sections, [{ title: '', body: 'ok' }]);
+  const pictures = cleanGuide({ sections: ['atlas-tree', 'https://example.com/x.png', '../x', 'constructor', 5].map((picture) => ({ title: 'a', body: '', picture })) })!;
+  assert.deepEqual(pictures.sections.map((s) => s.picture), ['atlas-tree', undefined, undefined, undefined, undefined]);
   assert.ok(!('extra' in g));
 });
 test('passives beside a build travel in a link', () => {
@@ -91,4 +94,8 @@ test('a description for a video', () => {
   const lines = describe(guide, 'Amazon', 'https://site.example/guide');
   assert.ok(lines.startsWith('Lightning Spear: Zero to Endgame! (Amazon), by Ana\n\nFast.\n\nFull guide with passive tree, skills and gear: https://site.example/guide'));
   assert.ok(lines.includes('- Lightning Spear: Volt, Primal Armament') && lines.endsWith('Written for patch 1.0.'));
+});
+
+test('every guide picture has its file', () => {
+  for (const name of Object.keys(GUIDE_PICTURES)) assert.ok(existsSync(new URL(`../public/guides/${name}.webp`, import.meta.url)), name);
 });
