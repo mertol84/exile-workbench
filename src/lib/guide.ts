@@ -1,5 +1,6 @@
 // A build guide: who wrote it, the build at each stage of the game, and the written sections.
 // Guides arrive from links and files written by strangers, so everything read here is checked and cut to size.
+import { GUIDE_PICTURES } from '../data/guidePictures.ts';
 import { resistsOf } from './item.ts';
 import type { Gear } from './pob.ts';
 import { nested } from './share.ts';
@@ -12,7 +13,8 @@ export interface Skill { n: string; s: string[]; in?: string }
  * Those of the first set are part of `b`, and `first` names them.
  */
 export interface Stage { name: string; level: number; b: string; skills: Skill[]; gear: Gear[]; jewels: Gear[]; notes: string; first?: number[]; second?: number[]; third?: number[] }
-export interface Section { title: string; body: string }
+/** picture: the name of one of the site's own pictures, shown above the text. */
+export interface Section { title: string; body: string; picture?: string }
 export const RATINGS = [['clear', 'Clearing maps'], ['boss', 'Bosses'], ['tough', 'Staying alive'], ['ease', 'Ease of play']] as const;
 export type Rating = (typeof RATINGS)[number][0];
 export interface Guide {
@@ -80,7 +82,7 @@ export function cleanGuide(raw: any): Guide | null {
     title: text(raw.title, MAX.title), author: text(raw.author, MAX.author), link: safeLink(raw.link), video: safeLink(raw.video), patch: text(raw.patch, MAX.patch),
     summary: text(raw.summary, MAX.summary), budget: text(raw.budget, MAX.budget), tags: words(raw.tags, MAX.tags, MAX.tag), ratings,
     pros: words(raw.pros, MAX.points, MAX.point), cons: words(raw.cons, MAX.points, MAX.point), stages: list(raw.stages, MAX.stages, cleanStage),
-    sections: list(raw.sections, MAX.sections, (s: any) => (s && typeof s === 'object' ? { title: text(s.title, MAX.heading), body: text(s.body, MAX.body) } : null)),
+    sections: list(raw.sections, MAX.sections, (s: any) => (s && typeof s === 'object' ? { title: text(s.title, MAX.heading), body: text(s.body, MAX.body), ...(typeof s.picture === 'string' && Object.hasOwn(GUIDE_PICTURES, s.picture) && { picture: s.picture }) } : null)),
   };
 }
 /** Resistances are worked out again from the lines when a guide is read, so they need not travel. */
