@@ -168,6 +168,19 @@ export function blocks(body: string): Block[] {
   return out;
 }
 
+/** A line of written text, cut at its links: [text](address). Guides come from strangers, so only addresses on the official Path of Exile site become links; the rest stays as it was typed. */
+export function links(line: string): (string | { t: string; u: string })[] {
+  const out: (string | { t: string; u: string })[] = [];
+  let from = 0;
+  for (const m of line.matchAll(/\[([^\[\]\n]+)\]\((https:\/\/www\.pathofexile\.com\/[^\s()]*)\)/g)) {
+    if (m.index > from) out.push(line.slice(from, m.index));
+    out.push({ t: m[1], u: m[2] });
+    from = m.index + m[0].length;
+  }
+  if (from < line.length) out.push(line.slice(from));
+  return out;
+}
+
 /** What a guide still lacks. `must` stops it being shared; `nice` is what readers will look for. */
 export function missing(g: Guide): { must: string[]; nice: string[] } {
   const must: string[] = [], nice: string[] = [];

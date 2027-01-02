@@ -5,7 +5,7 @@ import { copy, save, useSaved } from '../lib/store';
 import { url } from '../lib/url';
 import { Tree, type Build, type TreeData } from '../lib/tree';
 import { decodeBuild, idsParam, skillsParam } from '../lib/share';
-import { blocks, cleanGuide, partsOf, RATINGS, readGuideFile, safeLink, unpackGuide, videoId, type Guide, type Part, type Section, type Stage } from '../lib/guide';
+import { blocks, cleanGuide, links, partsOf, RATINGS, readGuideFile, safeLink, unpackGuide, videoId, type Guide, type Part, type Section, type Stage } from '../lib/guide';
 import { SITE } from '../data/site';
 import { GUIDE_PICTURES } from '../data/guidePictures';
 import { INK, TreeMap, type Layer } from './Passives';
@@ -30,8 +30,9 @@ async function fetchGuide(src: string): Promise<Guide> {
 /** Moves to a part of the page without touching the web address, which may be holding the guide. */
 const jump = (id: string) => { const el = document.getElementById(id); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); };
 
+const linked = (t: string) => links(t).map((x, i) => (typeof x === 'string' ? x : <a key={i} href={x.u} {...OUT}>{x.t}</a>));
 function Written({ body }: { body: string }) {
-  return <div class="gd-text">{blocks(body).map((b, i) => (b.k === 'list' ? <ul key={i}>{b.items.map((t, n) => <li key={n}>{t}</li>)}</ul> : b.k === 'steps' ? <ol key={i}>{b.items.map((t, n) => <li key={n}>{t}</li>)}</ol> : b.k === 'h' ? <h4 key={i}>{b.t}</h4> : <p key={i}>{b.t}</p>))}</div>;
+  return <div class="gd-text">{blocks(body).map((b, i) => (b.k === 'list' ? <ul key={i}>{b.items.map((t, n) => <li key={n}>{linked(t)}</li>)}</ul> : b.k === 'steps' ? <ol key={i}>{b.items.map((t, n) => <li key={n}>{linked(t)}</li>)}</ol> : b.k === 'h' ? <h4 key={i}>{b.t}</h4> : <p key={i}>{linked(b.t)}</p>))}</div>;
 }
 /** One written part of the guide. Several sections that belong together share it, one shown at a time. */
 function PartView({ id, part }: { id: string; part: Part<Section> }) {

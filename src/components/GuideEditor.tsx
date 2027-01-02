@@ -13,7 +13,7 @@ import type { SavedBuild, SavedCharacter } from '../lib/character';
 import { NumberInput } from './Shared';
 import { cleanGuide, describe, emptyGuide, fileName, guideFile, MAX, missing, packGuide, parseLines, parseSkills, RATINGS, readGuideFile, safeLink, SECTION_IDEAS, skillsText, STAGE_IDEAS, TAGS, weaponSets, type Guide, type Section, type Stage } from '../lib/guide';
 
-const FORMAT = 'Leave an empty line between paragraphs. Start a line with - for a list, with 1. for a numbered step, or with # for a small heading.';
+const FORMAT = 'Leave an empty line between paragraphs. Start a line with - for a list, with 1. for a numbered step, or with # for a small heading. To link to the official site, write [text](https://www.pathofexile.com/...).';
 /** Longer than this and a link no longer fits a video description or some chat apps. */
 const LONG = 2000;
 type Built = Pick<Stage, 'level' | 'b' | 'skills' | 'gear' | 'jewels' | 'first' | 'second' | 'third'>;
