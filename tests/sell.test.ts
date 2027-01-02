@@ -67,7 +67,14 @@ test('modifiers on many builds are worth more than rarely used ones', () => {
   assert.ok(life.share! > 50);
   assert.equal(life.level, 'strong');
   assert.ok(Math.abs(life.points - 1.8) < 1e-9);
-  assert.ok(Math.abs(fire.points - 1) < 1e-9, 'tier 3 is the tier guides use, so it counts in full');
+  assert.ok(Math.abs(fire.points - 0.7) < 1e-9, 'resistances keep the points of their own tier');
+  const spirit = run(rare('Body Armours', 'Vile Robe', 'Energy Shield: 300', '{ Prefix Modifier "Countess\'s" (Tier: 3) }\n+50(47-50) to Spirit')).good.find((g) => /Spirit/.test(g.text))!;
+  assert.ok(spirit.share! >= 35);
+});
+test('one popular modifier alone does not sell an item', () => {
+  const r = run(rare('Boots', 'Sandsworn Sandals', 'Energy Shield: 60', '{ Suffix Modifier "Hellion\'s" (Tier: 1) — Speed }\n35% increased Movement Speed'));
+  assert.ok(r.good.some((g) => /Movement/.test(g.text) && g.points <= 3));
+  assert.notEqual(r.call, 'sell');
 });
 test('a mostly weak set of modifiers counts against an item', () => {
   const r = run(rare('Rings', 'Ruby Ring', 'Requires: Level 60', '{ Prefix Modifier "Hale" (Tier: 8) — Life }\n+17(10-19) to maximum Life\n{ Suffix Modifier "of the Whelpling" (Tier: 8) — Elemental, Fire, Resistance }\n+9(6-10)% to Fire Resistance\n{ Suffix Modifier "of the Penguin" (Tier: 7) — Elemental, Cold, Resistance }\n+14(11-15)% to Cold Resistance'));
