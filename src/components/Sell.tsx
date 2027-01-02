@@ -5,7 +5,7 @@ import { checkItem, type Found } from '../lib/check';
 import { filesFor, groupFor, parseItem, type Item } from '../lib/item';
 import type { ItemClass } from '../lib/mods';
 import { usePrices } from '../lib/prices';
-import { canJudge, judge, splitItems, tradeLink, type Best, type Call, type Filter, type TradeStats } from '../lib/sell';
+import { canJudge, judge, splitItems, tradeLink, type Best, type Call, type Filter, type Part, type TradeStats } from '../lib/sell';
 import { useStored } from '../lib/store';
 import { url } from '../lib/url';
 import { useJson } from '../lib/useJson';
@@ -35,6 +35,8 @@ const CALLS: Record<Call, { title: string; tone: string; next: string }> = {
   skip: { title: 'Not worth listing', tone: '', next: 'It has too little of what buyers pay for.' },
 };
 const tidy = (t: string) => t.replace(/\n/g, ', ');
+/** The tier, Item check's grade, and how common the modifier is in build guides. */
+const facts = (g: Part) => [g.tier && `tier ${g.tier}`, g.level, g.share && `on this slot in ${g.share}% of build guides`].filter(Boolean).join(', ');
 
 interface Shown { raw: string; item?: Item; error?: string }
 function readAll(text: string): Shown[] {
@@ -91,7 +93,7 @@ function Result({ raw, item, league, best, stats, failed }: { raw: string; item:
       <div class="stack" style="gap:.3rem"><p class={`judged ${call.tone}`}>{call.title}</p><p>{call.next}{item.rarity === 'magic' && result.call !== 'skip' ? ' Magic items like this are bought to craft on.' : ''}</p></div>
       {!item.advanced && <p class="notice small">Tiers are estimated from the numbers. Copy the item with Ctrl+Alt+C for a surer answer.</p>}
       <div class="sell-why">
-        {result.good.length > 0 && <section><h3>What buyers want</h3><ul>{result.good.map((g) => <li key={g.text}>{tidy(g.text)}{g.tier && <span class="muted"> (tier {g.tier})</span>}</li>)}</ul></section>}
+        {result.good.length > 0 && <section><h3>What buyers want</h3><ul>{result.good.map((g) => <li key={g.text}>{tidy(g.text)}{facts(g) && <span class="muted"> ({facts(g)})</span>}</li>)}</ul></section>}
         {result.bad.length > 0 && <section class="bad"><h3>What holds it back</h3><ul>{result.bad.map((b) => <li key={b}>{b}</li>)}</ul></section>}
       </div>
       <Search league={league} item={item} file={known!.file} filters={result.filters} /></>;
@@ -115,7 +117,7 @@ export default function Sell() {
       {!items.length && <p class="muted">The verdict, the reasons and a trade search appear here.</p>}
       {read && wrong.length > 0 && <p class="notice">{wrong.length === 1 ? 'One of the items' : `${wrong.length} of the items`} could not be read.</p>}
       {items.map((x, i) => x.item && <Result key={`${i} ${x.raw}`} raw={x.raw} item={x.item} league={p.league || typed.trim()} best={best.data} stats={stats.data} failed={!!(best.error || stats.error)} />)}
-      {read && <p class="small muted">This is an estimate and gives no price. It weighs the modifiers buyers usually search for, their tiers, and the item’s defences or damage. Its limits were set on about twenty items whose asking prices were looked up in January 2027, so an unusual item can be worth more than it says.</p>}
+      {read && <p class="small muted">This is an estimate and gives no price. It weighs the modifiers buyers usually search for, how many build guides wear them, their tiers, and the item’s defences or damage. Its limits were set on about twenty items whose asking prices were looked up in January 2027, so an unusual item can be worth more than it says.</p>}
     </div>
   </div>;
 }

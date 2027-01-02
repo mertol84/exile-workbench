@@ -60,3 +60,17 @@ test('a corrupted item is not compared with clean ones only', () => {
   assert.equal(query(tradeLink('Standard', r.item, r.file, r.filters)).filters.misc_filters, undefined);
   assert.equal(query(tradeLink('Standard', run(clean).item, r.file, r.filters)).filters.misc_filters.filters.corrupted.option, 'false');
 });
+const rare = (cls: string, base: string, top: string, mods: string) => `Item Class: ${cls}\nRarity: Rare\nTest Item\n${base}\n--------\n${top}\n--------\nItem Level: 82\n--------\n${mods}`;
+test('modifiers on many builds are worth more than rarely used ones', () => {
+  const r = run(rare('Gloves', 'Sirenscale Gloves', 'Energy Shield: 200', '{ Prefix Modifier "Virile" (Tier: 2) — Life }\n+112(100-119) to maximum Life\n{ Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }\n+33(31-35)% to Fire Resistance'));
+  const life = r.good.find((g) => /Life/.test(g.text))!, fire = r.good.find((g) => /Fire/.test(g.text))!;
+  assert.ok(life.share! > 50);
+  assert.equal(life.level, 'strong');
+  assert.ok(Math.abs(life.points - 1.8) < 1e-9);
+  assert.ok(Math.abs(fire.points - 1) < 1e-9, 'tier 3 is the tier guides use, so it counts in full');
+});
+test('a mostly weak set of modifiers counts against an item', () => {
+  const r = run(rare('Rings', 'Ruby Ring', 'Requires: Level 60', '{ Prefix Modifier "Hale" (Tier: 8) — Life }\n+17(10-19) to maximum Life\n{ Suffix Modifier "of the Whelpling" (Tier: 8) — Elemental, Fire, Resistance }\n+9(6-10)% to Fire Resistance\n{ Suffix Modifier "of the Penguin" (Tier: 7) — Elemental, Cold, Resistance }\n+14(11-15)% to Cold Resistance'));
+  assert.equal(r.call, 'skip');
+  assert.ok(r.bad.some((b) => /weak modifiers/i.test(b)), r.bad.join('; '));
+});

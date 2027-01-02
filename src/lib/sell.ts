@@ -4,7 +4,8 @@ import { armourOf } from './armour.ts';
 import { weaponDps } from './dps.ts';
 import { resistsOf, wordingOf, type Item } from './item.ts';
 import type { ItemClass } from './mods.ts';
-import { openSlots } from './verdict.ts';
+import { openSlots, rate, verdict, type Level, type Rating } from './verdict.ts';
+import demand from '../data/build-demand.json' with { type: 'json' };
 
 /** The best an item class can roll: defences and physical DPS at 20% quality, without runes. */
 export interface Best { armour: number; evasion: number; shield: number; dps: number }
@@ -36,6 +37,22 @@ export function bestOf(bases: BaseFile[string], data: ItemClass): Best {
   return out;
 }
 
+/** What the endgame gear in build guides carries: for each class the number of guides, and per modifier the share of them in percent and the middle tier they use. */
+const DEMAND = demand.classes as unknown as Record<string, { guides: number; mods: Record<string, [number, number?]> }>;
+/** Fewer guides than this say too little about a class to change its points. */
+const ENOUGH = 12;
+function wornBy(file: string, line: string) {
+  const d = DEMAND[file];
+  if (!d || d.guides < ENOUGH) return null;
+  const [share, tier] = d.mods[wordingOf(line)] ?? [0];
+  return { share, tier, guides: d.guides };
+}
+/** Modifiers on the gear of many builds have more buyers, rarely used ones fewer. Skill levels are worth a lot to the one build that needs them, and resistances are on too many items to gain from being popular. */
+const pull = (line: string, share: number) => {
+  const p = share >= 35 ? 1.2 : share >= 12 ? 1 : share >= 5 ? 0.8 : 0.5;
+  return LEVELS.test(line) ? Math.max(1, p) : RES.re.test(line) ? Math.min(1, p) : p;
+};
+
 /** What buyers look for. w: worth in points at the top tiers. craft: wanted on a magic item, while on a rare one the item's own numbers already count it. */
 interface Sought { re: RegExp; w: number; craft?: boolean }
 const s = (re: RegExp, w: number, craft = false): Sought => ({ re, w, craft });
@@ -44,24 +61,26 @@ const COMMON = [s(/to maximum Life$/, 1.5), s(/to maximum Mana$/, 1), RES];
 const FLAT = s(/^Adds .* Damage to Attacks$/i, 0.75), RARITY = s(/increased Rarity of Items found$/, 1.25), LEECH = s(/^Leech .* as Life$/, 0.5), ATTRIBUTE = s(/to (Strength|Dexterity|Intelligence)$/, 0.5);
 const SPIRIT = s(/to Spirit$/, 2.5), CAST = s(/increased Cast Speed$/, 1.25), CRIT = [s(/increased Critical Hit Chance( for (Spells|Attacks))?$/, 1.5), s(/Critical (Spell )?Damage Bonus( for Attack Damage)?$/, 1.5)];
 const OWN = [s(/% increased (Armour|Evasion|Energy Shield)(?!.*Recharge)/, 0, true), s(/to (Armour|Evasion Rating|maximum Energy Shield)$/, 0, true)];
-const ARMOUR = [s(LEVELS, 3), ...COMMON, ATTRIBUTE, ...OWN];
+const SHARED = [s(/of Armour also applies to Elemental Damage$/, 0.7), s(/^Gain Deflection Rating equal to/, 0.7), s(/increased effect of Socketed Augment Items$/, 0.7)];
+const ARMOUR = [s(LEVELS, 3), ...COMMON, ATTRIBUTE, ...SHARED, ...OWN];
 const SPELL = [s(LEVELS, 3), s(/more Spell Damage$/, 1.25), s(/of Damage as Extra .* Damage$/, 1.25), CAST, ...CRIT, s(/additional Projectiles$/, 1)];
-const WEAPON = [s(LEVELS, 3), s(/increased Attack Speed$/, 1), ...CRIT, s(/^Hits with this Weapon Penetrate/, 1), s(/fire an additional Projectile$|^Loads .* bolts?$|Trap Limit$|Projectiles$/, 1.5), LEECH,
+const WEAPON = [s(LEVELS, 3), s(/increased Attack Speed$/, 1), ...CRIT, s(/^Hits with this Weapon Penetrate/, 1), s(/of Damage as Extra .* Damage$/, 1.25), s(/increased Elemental Damage with Attacks$/, 0.7), s(/to Maximum Rage$/, 0.7), s(/fire an additional Projectile$|^Loads .* bolts?$|Trap Limit$|Projectiles$/, 1.5), LEECH,
   s(/^Adds .* Damage$/i, 0, true), s(/% increased Physical Damage$/, 0, true)];
 const MACE = [...WEAPON, s(/^Break .* increased Armour$/, 0.75)], SHIELD = [...ARMOUR, s(/to (all )?Maximum .*Resistances?$/, 2), s(/Physical Damage Reduction$/, 1), s(/increased Block chance$/, 1)];
 const SOUGHT: Record<string, Sought[]> = {
-  'amulets.json': [s(LEVELS, 3), SPIRIT, ...COMMON, s(/increased maximum (Life|Mana|Energy Shield)$/, 1.25), s(/to maximum Energy Shield$/, 1), RARITY, CAST, ...CRIT, s(/increased Spell Damage$/, 1), s(/to all Attributes$/, 1), ATTRIBUTE],
-  'rings.json': [...COMMON, { ...FLAT, w: 1 }, RARITY, { ...CAST, w: 1.5 }, s(/increased (Fire|Cold|Lightning|Chaos) Damage$/, 0.75), s(/to all Attributes$/, 0.75), ATTRIBUTE],
+  'amulets.json': [s(LEVELS, 3), SPIRIT, ...COMMON, s(/increased maximum Energy Shield$/, 1.75), s(/increased maximum (Life|Mana)$/, 1.25), s(/increased (Armour|Evasion Rating)$/, 0.75), s(/to maximum Energy Shield$/, 1), RARITY, CAST, ...CRIT, s(/increased Spell Damage$/, 1), s(/to all Attributes$/, 1), ATTRIBUTE],
+  'rings.json': [...COMMON, { ...FLAT, w: 1 }, RARITY, { ...CAST, w: 1.5 }, s(/increased (Fire|Cold|Lightning|Chaos) Damage$/, 0.75), s(/^Minions (deal|have) /, 1.25), s(/^Leech .* as Mana$/, 0.75), s(/to all Attributes$/, 0.75), ATTRIBUTE],
   'belts.json': [...COMMON, ATTRIBUTE, s(/^Flasks gain/, 1), s(/Flask Charges (gained|used)$|Charm Charges (gained|used)$/, 0.5), s(/to Armour$/, 0.5)],
   'boots.json': [s(/increased Movement Speed$/, 3), ...ARMOUR, RARITY], 'gloves.json': [...ARMOUR, FLAT, s(/increased Attack Speed$/, 2), ...CRIT, LEECH, RARITY],
-  'helmets.json': [...ARMOUR, ...CRIT, RARITY], 'body-armours.json': [SPIRIT, ...ARMOUR],
+  'helmets.json': [...ARMOUR, ...CRIT, RARITY], 'body-armours.json': [SPIRIT, s(/increased Spirit( Reservation Efficiency)?/, 1.5), ...ARMOUR],
   'bucklers.json': SHIELD, 'targes.json': SHIELD, 'crest-shields.json': SHIELD, 'tower-shields.json': SHIELD, 'foci.json': [...ARMOUR, ...SPELL.slice(1)],
-  'quivers.json': [s(LEVELS, 3), { ...FLAT, w: 1 }, s(/increased Attack Speed$/, 2), ...CRIT, s(/increased Damage with Bow Skills$/, 1.25), s(/additional Projectile$/, 2)],
-  'wands.json': SPELL, 'staves.json': SPELL, 'sceptres.json': [s(LEVELS, 3), s(/increased Spirit$/, 2), s(/^Allies in your Presence (deal .* increased Damage|have .* (Speed|Critical.*))$/, 1), s(/^Minions have .* maximum Life$/, 0.75)],
+  'quivers.json': [s(LEVELS, 3), { ...FLAT, w: 1 }, s(/increased Attack Speed$/, 2), ...CRIT, s(/increased Damage with Bow Skills$/, 1.25), s(/additional Projectile$/, 2), s(/increased Projectile Speed$/, 1)],
+  'wands.json': SPELL, 'staves.json': SPELL, 'sceptres.json': [s(LEVELS, 3), s(/increased Spirit$/, 2), s(/increased Presence Area of Effect$/, 1), s(/^Allies in your Presence (deal .* increased Damage|have .* (Speed|Critical.*))$/, 1), s(/^Minions have .* maximum Life$/, 0.75)],
   'one-hand-maces.json': MACE, 'two-hand-maces.json': MACE,
   ...Object.fromEntries(['bows', 'crossbows', 'quarterstaves', 'spears', 'one-hand-swords', 'two-hand-swords', 'one-hand-axes', 'two-hand-axes', 'daggers', 'claws', 'flails', 'talismans', 'traps'].map((f) => [f + '.json', WEAPON])),
   'jewels.json': [s(/increased (Melee|Attack|Elemental|Fire|Cold|Lightning|Chaos|Projectile|Spell|Trap|Global Physical) Damage$/, 1.3), s(/increased Damage with (Maces|Swords|Bows|Crossbows|Daggers)$/, 1.3), s(/increased Damage with Hits against Rare/, 1.3), s(/Impale Magnitude$/, 1.3),
-    s(/^Minions (deal .* increased Damage|have .* (Critical Damage Bonus|Attack and Cast Speed))$/, 1.3), s(/increased maximum Energy Shield$/, 1.3), s(/increased (Attack|Cast) Speed$/, 1.3), s(/increased Critical Damage Bonus$/, 1.3), s(/Maximum Mana on Kill$/i, 1.3), s(/^Meta Skills gain/, 1.3), s(/Rage on Melee Hit$/, 1.3), s(/additional Projectile when Forking$/, 1.3)],
+    s(/^Minions (deal .* increased Damage|have .* (Critical Damage Bonus|Attack and Cast Speed))$/, 1.3), s(/increased maximum Energy Shield$/, 1.5), s(/increased Attack Speed$/, 1.5), s(/increased Cast Speed$/, 1.3), s(/increased Critical Damage Bonus$/, 1.5),
+    s(/^Minions have .* to all Elemental Resistances$/, 1.1), s(/Maximum Life on Kill$/i, 1.1), s(/^\S+% increased (Area of Effect|Evasion Rating)$/, 1.1), s(/faster start of Energy Shield Recharge$/, 1.1), s(/Maximum Mana on Kill$/i, 1.3), s(/^Meta Skills gain/, 1.3), s(/Rage on Melee Hit$/, 1.3), s(/additional Projectile when Forking$/, 1.3)],
 };
 const DEFENSIVE = /^(boots|gloves|helmets|body-armours|bucklers|targes|crest-shields|tower-shields|foci)\.json$/;
 /** The trade site's own name for each class. */
@@ -74,17 +93,18 @@ const CATEGORY: Record<string, string> = {
 };
 export const canJudge = (file: string) => file in SOUGHT;
 
-/** How good the tier is, 0.1 to 1, with the top tier as 1. Modifiers the data does not list, such as desecrated ones, go by the tier in the text alone. */
-function quality({ m, hit }: Checked) {
+/** How good the tier is, 0.1 to 1. The tier build guides use in this slot is as good as the top one to most buyers. Modifiers the data does not list, such as desecrated ones, go by the tier in the text alone. */
+function quality({ m, hit }: Checked, usual?: number) {
   const tier = m.tier ?? hit?.tier;
   if (!hit || hit.tier !== tier) return tier === undefined ? 0.7 : [1, 0.85, 0.7, 0.5][tier - 1] ?? 0.2;
   const at = (hit.of - hit.tier + 1) / hit.of;
-  return at >= 0.85 ? 1 : at >= 0.6 ? 0.7 : at >= 0.45 ? 0.4 : 0.1;
+  return at >= 0.85 || (usual && usual <= 3 && hit.tier <= usual) ? 1 : at >= 0.6 ? 0.7 : at >= 0.45 ? 0.4 : 0.1;
 }
 const plain = (line: string) => line.replace(/\((-?[\d.]+)[-–](-?[\d.]+)\)/g, '');
 
 export type Call = 'sell' | 'check' | 'skip';
-export interface Part { text: string; points: number; tier?: number }
+/** `level` is the grade Item check gives the modifier, and `share` the percentage of build guides that wear it in this slot. */
+export interface Part { text: string; points: number; tier?: number; level?: Level; share?: number }
 export interface Range { min: number; max?: number }
 /** One line of the trade search, which the page lets people switch off. */
 export interface Filter { key: string; label: string; on: boolean; equipment?: [string, Range]; stat?: { ids: string[]; min: number } }
@@ -93,6 +113,8 @@ export type TradeStats = Record<string, Record<string, string>>;
 const KINDS: Record<string, string> = { e: 'explicit', f: 'fractured', c: 'crafted', d: 'desecrated' };
 const clamp = (n: number) => Math.min(1, Math.max(0, n)), r0 = (n: number) => Math.round(n).toLocaleString('en');
 export const SELL = 3.5, CHECK = 2;
+/** What a mostly weak set of modifiers takes away. */
+const WEAK = 0.3;
 
 /** Judges one rare or magic item. The thresholds were set against about twenty items whose asking prices were looked up by hand, in `tests/sell.test.ts`. */
 export function judge(raw: string, item: Item, checked: Checked[], known: Known, best: Best | undefined, stats: TradeStats): Judged {
@@ -126,16 +148,19 @@ export function judge(raw: string, item: Item, checked: Checked[], known: Known,
   }
 
   let filler = 0, key = false;
-  const wanted: { lines: string[]; points: number; top: boolean }[] = [];
+  const wanted: { lines: string[]; points: number; top: boolean }[] = [], grades: (Rating | null)[] = [];
   for (const c of checked) {
     if (c.m.affix === 'other' && (!c.estimated || /implicit|rune|enchant/i.test(c.m.label))) continue;
-    const q = quality(c), lines = c.m.lines.map(plain), hits = lines.map((l) => sought.find((x) => x.re.test(l))), w = Math.max(0, ...hits.map((h) => h?.w ?? 0)) * (lines.length > 1 ? 0.3 : 1), tier = c.m.tier ?? c.hit?.tier;
-    const points = w * q;
-    if (w >= 2 && q >= 0.7) key = true;
+    const lines = c.m.lines.map(plain), hits = lines.map((l) => sought.find((x) => x.re.test(l))), worn = lines.map((l) => wornBy(file, l));
+    const weight = (i: number) => (hits[i]?.w ?? 0) * (worn[i] && !magic ? pull(lines[i], worn[i]!.share) : 1), main = lines.reduce((a, _, i) => (weight(i) > weight(a) ? i : a), 0);
+    const w = weight(main) * (lines.length > 1 ? 0.3 : 1), q = quality(c, worn[main]?.tier), tier = c.m.tier ?? c.hit?.tier;
+    const points = w * q, grade = rate(c, known);
+    if ((hits[main]?.w ?? 0) >= 2 && q >= 0.7) key = true;
     if (!hits.some(Boolean)) { filler++; continue; }
     const best = tier === 1 && hits.some((h) => h && (h.craft || h.w >= 0.75));
+    grades.push(grade);
     wanted.push({ lines: lines.filter((_, i) => hits[i]?.w || (magic && hits[i])), points: magic && best ? Math.max(1, points) : points, top: best });
-    if (points >= 0.35 || (magic && tier === 1)) good.push({ text: lines.join(', '), points, tier });
+    if (points >= 0.35 || (magic && tier === 1)) good.push({ text: lines.join(', '), points, tier, level: grade?.level ?? undefined, share: worn[main]?.share || undefined });
   }
   let points = good.reduce((a, g) => a + g.points, 0) + wanted.filter((x) => x.points < 0.35).reduce((a, x) => a + x.points, 0);
   // Gear is bought for its defences first. Without them, or one modifier people search for by name, good suffixes do not sell it.
@@ -144,6 +169,9 @@ export function judge(raw: string, item: Item, checked: Checked[], known: Known,
   if (filler) bad.push(`${filler} modifier${filler > 1 ? 's' : ''} buyers rarely search for`);
   const weak = wanted.filter((x) => x.points > 0 && x.points < 0.35).length;
   if (weak) bad.push(`${weak} useful modifier${weak > 1 ? 's' : ''} in a low tier`);
+  // Item check's overall grade only counts against an item. Strong modifiers alone did not sell the items whose prices were looked up.
+  const overall = magic || grades.filter((g) => g?.level).length < 3 ? null : verdict(grades);
+  if (overall?.level === 'weak') { points -= WEAK; bad.push(`${overall.title} for this item level, as Item check grades them`); }
   const free = openSlots(item, checked, known), open = free ? free.prefix + free.suffix : 0;
   if (open && !magic && !item.locked) good.push({ text: `${open} open slot${open > 1 ? 's' : ''} a buyer can still fill`, points: 0 });
 
