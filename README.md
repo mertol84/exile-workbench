@@ -4,7 +4,7 @@ Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
 - Guides: build guides listed on the site, guide editor, guide page (for people who make builds for others)
 - Character: connect character, build planner, passive finder, compare builds, respec plan, ascendancies, gem finder, support upgrades, skill details, resistances, rune finder, rune planner, requirements check, character sheet, stat totals, class compare, glossary
-- Items: gear review, upgrade check, item check, crafting, modifier finder, affix names, item level guide, weapon DPS, armour compare, base finder, unique list, stash search
+- Items: gear review, upgrade check, item check, sell check, crafting, modifier finder, affix names, item level guide, weapon DPS, armour compare, base finder, unique list, stash search
 - Loot: loot filter, filter check, filter compare, drops by area, pickup guide, party split
 - Trade: currency prices, market movers, price range, market index, most traded, price history, league prices, watchlist, exchange calculator, currency table, rank prices, stash value, stash history, currency guide, craft budget
 - Progress: campaign checklist, levelling order, area levels, monster stats, map checklist, waystone check, farming tracker, savings goal, wealth log, temple planner, task list, backup
@@ -18,8 +18,9 @@ Path of Exile 2 tools in one static site, built with Astro, Preact and Node.js.
 
     npm run data:game    # after each game patch
     npm run data:prices  # hourly
+    npm run data:trade   # modifier ids of the trade site, when Path of Building updates them
 
-Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache` folder between price updates; without it the script downloads 7 days of history again (about 100 MB).
+All write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache` folder between price updates; without it the script downloads 7 days of history again (about 100 MB).
 
 `src/lib/calc` follows version 0.28.1 of Path of Building for PoE2 (commit `cce19dd`). For a newer one, carry over by hand what changed in its `src/Modules` and `src/Classes`, then write the game data again with `POB_SRC=<checkout> node scripts/port/data.mjs` and `POB_SRC=<checkout> node scripts/port/enums.mjs`. The answers in `tests/fixtures/pob-*.json.gz` are those of 0.28.1, so the tests that read them show every number the update changes.
 
@@ -46,6 +47,7 @@ Both write to `public/data`, so rebuild and deploy afterwards. Keep the `.cache`
 - Modifier weights are not public, so crafting shows no odds.
 - Gear review estimates tiers from the numbers, because Path of Building codes do not name modifiers.
 - Item check needs text copied with Ctrl+Alt+C, in English.
+- Sell check gives no prices. The modifiers it looks for and its limits in `src/lib/sell.ts` were set by hand on about twenty items whose asking prices were looked up in January 2027 (`tests/fixtures/sell-items.txt`), so check them again when the market changes. Uniques get a trade search without a verdict. The modifier ids in `public/data/trade-stats.json` come from Path of Building; a modifier missing there is left out of the search.
 - Resistances leaves out Armour, because sources disagree on the 1.0 formula.
 - Temple rules for 1.0 are not confirmed, so tiers are set by hand.
 - Rank prices only compares prices. Reforging recipes for 1.0 are not confirmed, so players enter how many items a combine takes.

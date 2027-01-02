@@ -30,6 +30,7 @@ export const GROUPS = [
     { href: '/gear', name: 'Gear review', blurb: 'Rank the modifiers on your equipped gear and find the pieces to replace first.' },
     { href: '/upgrade', name: 'Upgrade check', blurb: 'Paste a new item to see what changes against the one you have equipped.' },
     { href: '/item', name: 'Item check', blurb: 'Paste an item to see its tiers, how well it rolled and what could fill its open slots.' },
+    { href: '/sell', name: 'Sell check', blurb: 'Paste an item to see if it is worth selling, why, and open a trade search for similar ones.' },
     { href: '/crafting', name: 'Crafting', blurb: 'See every modifier a base can roll at your item level and lay out the item you are aiming for.' },
     { href: '/modifiers', name: 'Modifier finder', blurb: 'Search for a modifier and see every item type that can roll it.' },
     { href: '/affixes', name: 'Affix names', blurb: 'Type the name of a magic item to see its modifiers and how good their tiers are.' },

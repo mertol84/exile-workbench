@@ -11,7 +11,7 @@ export const KEPT: Record<string, { name: string; shape: Shape }> = {
   'guide-draft': { name: 'Guide you are writing', shape: 'object' }, 'guide-listed': { name: 'Which listed guide you are updating', shape: 'text' },
   watchlist: { name: 'Watchlist', shape: 'list' }, temple: { name: 'Temple layout', shape: 'text' }, league: { name: 'League', shape: 'text' },
   'rune-planner': { name: 'Rune planner', shape: 'object' }, requirements: { name: 'Requirements check', shape: 'object' }, maps: { name: 'Map checklists', shape: 'list' }, tasks: { name: 'Task list', shape: 'list' },
-  'item-check': { name: 'Item check', shape: 'text' }, wealth: { name: 'Wealth log', shape: 'object' }, split: { name: 'Party split', shape: 'object' },
+  'item-check': { name: 'Item check', shape: 'text' }, 'sell-check': { name: 'Sell check', shape: 'text' }, wealth: { name: 'Wealth log', shape: 'object' }, split: { name: 'Party split', shape: 'object' },
 };
 const shapeOf = (v: unknown): Shape | null => (Array.isArray(v) ? 'list' : v && typeof v === 'object' ? 'object' : typeof v === 'string' ? 'text' : null);
 

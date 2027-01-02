@@ -1,0 +1,8 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Tool from '../components/Sell';
+---
+<Layout title="Sell check" description="Paste a Path of Exile 2 item to see if it is worth selling, why, and open a trade search for similar items.">
+  <div class="intro"><h1>Sell check</h1><p class="muted">Hover an item in game, press Ctrl+Alt+C, and paste it here. You see if it is worth listing and why, with a trade search for similar items.</p></div>
+  <Tool client:load />
+</Layout>

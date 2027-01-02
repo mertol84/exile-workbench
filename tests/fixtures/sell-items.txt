@@ -1,0 +1,651 @@
+Item Class: Staves
+Rarity: Rare
+Soul Roar
+Paralysing Staff
+--------
+Requires: Level 62, 96 Int
+--------
+Item Level: 80
+--------
+Grants Skill: Level 18 Enervating Nova
+--------
+{ Prefix Modifier "Sorceror's" (Tier: 1) — Caster, Gem }
++4 to Level of all Spell Skills
+{ Suffix Modifier "of Elation" (Tier: 4) — Mana }
+59(45-59)% increased Mana Regeneration Rate
+{ Suffix Modifier "of Talent" (Tier: 7) — Caster, Speed }
+16(14-18)% increased Cast Speed
+{ Suffix Modifier "of Infusion" (Tier: 6) — Mana }
+Gain 8(6-9) Mana per enemy killed
+Item Class: Crest Shields
+Rarity: Magic
+Anointed Blacksteel Crest Shield of Corundum Skin
+--------
+Block chance: 25%
+Armour: 171 (augmented)
+Energy Shield: 49 (augmented)
+--------
+Requires: Level 80, 63 Str, 63 Int
+--------
+Item Level: 82
+--------
+Grants Skill: Raise Shield
+--------
+{ Prefix Modifier "Anointed" (Tier: 6) — Armour, Energy Shield }
++26(17-46) to Armour
++9(9-15) to maximum Energy Shield
+{ Suffix Modifier "of Corundum Skin" (Tier: 2) }
++242(207-253) to Stun Threshold
+Item Class: One Hand Swords
+Rarity: Magic
+Molten Shortsword of Ruin
+--------
+Physical Damage: 43-79
+Fire Damage: 18-34 (fire)
+Critical Hit Chance: 7.45% (augmented)
+Attacks per Second: 1.45
+--------
+Requires: Level 79, 82 (unmet) Str, 102 (unmet) Dex
+--------
+Item Level: 82
+--------
+{ Implicit Modifier }
+Ignites you inflict deal Damage 24(15-25)% faster
+--------
+{ Suffix Modifier "of Ruin" (Tier: 2) — Attack, Critical }
+49(47-56)% increased Critical Hit Chance
+Item Class: One Hand Maces
+Rarity: Magic
+Humming Flanged Mace of the Apt
+--------
+Physical Damage: 48-72
+Lightning Damage: 1-4 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.45
+--------
+Requires: Level 67, 107 (augmented) Str
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Humming" (Tier: 10) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 4(4-6) Lightning Damage
+{ Suffix Modifier "of the Apt" (Tier: 4) }
+20% reduced Attribute Requirements
+Item Class: Talismans
+Rarity: Magic
+Chilled Jade Talisman of the Locust
+--------
+Physical Damage: 92-138
+Cold Damage: 6-12 (cold)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.10
+--------
+Requires: Level 78, 109 (unmet) Str, 65 Int
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Chilled" (Tier: 9) — Damage, Elemental, Cold, Attack }
+Adds 6(5-8) to 12(8-13) Cold Damage
+{ Suffix Modifier "of the Locust" (Tier: 4) — Life, Physical, Attack }
+Leeches 6.28(6-6.9)% of Physical Damage as Life
+Item Class: Rings
+Rarity: Rare
+Victory Gyre
+Unset Ring
+--------
+Requires: Level 60
+--------
+Item Level: 81
+--------
+{ Implicit Modifier }
+Grants 1 additional Skill Slot
+--------
+{ Prefix Modifier "Magmatic" (Tier: 1) — Damage, Elemental, Fire }
+38(35-40)% increased Fire Damage
+{ Prefix Modifier "Vile" (Tier: 1) — Damage, Chaos }
+40(35-40)% increased Chaos Damage
+{ Suffix Modifier "of the Phantom" (Tier: 1) — Attribute }
++32(31-33) to Dexterity
+{ Suffix Modifier "of the Gorilla" (Tier: 4) — Attribute }
++21(21-24) to Strength
+{ Suffix Modifier "of Variegation" (Tier: 2) — Elemental, Fire, Cold, Lightning, Resistance }
++12(12-14)% to all Elemental Resistances
+Item Class: Two Hand Swords
+Rarity: Magic
+Twilight Longsword of the Champion
+--------
+Physical Damage: 48-101
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.25
+--------
+Requires: Level 59, 62 Str, 44 (unmet) Dex
+--------
+Sockets: J 
+--------
+Item Level: 82
+--------
+{ Implicit Modifier }
+Bejewelled
+--------
+{ Suffix Modifier "of the Champion" (Tier: 1) }
+Causes 71(71-80)% increased Stun Buildup
+Item Class: Two Hand Swords
+Rarity: Magic
+Ranger's Balanced Longsword of Nourishment
+--------
+Physical Damage: 92-124
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.20
+--------
+Requires: Level 79, 104 (unmet) Str, 74 (unmet) Dex
+--------
+Item Level: 82
+--------
+Grants Skill: Parry
+--------
+{ Prefix Modifier "Ranger's" (Tier: 2) — Attack }
++433(347-450) to Accuracy Rating
+{ Suffix Modifier "of Nourishment" (Tier: 1) — Life, Attack }
+Grants 5 Life per Enemy Hit
+Item Class: Two Hand Maces
+Rarity: Rare
+Agony Thresher
+Fanatic Greathammer
+--------
+Physical Damage: 133-181 (augmented)
+Fire Damage: 52-78 (fire)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.05
+--------
+Requires: Level 78, 163 (unmet) Str
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Attack }
+Strikes deal Splash Damage
+--------
+{ Prefix Modifier "Incinerating" (Tier: 4) — Damage, Elemental, Fire, Attack }
+Adds 52(51-64) to 78(77-98) Fire Damage
+{ Prefix Modifier "Champion's" (Tier: 4) — Damage, Physical, Attack }
+45(45-54)% increased Physical Damage
++102(98-123) to Accuracy Rating
+{ Suffix Modifier "of Assimilation" (Tier: 1) — Mana }
+Gain 37(36-45) Mana per enemy killed
+{ Suffix Modifier "of Cracking" (Tier: 2) }
+Break 69(50-75)% increased Armour
+{ Suffix Modifier "of the Combatant" (Tier: 3) }
+Causes 59(51-60)% increased Stun Buildup
+Item Class: One Hand Swords
+Rarity: Magic
+Devastating Dark Blade
+--------
+Physical Damage: 33-69
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.45
+--------
+Requires: Level 64, 51 Str, 72 (unmet) Dex
+--------
+Item Level: 82
+--------
+{ Implicit Modifier }
+Grants 3(2-3) Rage on Hit
+{ Implicit Modifier }
+Gains 1 to 2 Added Chaos damage per Rage
+--------
+{ Prefix Modifier "Devastating" (Tier: 1) — Damage, Elemental, Fire, Cold, Lightning }
+93(87-100)% increased Elemental Damage with Attacks
+Item Class: Gloves
+Rarity: Magic
+Crocodile's Massive Mitts of Furring
+--------
+Armour: 264 (augmented)
+--------
+Requires: Level 80, 101 (unmet) Str
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Crocodile's" (Tier: 1) — Life, Armour }
+41(39-42)% increased Armour
++47(42-49) to maximum Life
+{ Suffix Modifier "of Furring" (Tier: 1) — Armour, Elemental }
++39(38-43)% of Armour also applies to Elemental Damage
+Item Class: Body Armours
+Rarity: Rare
+Storm Salvation
+Utzaal Cuirass
+--------
+Armour: 1435 (augmented)
+--------
+Requires: Level 75, 121 (unmet) Str
+--------
+Item Level: 80
+--------
+{ Implicit Modifier }
+34(30-40)% increased Stun Threshold
+--------
+{ Prefix Modifier "Crocodile's" (Tier: 1) — Life, Armour }
+40(39-42)% increased Armour
++47(42-49) to maximum Life
+{ Prefix Modifier "Pangolin's" (Tier: 3) — Armour }
++48(42-57) to Armour
+30(27-32)% increased Armour
+{ Desecrated Prefix Modifier "Impervious" (Tier: 1) — Armour }
++300(278-310) to Armour
+{ Suffix Modifier "of the Antidote" (Tier: 1) — Chaos, Ailment }
+60(60-56)% reduced Poison Duration on you
+{ Suffix Modifier "of the Gorilla" (Tier: 4) — Attribute }
++23(21-24) to Strength
+{ Crafted Suffix Modifier "of the Maelstrom" (Tier: 3) — Elemental, Lightning, Resistance }
++31(31-35)% to Lightning Resistance
+Item Class: Gloves
+Rarity: Unique
+Painter's Servant
+Torn Gloves
+--------
+Quality: +20% (augmented)
+Energy Shield: 15 (augmented)
+--------
+Requires: Level 30
+--------
+Sockets: S S 
+--------
+Item Level: 81
+--------
+36% increased Armour, Evasion and Energy Shield (rune)
+--------
+{ Unique Modifier — Damage, Elemental, Fire }
+Gain 10(5-10)% of Elemental Damage as Extra Fire Damage
+{ Unique Modifier — Damage, Elemental, Lightning }
+Gain 10(5-10)% of Elemental Damage as Extra Lightning Damage
+{ Unique Modifier — Damage, Elemental, Cold }
+Gain 10(5-10)% of Elemental Damage as Extra Cold Damage
+{ Unique Modifier }
+33% of Elemental Damage Converted to Fire Damage
+{ Unique Modifier }
+33% of Elemental Damage Converted to Lightning Damage
+{ Unique Modifier }
+33% of Elemental Damage Converted to Cold Damage
+--------
+Bloodshed on the crimson shores,
+longing for the endless sea.
+Treasures, life, I'd give it all
+just to capture thee.
+--------
+Corrupted
+Item Class: Belts
+Rarity: Rare
+Domination Clasp
+Plate Belt
+--------
+Requires: Level 56
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Armour }
++149(140-180) to Armour
+{ Implicit Modifier — Charm }
+Has 2(1-2) Charm Slots
+--------
+{ Prefix Modifier "Robust" (Tier: 5) — Life }
++84(80-99) to maximum Life
+{ Prefix Modifier "Exciting" (Tier: 3) — Mana }
+27(23-28)% increased Flask Mana Recovery rate
+{ Suffix Modifier "of the Ice" (Tier: 2) — Elemental, Cold, Resistance }
++39(36-40)% to Cold Resistance
+{ Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }
++35(31-35)% to Fire Resistance
+{ Suffix Modifier "of the Lion" (Tier: 6) — Attribute }
++17(17-20) to Strength
+Item Class: Rings
+Rarity: Unique
+Grip of Kulemak
+Abyssal Signet
+--------
+Item Level: 79
+--------
+{ Implicit Modifier }
+Inflict Abyssal Wasting on Hit
+--------
+{ Unique Modifier — Aura }
+24(30-20)% reduced Presence Area of Effect
+{ Unique Modifier }
+26(30-20)% reduced Light Radius
+{ Unique Modifier }
+30(30-40)% increased Immobilisation buildup against targets affected by Abyssal Wasting
+{ Unique Modifier }
+38(30-40)% increased maximum Energy Shield
+24(15-25)% faster start of Energy Shield Recharge
+{ Unique Modifier }
+You and Allies in your Presence have +17(17-23)% to Chaos Resistance
+{ Unique Modifier }
+Abyssal Wasting also applies -10(-15--10)% to Lightning Resistance
+--------
+Drink deeply of the Well.
+Let the Abyss coil within.
+Item Class: Quarterstaves
+Rarity: Rare
+Sorrow Pile
+Lunar Quarterstaff
+--------
+Quality: +20% (augmented)
+Physical Damage: 262-567 (augmented)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.75 (augmented)
+--------
+Requires: Level 72, 115 (unmet) Dex, 46 Int
+--------
+Sockets: S S 
+--------
+Item Level: 80
+--------
+36% increased Physical Damage (rune)
+--------
+{ Implicit Modifier }
+Freeze you inflict can be Consumed +1 times before being removed
+--------
+{ Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+Adds 37(34-51) to 84(58-86) Physical Damage
+{ Prefix Modifier "Bloodthirsty" (Tier: 4) — Damage, Physical, Attack }
+134(110-134)% increased Physical Damage
+{ Desecrated Prefix Modifier "Kurgal's" (Tier: 1) — Damage, Elemental, Cold, Attack }
+Hits with this Weapon Penetrate 18(15-25)% Cold Resistance
+{ Fractured Suffix Modifier "of the Combatant" (Tier: 3) }
+Causes 51(51-60)% increased Stun Buildup
+{ Suffix Modifier "of Radiance" (Tier: 1) — Attack }
++55(41-60) to Accuracy Rating
+15% increased Light Radius
+{ Crafted Suffix Modifier "of Infamy" (Tier: 2) — Attack, Speed }
+25(23-25)% increased Attack Speed
+--------
+Fractured Item
+Item Class: Daggers
+Rarity: Rare
+Behemoth Fang
+Honed Dagger
+--------
+Physical Damage: 35-82 (augmented)
+Cold Damage: 17-26 (cold)
+Critical Hit Chance: 15.00%
+Attacks per Second: 1.90
+--------
+Requires: Level 72, 88 (unmet) Dex, 67 Int
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Serrated" (Tier: 7) — Damage, Physical, Attack }
+61(50-64)% increased Physical Damage
+{ Prefix Modifier "Freezing" (Tier: 6) — Damage, Elemental, Cold, Attack }
+Adds 17(17-20) to 26(26-32) Cold Damage
+{ Suffix Modifier "of Battle" (Tier: 2) — Attack }
++3 to Level of all Melee Skills
+{ Suffix Modifier "of the Champion" (Tier: 1) }
+Causes 78(71-80)% increased Stun Buildup
+{ Suffix Modifier "of the Desperate" (Tier: 1) — Mana, Physical, Attack }
+Leeches 8.52(8-8.9)% of Physical Damage as Mana
+Item Class: Gloves
+Rarity: Rare
+Sorrow Hand
+Sirenscale Gloves
+--------
+Energy Shield: 218 (augmented)
+--------
+Requires: Level 80, 101 Int
+--------
+Sockets: S 
+--------
+Item Level: 82
+--------
+18% increased Armour, Evasion and Energy Shield (rune)
+--------
+{ Prefix Modifier "Blazing" (Tier: 1) — Energy Shield }
++60(48-60) to maximum Energy Shield
+{ Desecrated Prefix Modifier "Chalybeous" (Tier: 1) — Mana }
++117(105-124) to maximum Mana
+{ Crafted Prefix Modifier "Dauntless" (Tier: 3) — Energy Shield }
+73(68-79)% increased Energy Shield
+{ Fractured Suffix Modifier "of the Yeti" (Tier: 5) — Elemental, Cold, Resistance }
++21(21-25)% to Cold Resistance
+{ Fractured Suffix Modifier "of the Wind" (Tier: 1) — Attribute }
++35(34-36) to Dexterity
+{ Suffix Modifier "of the Volcano" (Tier: 3) — Elemental, Fire, Resistance }
++33(31-35)% to Fire Resistance
+--------
+Fractured Item
+Item Class: Two Hand Maces
+Rarity: Rare
+Phoenix Grinder
+Ironwood Greathammer
+--------
+Physical Damage: 117-206 (augmented)
+Cold Damage: 63-99 (cold)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.05
+--------
+Requires: Level 77, 163 (unmet) Str
+--------
+Item Level: 80
+--------
+{ Implicit Modifier }
+Causes 42(30-50)% increased Stun Buildup
+--------
+{ Prefix Modifier "Annealed" (Tier: 4) — Damage, Physical, Attack }
+Adds 27(17-27) to 38(30-45) Physical Damage
+{ Prefix Modifier "Polar" (Tier: 3) — Damage, Elemental, Cold, Attack }
+Adds 63(55-74) to 99(84-111) Cold Damage
+{ Suffix Modifier "of the Vampire" (Tier: 1) — Life, Physical, Attack }
+Leeches 9.84(9-9.9)% of Physical Damage as Life
+{ Suffix Modifier "of Glory" (Tier: 2) — Life }
+Gain 55(54-68) Life per enemy killed
+Item Class: Gloves
+Rarity: Rare
+Entropy Touch
+Sirenscale Gloves
+--------
+Quality: +20% (augmented)
+Energy Shield: 263 (augmented)
+--------
+Requires: Level 80, 101 Int
+--------
+Sockets: S 
+--------
+Item Level: 80
+--------
+18% increased Armour, Evasion and Energy Shield (rune)
+--------
+{ Prefix Modifier "Indomitable" (Tier: 2) — Energy Shield }
+91(80-91)% increased Energy Shield
+{ Prefix Modifier "Rotund" (Tier: 3) — Life }
++102(100-119) to maximum Life
+{ Prefix Modifier "Blazing" (Tier: 1) — Energy Shield }
++51(48-60) to maximum Energy Shield
+{ Fractured Suffix Modifier "of Devouring" (Tier: 2) — Mana }
+Gain 34(28-35) Mana per enemy killed
+{ Suffix Modifier "of the Tempest" (Tier: 4) — Elemental, Lightning, Resistance }
++30(26-30)% to Lightning Resistance
+{ Desecrated Suffix Modifier "of Kurgal" (Tier: 1) — Critical }
+12(10-15)% chance to Gain Arcane Surge when you deal a Critical Hit
+--------
+Fractured Item
+Item Class: Gloves
+Rarity: Rare
+Blood Mitts
+Sirenscale Gloves
+--------
+Quality: +20% (augmented)
+Energy Shield: 219 (augmented)
+--------
+Requires: Level 80, 101 Int
+--------
+Sockets: S 
+--------
+Item Level: 80
+--------
+18% increased Armour, Evasion and Energy Shield (rune)
+--------
+{ Fractured Prefix Modifier "Discharging" (Tier: 2) — Damage, Elemental, Lightning, Attack }
+Adds 2(1-3) to 50(48-59) Lightning damage to Attacks
+{ Prefix Modifier "Pulsing" (Tier: 2) — Energy Shield }
++42(42-47) to maximum Energy Shield
+{ Crafted Prefix Modifier "Dauntless" (Tier: 3) — Energy Shield }
+72(68-79)% increased Energy Shield
+{ Suffix Modifier "of the Lamprey" (Tier: 2) — Life, Physical, Attack }
+Leech 8.7(8-8.9)% of Physical Attack Damage as Life
+{ Suffix Modifier "of Ruin" (Tier: 1) — Critical }
+30(30-34)% increased Critical Hit Chance
+{ Desecrated Suffix Modifier "of the Whelpling" (Tier: 8) — Elemental, Fire, Resistance }
++9(6-10)% to Fire Resistance
+--------
+Fractured Item
+Item Class: Two Hand Maces
+Rarity: Magic
+Carbonising Tawhoan Greatclub of Shattering
+--------
+Physical Damage: 103-140
+Fire Damage: 136-197 (fire)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.10
+--------
+Requires: Level 78, 163 (unmet) Str
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Attack }
+Warcries Empower an additional Attack
+--------
+{ Prefix Modifier "Carbonising" (Tier: 1) — Damage, Elemental, Fire, Attack }
+Adds 136(123-143) to 197(187-216) Fire Damage
+{ Suffix Modifier "of Shattering" (Tier: 1) }
+Break 88(76-100)% increased Armour
+Item Class: Gloves
+Rarity: Rare
+Mind Grasp
+Sirenscale Gloves
+--------
+Energy Shield: 97 (augmented)
+--------
+Requires: Level 80, 101 Int
+--------
+Sockets: S 
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Opalescent" (Tier: 3) — Mana }
++86(80-89) to maximum Mana
+{ Prefix Modifier "Pulsing" (Tier: 2) — Energy Shield }
++43(42-47) to maximum Energy Shield
+{ Desecrated Prefix Modifier "Robust" (Tier: 4) — Life }
++90(80-99) to maximum Life
+{ Suffix Modifier "of the Vampire" (Tier: 1) — Life, Physical, Attack }
+Leech 9.66(9-9.9)% of Physical Attack Damage as Life
+{ Suffix Modifier "of the Yeti" (Tier: 5) — Elemental, Cold, Resistance }
++22(21-25)% to Cold Resistance
+{ Suffix Modifier "of the Maelstrom" (Tier: 3) — Elemental, Lightning, Resistance }
++34(31-35)% to Lightning Resistance
+Item Class: Gloves
+Rarity: Rare
+Corruption Hand
+Sirenscale Gloves
+--------
+Quality: +20% (augmented)
+Energy Shield: 204 (augmented)
+--------
+Requires: Level 80, 101 Int
+--------
+Sockets: S 
+--------
+Item Level: 80
+--------
+18% increased Armour, Evasion and Energy Shield (rune)
+--------
+{ Prefix Modifier "Blazing" (Tier: 1) — Energy Shield }
++55(48-60) to maximum Energy Shield
+{ Prefix Modifier "Exarch's" (Tier: 2) — Life, Energy Shield }
+38(33-38)% increased Energy Shield
++33(33-41) to maximum Life
+{ Prefix Modifier "Aqua" (Tier: 4) — Mana }
++74(65-79) to maximum Mana
+{ Suffix Modifier "of the Virtuoso" (Tier: 1) — Attribute }
++31(31-33) to Intelligence
+{ Suffix Modifier "of the Kiln" (Tier: 5) — Elemental, Fire, Resistance }
++22(21-25)% to Fire Resistance
+{ Desecrated Suffix Modifier "of the Tempest" (Tier: 4) — Elemental, Lightning, Resistance }
++26(26-30)% to Lightning Resistance
+Item Class: Gloves
+Rarity: Rare
+Rage Fingers
+Sirenscale Gloves
+--------
+Energy Shield: 54
+--------
+Requires: Level 80, 101 Int
+--------
+Sockets: S 
+--------
+Item Level: 80
+--------
+{ Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+Adds 12(12-19) to 23(22-32) Physical Damage to Attacks
+{ Prefix Modifier "Opalescent" (Tier: 3) — Mana }
++81(80-89) to maximum Mana
+{ Prefix Modifier "Arcing" (Tier: 4) — Damage, Elemental, Lightning, Attack }
+Adds 2(1-2) to 39(33-40) Lightning damage to Attacks
+{ Suffix Modifier "of the Sage" (Tier: 3) — Attribute }
++26(25-27) to Intelligence
+{ Suffix Modifier "of the Yeti" (Tier: 5) — Elemental, Cold, Resistance }
++25(21-25)% to Cold Resistance
+{ Desecrated Suffix Modifier "of Ulaman" (Tier: 1) — Elemental, Lightning, Chaos, Resistance }
++16(13-17)% to Lightning and Chaos Resistances
+Item Class: Gloves
+Rarity: Rare
+Horror Paw
+Sirenscale Gloves
+--------
+Quality: +20% (augmented)
+Energy Shield: 129 (augmented)
+--------
+Requires: Level 80, 101 Int
+--------
+Sockets: S 
+--------
+Item Level: 80
+--------
+{ Prefix Modifier "Annealed" (Tier: 4) — Damage, Physical, Attack }
+Adds 10(6-10) to 17(12-17) Physical Damage to Attacks
+{ Prefix Modifier "Discharging" (Tier: 2) — Damage, Elemental, Lightning, Attack }
+Adds 3(1-3) to 49(48-59) Lightning damage to Attacks
+{ Prefix Modifier "Unassailable" (Tier: 1) — Energy Shield }
+99(92-100)% increased Energy Shield
+{ Suffix Modifier "of the Vampire" (Tier: 1) — Life, Physical, Attack }
+Leech 9.3(9-9.9)% of Physical Attack Damage as Life
+{ Suffix Modifier "of Dueling" (Tier: 1) — Attack }
++2 to Level of all Melee Skills
+{ Desecrated Suffix Modifier "of Amanamu" (Tier: 1) — Elemental, Fire, Chaos, Resistance }
++16(13-17)% to Fire and Chaos Resistances
+Item Class: Gloves
+Rarity: Rare
+Vengeance Mitts
+Pauascale Gloves
+--------
+Quality: +20% (augmented)
+Energy Shield: 158 (augmented)
+--------
+Requires: Level 59, 56 Int
+--------
+Sockets: S 
+--------
+Item Level: 80
+--------
+18% increased Armour, Evasion and Energy Shield (rune)
+--------
+{ Prefix Modifier "Opalescent" (Tier: 3) — Mana }
++89(80-89) to maximum Mana
+{ Prefix Modifier "Dauntless" (Tier: 3) — Energy Shield }
+79(68-79)% increased Energy Shield
+{ Desecrated Prefix Modifier "Glowing" (Tier: 4) — Energy Shield }
++33(31-35) to maximum Energy Shield
+{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }
++37(36-40)% to Fire Resistance
+{ Suffix Modifier "of the Thunderhead" (Tier: 5) — Elemental, Lightning, Resistance }
++22(21-25)% to Lightning Resistance
+{ Suffix Modifier "of the Virtuoso" (Tier: 1) — Attribute }
++31(31-33) to Intelligence
