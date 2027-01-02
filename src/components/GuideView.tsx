@@ -5,7 +5,7 @@ import { copy, save, useSaved } from '../lib/store';
 import { url } from '../lib/url';
 import { Tree, type Build, type TreeData } from '../lib/tree';
 import { decodeBuild, idsParam, skillsParam } from '../lib/share';
-import { blocks, cleanGuide, RATINGS, readGuideFile, safeLink, unpackGuide, videoId, type Guide, type Stage } from '../lib/guide';
+import { blocks, cleanGuide, partsOf, RATINGS, readGuideFile, safeLink, unpackGuide, videoId, type Guide, type Part, type Section, type Stage } from '../lib/guide';
 import { SITE } from '../data/site';
 import { GUIDE_PICTURES } from '../data/guidePictures';
 import { INK, TreeMap, type Layer } from './Passives';
@@ -31,7 +31,17 @@ async function fetchGuide(src: string): Promise<Guide> {
 const jump = (id: string) => { const el = document.getElementById(id); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); };
 
 function Written({ body }: { body: string }) {
-  return <div class="gd-text">{blocks(body).map((b, i) => (b.k === 'list' ? <ul key={i}>{b.items.map((t, n) => <li key={n}>{t}</li>)}</ul> : b.k === 'h' ? <h4 key={i}>{b.t}</h4> : <p key={i}>{b.t}</p>))}</div>;
+  return <div class="gd-text">{blocks(body).map((b, i) => (b.k === 'list' ? <ul key={i}>{b.items.map((t, n) => <li key={n}>{t}</li>)}</ul> : b.k === 'steps' ? <ol key={i}>{b.items.map((t, n) => <li key={n}>{t}</li>)}</ol> : b.k === 'h' ? <h4 key={i}>{b.t}</h4> : <p key={i}>{b.t}</p>))}</div>;
+}
+/** One written part of the guide. Several sections that belong together share it, one shown at a time. */
+function PartView({ id, part }: { id: string; part: Part<Section> }) {
+  const [at, setAt] = useState(0), shown = part.of[Math.min(at, part.of.length - 1)], { section } = shown;
+  return <section id={id} tabIndex={-1} class="gd-block gd-part">
+    {part.title.trim() && <h2 class="big">{part.title}</h2>}
+    {part.of.length > 1 && <div class="chips gd-tabs" role="group" aria-label={`Parts of ${part.title}`}>{part.of.map(({ tab }, i) => <button key={i} type="button" aria-pressed={part.of[i] === shown} onClick={() => setAt(i)}>{tab}</button>)}</div>}
+    {part.of.length > 1 && <h3 class="gd-tab-name">{shown.tab}</h3>}
+    {section.picture && <Picture name={section.picture} />}<Written key={at} body={section.body} />
+  </section>;
 }
 function Video({ link }: { link: string }) {
   const id = videoId(link), [on, setOn] = useState(false);
@@ -100,8 +110,8 @@ function Shown({ g, tree, data, draft, slug }: { g: Guide; tree: Tree; data: Tre
   };
   const last = builds.findLast((b) => b) ?? null, cls = last && tree.cls(last.cls), asc = cls?.ascendancies.find((a) => a.id === last!.asc)?.name;
   useEffect(() => { if (g.title) document.title = `${g.title} | ${SITE}`; }, [g.title]);
-  const rated = RATINGS.filter(([key]) => g.ratings[key]), sections = g.sections.map((s, i) => ({ ...s, id: `gd-part-${i}` })).filter((s) => s.title.trim() || s.body.trim() || s.picture);
-  const parts = [g.video && ['gd-video', 'Video'], (g.pros.length > 0 || g.cons.length > 0) && ['gd-verdict', 'Strengths'], stage && ['gd-build', 'The build'], ...sections.map((s) => [s.id, s.title || 'More'])].filter(Boolean) as string[][];
+  const rated = RATINGS.filter(([key]) => g.ratings[key]), sections = partsOf(g.sections.filter((s) => s.title.trim() || s.body.trim() || s.picture)).map((part, i) => ({ id: `gd-part-${i}`, part }));
+  const parts = [g.video && ['gd-video', 'Video'], (g.pros.length > 0 || g.cons.length > 0) && ['gd-verdict', 'Strengths'], stage && ['gd-build', 'The build'], ...sections.map((s) => [s.id, s.part.title || 'More'])].filter(Boolean) as string[][];
   return <article class="gd-page">
     {draft && <p class="notice gd-draft">This is a preview of the guide you are writing. <a href={url('/guide-editor')}>Back to the editor</a></p>}
     <header class="gd-hero">
@@ -135,7 +145,7 @@ function Shown({ g, tree, data, draft, slug }: { g: Guide; tree: Tree; data: Tre
       {g.stages.length > 1 && <div class="chips gd-stages" role="group" aria-label="Stage">{g.stages.map((s, i) => <button key={i} type="button" aria-pressed={i === at} onClick={() => setChosen(i)}><strong>{s.name || `Stage ${i + 1}`}</strong><span class="small">Level {s.level}</span></button>)}</div>}
       <StageView key={at} tree={tree} stage={stage} build={builds[at]} second={seconds[at]} before={at > 0 ? builds[at - 1] : null} beforeSecond={at > 0 ? seconds[at - 1] : NONE} beforeName={at > 0 ? g.stages[at - 1].name || `stage ${at}` : ''} />
     </section>}
-    {sections.map((s) => <section key={s.id} id={s.id} tabIndex={-1} class="gd-block gd-part">{s.title.trim() && <h2 class="big">{s.title}</h2>}{s.picture && <Picture name={s.picture} />}<Written body={s.body} /></section>)}
+    {sections.map((s) => <PartView key={s.id} {...s} />)}
     <div class="gd-end">
       <div><h2>Play this build</h2><p class="muted">Open it in the planner to follow the passives on your own character, or compare it with the build you already have.</p>
         <div class="row">{stage?.b && <a class="button main" href={plannerLink(g.stages.at(-1)!)}>Open in the planner</a>}<a class="button" href={url('/compare')}>Compare builds</a></div></div>

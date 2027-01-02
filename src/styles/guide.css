@@ -74,8 +74,10 @@
 .gd-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; max-width: 46rem; font-size: 1.0625rem; line-height: 1.6; overflow-wrap: anywhere; }
 .gd-text p { white-space: pre-line; }
 .gd-text h4 { margin-top: .6rem; font: 500 1.5rem/1.1 var(--display); color: var(--rare); }
-.gd-text ul { margin: 0; padding-left: 1.3rem; display: grid; gap: .35rem; }
+.gd-text :is(ul, ol) { margin: 0; padding-left: 1.3rem; display: grid; gap: .35rem; }
+.gd-text ol { padding-left: 1.7rem; }
 .gd-text li::marker { color: var(--verdigris); }
+.gd-tab-name { font-size: 1.9rem; color: var(--rare); }
 .gd-picture { margin: 0; max-width: 46rem; display: grid; gap: .5rem; }
 .gd-picture img { display: block; width: 100%; height: auto; border: 1px solid var(--ledge); }
 .gd-stage > .gd-text { font-size: 1rem; }
