@@ -8,6 +8,7 @@
     "preview": "astro preview",
     "test": "node --test tests/*.test.ts",
     "data:game": "node scripts/update-game-data.mjs",
+    "data:trade": "node scripts/update-trade-stats.mjs",
     "data:prices": "node scripts/update-prices.mjs",
     "start": "astro dev"
   },
