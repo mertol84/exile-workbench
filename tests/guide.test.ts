@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { GUIDE_PICTURES } from '../src/data/guidePictures.ts';
-import { blocks, cleanGuide, describe, emptyGuide, fileName, guideFile, missing, packGuide, parseLines, parseSkills, readGuideFile, safeLink, skillsText, unpackGuide, videoId, type Guide } from '../src/lib/guide.ts';
+import { blocks, cleanGuide, describe, emptyGuide, fileName, guideFile, missing, packGuide, parseLines, parseSkills, partsOf, readGuideFile, safeLink, skillsText, unpackGuide, videoId, type Guide } from '../src/lib/guide.ts';
 import { decodeBuild, idsParam, readIdsParam, readSkillsParam, skillsParam } from '../src/lib/share.ts';
 import { Tree } from '../src/lib/tree.ts';
 import { fromSaved, spent } from '../src/lib/weaponSets.ts';
@@ -98,4 +98,15 @@ test('a description for a video', () => {
 
 test('every guide picture has its file', () => {
   for (const name of Object.keys(GUIDE_PICTURES)) assert.ok(existsSync(new URL(`../public/guides/${name}.webp`, import.meta.url)), name);
+});
+
+test('sections whose headings start the same way share one part', () => {
+  const s = (title: string) => ({ title, body: title });
+  const names = (titles: string[]) => partsOf(titles.map(s)).map((p) => [p.title, ...p.of.map((x) => x.tab)]);
+  assert.deepEqual(names(['Mana', 'Crafting: Overview', 'Crafting: Ring', 'Abyss']), [['Mana', 'Mana'], ['Crafting', 'Overview', 'Ring'], ['Abyss', 'Abyss']]);
+  assert.deepEqual(names(['Crafting: Ring', 'Mana', 'Crafting: Belt']), [['Crafting: Ring', 'Ring'], ['Mana', 'Mana'], ['Crafting: Belt', 'Belt']]);
+  assert.deepEqual(names(['', '', 'At 10:30', 'At 10:40', ': x']).map((n) => n[0]), ['', '', 'At 10:30', 'At 10:40', ': x']);
+});
+test('lines that start with a number are steps', () => {
+  assert.deepEqual(blocks('1. Buy\n2. Use\n- Note\n\n30 bases'), [{ k: 'steps', items: ['Buy', 'Use'] }, { k: 'list', items: ['Note'] }, { k: 'p', t: '30 bases' }]);
 });

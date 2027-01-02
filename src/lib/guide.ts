@@ -24,7 +24,7 @@ export interface Guide {
 export const TAGS = ['League starter', 'Beginner friendly', 'Budget', 'Endgame', 'Bossing', 'Mapping', 'Hardcore', 'Solo self-found'];
 export const SECTION_IDEAS = ['How it plays', 'Levelling', 'Gear priorities', 'Skill rotation', 'Defences', 'Bossing', 'Mapping', 'Common mistakes', 'Questions and answers'];
 export const STAGE_IDEAS = ['Campaign', 'Early maps', 'Endgame'];
-export const MAX = { title: 90, author: 40, link: 300, patch: 20, summary: 600, budget: 80, tags: 6, tag: 24, points: 8, point: 160, stages: 8, stage: 40, notes: 3000, skills: 12, supports: 5, name: 80, items: 24, lines: 24, line: 300, /** Passives of one weapon set. */ set: 60, sections: 16, heading: 60, body: 8000 };
+export const MAX = { title: 90, author: 40, link: 300, patch: 20, summary: 600, budget: 80, tags: 6, tag: 24, points: 8, point: 160, stages: 8, stage: 40, notes: 3000, skills: 12, supports: 5, name: 80, items: 24, lines: 24, line: 300, /** Passives of one weapon set. */ set: 60, sections: 30, heading: 60, body: 8000 };
 
 export const emptyGuide = (patch = ''): Guide => ({ title: '', author: '', link: '', video: '', patch, summary: '', budget: '', tags: [], ratings: {}, pros: [], cons: [], stages: [], sections: [] });
 
@@ -141,16 +141,28 @@ export function parseSkills(typed: string): Skill[] {
 /** One entry per line. */
 export const parseLines = (typed: string, max = MAX.points) => typed.split('\n').map((l) => l.replace(/^[-*•]\s*/, '').trim().slice(0, MAX.point)).filter(Boolean).slice(0, max);
 
-export type Block = { k: 'h' | 'p'; t: string } | { k: 'list'; items: string[] };
-/** Written text as paragraphs, lists (lines that start with "-") and small headings (lines that start with "#"). */
+/** Sections that follow each other and whose headings start the same way, such as "Crafting: Helmet" and "Crafting: Ring", belong to one part. */
+export interface Part<S> { title: string; of: { tab: string; section: S }[] }
+export function partsOf<S extends Section>(sections: S[]): Part<S>[] {
+  const split = (title: string) => title.match(/^\s*([^:]*[^:\s])\s*:\s+(\S.*?)\s*$/), out: (Part<S> & { name?: string })[] = [];
+  for (const section of sections) {
+    const [, name, tab] = split(section.title) ?? [], last = out.at(-1);
+    if (name && last?.name === name) last.of.push({ tab, section });
+    else out.push({ title: section.title, name, of: [{ tab: tab ?? section.title, section }] });
+  }
+  return out.map(({ title, name, of }) => ({ title: of.length > 1 ? name! : title, of }));
+}
+
+export type Block = { k: 'h' | 'p'; t: string } | { k: 'list'; items: string[] } | { k: 'steps'; items: string[] };
+/** Written text as paragraphs, lists (lines that start with "-"), steps (lines that start with "1.") and small headings (lines that start with "#"). */
 export function blocks(body: string): Block[] {
   const out: Block[] = [];
   let open = false; // whether the last block still takes lines
   for (const raw of body.split('\n')) {
-    const l = raw.trim(), last = out.at(-1), item = l.match(/^[-*•]\s+(.*)/), head = l.match(/^#+\s+(.*)/);
+    const l = raw.trim(), last = out.at(-1), step = l.match(/^\d{1,2}\.\s+(.*)/), item = step ?? l.match(/^[-*•]\s+(.*)/), k = step ? 'steps' : 'list', head = l.match(/^#+\s+(.*)/);
     if (!l) open = false;
     else if (head) { out.push({ k: 'h', t: head[1] }); open = false; }
-    else if (item) { if (open && last?.k === 'list') last.items.push(item[1]); else out.push({ k: 'list', items: [item[1]] }); open = true; }
+    else if (item) { if (open && last?.k === k) last.items.push(item[1]); else out.push({ k, items: [item[1]] }); open = true; }
     else { if (open && last?.k === 'p') last.t += `\n${l}`; else out.push({ k: 'p', t: l }); open = true; }
   }
   return out;

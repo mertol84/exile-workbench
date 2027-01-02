@@ -13,7 +13,7 @@ import type { SavedBuild, SavedCharacter } from '../lib/character';
 import { NumberInput } from './Shared';
 import { cleanGuide, describe, emptyGuide, fileName, guideFile, MAX, missing, packGuide, parseLines, parseSkills, RATINGS, readGuideFile, safeLink, SECTION_IDEAS, skillsText, STAGE_IDEAS, TAGS, weaponSets, type Guide, type Section, type Stage } from '../lib/guide';
 
-const FORMAT = 'Leave an empty line between paragraphs. Start a line with - for a list, or with # for a small heading.';
+const FORMAT = 'Leave an empty line between paragraphs. Start a line with - for a list, with 1. for a numbered step, or with # for a small heading.';
 /** Longer than this and a link no longer fits a video description or some chat apps. */
 const LONG = 2000;
 type Built = Pick<Stage, 'level' | 'b' | 'skills' | 'gear' | 'jewels' | 'first' | 'second' | 'third'>;
@@ -166,7 +166,7 @@ export default function GuideEditor({ patch }: { patch: string }) {
       </section>
 
       <section class="gd-step" aria-labelledby="gd-sections"><h2 id="gd-sections"><span class="gd-n">4</span>The guide itself</h2>
-        <p class="muted">Write as many sections as the build needs. Each gets its own heading and a place in the guide's contents.</p>
+        <p class="muted">Write as many sections as the build needs. Each gets its own heading and a place in the guide's contents. Sections that follow each other and start the same way, such as Crafting: Helmet and Crafting: Ring, are shown as one section with buttons.</p>
         <datalist id="gd-section-names">{SECTION_IDEAS.map((n) => <option key={n} value={n} />)}</datalist>
         {g.sections.map((s, i) => { const what = s.title || `section ${i + 1}`; return <div key={i} class="gd-card">
           <div class="gd-card-head">
