@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { GUIDE_PICTURES } from '../src/data/guidePictures.ts';
-import { blocks, cleanGuide, describe, emptyGuide, fileName, guideFile, missing, packGuide, parseLines, parseSkills, partsOf, readGuideFile, safeLink, skillsText, unpackGuide, videoId, type Guide } from '../src/lib/guide.ts';
+import { blocks, cleanGuide, describe, emptyGuide, fileName, guideFile, links, missing, packGuide, parseLines, parseSkills, partsOf, readGuideFile, safeLink, skillsText, unpackGuide, videoId, type Guide } from '../src/lib/guide.ts';
 import { decodeBuild, idsParam, readIdsParam, readSkillsParam, skillsParam } from '../src/lib/share.ts';
 import { Tree } from '../src/lib/tree.ts';
 import { fromSaved, spent } from '../src/lib/weaponSets.ts';
@@ -109,4 +109,10 @@ test('sections whose headings start the same way share one part', () => {
 });
 test('lines that start with a number are steps', () => {
   assert.deepEqual(blocks('1. Buy\n2. Use\n- Note\n\n30 bases'), [{ k: 'steps', items: ['Buy', 'Use'] }, { k: 'list', items: ['Note'] }, { k: 'p', t: '30 bases' }]);
+});
+
+test('only links to the official site are links', () => {
+  const u = 'https://www.pathofexile.com/trade2/search/poe2/X%20Y?q=%7B%22a%22%3A1%7D';
+  assert.deepEqual(links(`Buy: [tier 15](${u}) now`), ['Buy: ', { t: 'tier 15', u }, ' now']);
+  for (const bad of ['[a](https://example.com/)', '[a](http://www.pathofexile.com/)', '[a](javascript:alert(1))', '[a](https://www.pathofexile.com.example.com/)', '[a](https://www.pathofexile.com@example.com/)', 'plain']) assert.deepEqual(links(bad), [bad]);
 });
